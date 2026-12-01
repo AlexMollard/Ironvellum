@@ -40,7 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -423,6 +425,21 @@ class LocalConnectorScreensTest {
         node.performClick()
     }
 
+    private fun hideKeyboardAndWait() {
+        // The text input can move the share button during the system keyboard transition.
+        val window = compose.activity.window
+        val decor = window.decorView
+        val ime = WindowInsetsCompat.Type.ime()
+        compose.waitUntil(5_000) { compose.runOnUiThread { decor.hasWindowFocus() } }
+        compose.runOnUiThread { WindowCompat.getInsetsController(window, decor).hide(ime) }
+        compose.waitUntil(5_000) {
+            compose.runOnUiThread {
+                val insets = ViewCompat.getRootWindowInsets(decor)
+                insets != null && !insets.isVisible(ime) && insets.getInsets(ime).bottom == 0
+            }
+        }
+    }
+
     private fun checkLocalizedCounts(tag: String, themed: Boolean) {
         val configuration = android.content.res.Configuration(context.resources.configuration).apply {
             setLocale(java.util.Locale.forLanguageTag(tag))
@@ -686,7 +703,8 @@ class LocalConnectorScreensTest {
         question.performScrollTo()
         question.performTextInput("How has my strength changed?")
         fun share(): Pair<Intent, Uri> {
-            click("Other apps")
+            hideKeyboardAndWait()
+            compose.onNodeWithText("Other apps").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
             val chooser = checkNotNull(invitations.poll(5, SECONDS))
             assertEquals(Intent.ACTION_CHOOSER, chooser.action)
             val send = checkNotNull(IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java))
@@ -743,16 +761,19 @@ class LocalConnectorScreensTest {
         open()
         click("Share training")
         val question = "Synthetic chooser retry"
-        find("What would you like help with? (optional)").performTextReplacement(question)
+        val questionField = compose.onNodeWithText("What would you like help with? (optional)")
+        questionField.performScrollTo().performTextReplacement(question)
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val chooserPackage = checkNotNull(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(AI_SHARE_MIME), null)
             .resolveActivity(context.packageManager)).packageName
         repeat(2) {
-            click("Other apps")
+            hideKeyboardAndWait()
+            questionField.assertTextContains(question)
+            compose.onNodeWithText("Other apps").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
             compose.waitUntil(8000) { automation.rootInActiveWindow?.packageName == chooserPackage }
             assertTrue(automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
             compose.waitUntil(8000) { automation.rootInActiveWindow?.packageName == context.packageName }
-            find(question).assertExists()
+            questionField.performScrollTo().assertIsDisplayed().assertTextContains(question)
         }
         assertEquals(1, count("local_connector_exports"))
     }
