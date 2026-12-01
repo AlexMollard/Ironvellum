@@ -122,6 +122,17 @@ interface PresetDao {
     suspend fun clearAll()
 }
 
+internal const val LAST_EXERCISE_NOTE_SQL = """
+    SELECT n.note FROM session_exercise_notes n
+    WHERE n.exerciseId = :exerciseId AND TRIM(n.note) != ''
+      AND n.sessionId = (
+        SELECT x.id FROM sessions x
+        WHERE x.id != :excludeSessionId AND x.completedAtMs IS NOT NULL
+          AND x.id IN (SELECT l.sessionId FROM set_logs l WHERE l.exerciseId = :exerciseId AND l.done = 1)
+        ORDER BY x.startedAtMs DESC, x.id DESC LIMIT 1
+      )
+"""
+
 @Dao
 interface SessionDao {
     @Insert
@@ -156,14 +167,7 @@ interface SessionDao {
     suspend fun deleteExerciseNote(sessionId: Long, exerciseId: Long)
 
     /** The note from the latest completed workout containing this exercise, never an older annotated one. */
-    @Query(
-        "SELECT n.note FROM session_exercise_notes n " +
-            "WHERE n.exerciseId = :exerciseId AND TRIM(n.note) != '' " +
-            "AND n.sessionId = (SELECT x.id FROM sessions x " +
-            "WHERE x.id != :excludeSessionId AND x.completedAtMs IS NOT NULL " +
-            "AND EXISTS (SELECT 1 FROM set_logs l WHERE l.sessionId = x.id AND l.exerciseId = :exerciseId AND l.done = 1) " +
-            "ORDER BY x.startedAtMs DESC, x.id DESC LIMIT 1)",
-    )
+    @Query(LAST_EXERCISE_NOTE_SQL)
     suspend fun lastExerciseNote(exerciseId: Long, excludeSessionId: Long): String?
 
     @Query("SELECT * FROM sessions WHERE id = :id")

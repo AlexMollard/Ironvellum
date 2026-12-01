@@ -3058,7 +3058,7 @@ create trigger on_auth_user_created
     after insert on auth.users
     for each row execute function public.handle_new_user();
 
--- MCP schema 36. Keep this transaction identical in the fresh baseline.
+-- MCP schema 36. The fresh definitions below include the schema 37 query indexes and lookup functions.
 begin;
 create schema if not exists ironvellum_mcp;
 revoke all on schema ironvellum_mcp from public, anon, authenticated, service_role;
@@ -3363,6 +3363,54 @@ begin
  end if;
  return ok(meta || jsonb_build_object('freshness',state) || payload);
 end $$;
+create index if not exists profiles_total_xp_idx on public.profiles(total_xp desc);
+create index if not exists profiles_shadow_essence_idx on public.profiles(shadow_essence desc);
+create index if not exists imported_sessions_user_completed_idx on public.imported_sessions(user_id, completed_at desc)
+    where completed_at is not null;
+
+-- Match the exact lowercase, dashed IDs previously compared to PostgreSQL's uuid::text.
+create or replace function ironvellum_mcp.canonical_uuid(value text)
+returns uuid language sql immutable strict set search_path=pg_catalog as $$
+    select case when value collate "C" ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        then value::uuid end
+$$;
+
+create or replace function ironvellum_mcp.workout_by_ref(p_owner uuid, p_ref text)
+returns table(id text, started timestamptz, ended timestamptz, label text)
+language sql stable set search_path=pg_catalog as $$
+    select 'synced:' || s.id, s.started_at, s.completed_at, s.label
+    from public.sessions s
+    where left(p_ref, 7) = 'synced:' and s.id = ironvellum_mcp.canonical_uuid(substr(p_ref, 8))
+      and s.user_id = p_owner and s.completed_at is not null
+    union all
+    select 'imported:' || s.id, s.started_at, s.completed_at, s.label
+    from public.imported_sessions s
+    where left(p_ref, 9) = 'imported:' and s.id = ironvellum_mcp.canonical_uuid(substr(p_ref, 10))
+      and s.user_id = p_owner and s.completed_at is not null
+$$;
+
+-- Each source seeks to the cursor before contributing at most one page. Compare the original
+-- source-qualified text for ties, including when both sources contain the same UUID and timestamp.
+create or replace function ironvellum_mcp.workout_page(p_owner uuid, p_cutoff timestamptz, p_ref text, p_limit integer)
+returns table(id text, started timestamptz, ended timestamptz, label text)
+language sql stable set search_path=pg_catalog as $$
+    select page.id, page.started, page.ended, page.label from (
+        (select 'synced:' || s.id as id, s.started_at as started, s.completed_at as ended, s.label
+         from public.sessions s
+         where s.user_id = p_owner and s.completed_at is not null
+           and s.completed_at <= coalesce(p_cutoff, 'infinity'::timestamptz)
+           and (p_cutoff is null or (s.completed_at, 'synced:' || s.id) < (p_cutoff, p_ref))
+         order by s.completed_at desc, 1 desc limit p_limit)
+        union all
+        (select 'imported:' || s.id, s.started_at, s.completed_at, s.label
+         from public.imported_sessions s
+         where s.user_id = p_owner and s.completed_at is not null
+           and s.completed_at <= coalesce(p_cutoff, 'infinity'::timestamptz)
+           and (p_cutoff is null or (s.completed_at, 'imported:' || s.id) < (p_cutoff, p_ref))
+         order by s.completed_at desc, 1 desc limit p_limit)
+    ) page order by page.ended desc, page.id desc limit p_limit
+$$;
+
 create or replace function ironvellum_mcp.history(uid uuid)
 returns table(id text, started timestamptz, ended timestamptz, label text)
 language sql stable set search_path=pg_catalog as $$
@@ -3378,21 +3426,21 @@ begin
    n:=coalesce((args->>'limit')::numeric::int,20);
    if args ? 'cursor' then
      ref:=split_part(args->>'cursor','@',1);
-     select ended into cutoff from history(uid) h where h.id=ref
-       and args->>'cursor'=h.id||'@'||encode(timestamptz_send(h.ended),'hex');
+     select ended into cutoff from workout_by_ref(uid,ref) h
+       where args->>'cursor'=h.id||'@'||encode(timestamptz_send(h.ended),'hex');
      if not found then return fail('invalid_cursor'); end if;
    end if;
    select coalesce(jsonb_agg(jsonb_build_object('id',h.id,'label',h.label,'startedAtMs',ms(h.started),
      'completedAtMs',ms(h.ended)) order by h.ended desc,h.id desc),'[]'::jsonb),
      (array_agg(h.id||'@'||encode(timestamptz_send(h.ended),'hex') order by h.ended desc,h.id desc))[n]
      into rows,next_cursor
-   from (select * from history(uid) where cutoff is null or (ended,id)<(cutoff,ref) order by ended desc,id desc limit n+1) h;
+   from workout_page(uid,cutoff,ref,n+1) h;
    if jsonb_array_length(rows)>n then return ok(jsonb_build_object('workouts',rows-n,'nextCursor',next_cursor)); end if;
    return ok(jsonb_build_object('workouts',rows,'nextCursor',null));
  end if;
  if not shape(args,'{id}') or not str(args,'id',1,48) then return fail('invalid_arguments'); end if;
  ref:=args->>'id';
- select jsonb_build_object('id',id,'label',label,'startedAtMs',ms(started),'completedAtMs',ms(ended)) into summary from history(uid) where id=ref;
+ select jsonb_build_object('id',id,'label',label,'startedAtMs',ms(started),'completedAtMs',ms(ended)) into summary from workout_by_ref(uid,ref);
  if not found then return fail('not_found'); end if;
  workout_id:=split_part(ref,':',2)::uuid;
  select coalesce(jsonb_agg(jsonb_build_object('exerciseName',s.exercise_name,'setIndex',s.set_index,
@@ -3465,7 +3513,7 @@ begin
  elsif tool='get_workout_draft' then
    if not shape(args,'{id}') or not str(args,'id',36,36) then result:=fail('invalid_arguments');
    else
-     select * into d from drafts where id::text=args->>'id' and owner_id=g.owner_id and client_id=g.client_id;
+     select * into d from drafts where id=canonical_uuid(args->>'id') and owner_id=g.owner_id and client_id=g.client_id;
      result:=case when found then ok(jsonb_build_object('draft',envelope(d))) else fail('not_found') end;
    end if;
  else
@@ -3666,7 +3714,7 @@ begin
        admitted_at+interval '10 minutes') returning * into r;
    return ok(jsonb_build_object('requestId',r.id,'expiresAtMs',ms(r.expires_at)));
  when 'authorization.get' then
-   select * into r from requests where id::text=a->>'requestId' and expires_at>clock_timestamp() and not decided;
+   select * into r from requests where id=canonical_uuid(a->>'requestId') and expires_at>clock_timestamp() and not decided;
    if not found then return fail('invalid_request'); end if;
    return ok(jsonb_build_object('requestId',r.id,'clientId',r.client_id,'clientName',(select name from clients where id=r.client_id),
      'resourceUrl',r.resource_url,'redirectUri',r.redirect_uri,'redirectUriExplicit',r.redirect_explicit,'scopes',r.scopes,
@@ -3725,7 +3773,7 @@ begin
    execute format('grant execute on function %s to authenticated',f);
  end loop;
 end $$;
-create or replace function public.schema_version() returns int language sql stable as $$ select 36 $$;
+create or replace function public.schema_version() returns int language sql stable as $$ select 37 $$;
 revoke execute on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon,authenticated;
 commit;

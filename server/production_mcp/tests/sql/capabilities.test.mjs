@@ -10,6 +10,7 @@ const native = process.argv.includes('--native')
 let db
 const file = (path) => readFile(new URL('../../../../' + path, import.meta.url), 'utf8')
 const upgrade = 'supabase/hosted/2026-11-22-production-mcp.sql'
+const readUpgrade = 'supabase/hosted/2026-12-02-query-performance.sql'
 const baseline = await file('supabase/migrations/0001_baseline.sql')
 const user = randomUUID(),
   other = randomUUID()
@@ -248,6 +249,8 @@ test('draft creation, conflict, owner/client restrictions and durable review sta
     b = await issue(),
     args = { idempotencyKey: 'one', draft }
   const d = ok(await call(a, 'create_workout_draft', args)).draft
+  err(await call(a, 'get_workout_draft', { id: 'z'.repeat(36) }), 'not_found')
+  if (d.id !== d.id.toUpperCase()) err(await call(a, 'get_workout_draft', { id: d.id.toUpperCase() }), 'not_found')
   assert.deepEqual(ok(await call(a, 'create_workout_draft', args)).draft, d)
   const reconnected = await issue(scopes, a.clientId)
   assert.deepEqual(ok(await call(reconnected, 'create_workout_draft', args)).draft, d)
@@ -469,6 +472,9 @@ test('credential expiry, denied requests, private tables and safe error classes'
   assert.equal(c.metadataCiphertext, 'encrypted-test-fixture')
   err(await gateway('configuration.configure', { ...configure, resourceUrl: 'https://another.example/mcp' }), 'conflict')
   const r = await request(a.clientId)
+  for (const id of ['not-a-uuid', r.toUpperCase(), r.replaceAll('-', '')].filter(id => id !== r)) {
+    err(await gateway('authorization.get', { requestId: id }), 'invalid_request')
+  }
   assert.deepEqual(ok(await gateway('authorization.get', { requestId: r })).scopes, scopes)
   ok(await consent(r, false, [], null))
   err(await gateway('authorization.get', { requestId: r }), 'invalid_request')
@@ -938,16 +944,165 @@ test('canonical HTTPS IPv6 resource and callback reach configuration and registr
   } finally { await db.exec('rollback') }
 })
 
-test('replays baseline and hosted patch, runs existing schema/social assertions', async () => {
+test('indexed boards return the same eight shadow fields under each reader’s permissions', async () => {
+  await admin('begin')
+  try {
+    const ids = Array.from({ length: 7 }, () => randomUUID())
+    for (const [i, id] of ids.entries()) {
+      await db.query("insert into auth.users(id,raw_user_meta_data) values($1,jsonb_build_object('display_name',$2::text))",
+        [id, 'Board plan ' + i])
+      await db.query("update profiles set visibility='public', shadow_essence=$2 where id=$1", [id, i + 1])
+    }
+    await db.query("update profiles set visibility='private' where id=any($1::uuid[])", [[ids[0], ids[3]]])
+    await db.query("update profiles set visibility='friends' where id=any($1::uuid[])", [[ids[2], ids[4]]])
+    await db.query('insert into friendships(requester_id,addressee_id,accepted) values($1,$2,true)', [ids[0], ids[2]])
+    await db.query('insert into blocks(blocker_id,blocked_id) values($1,$2),($3,$1)', [ids[0], ids[5], ids[6]])
+    const fields = 'id,display_name,current_title_id,level,shadow_essence,shadow_count,shadow_rate,current_crest_id'
+    const page = ' where id=any($1::uuid[]) order by shadow_essence desc limit 100'
+    for (const id of ids) {
+      await as('authenticated', id)
+      const view = (await db.query('select * from public.shadow_board' + page, [ids])).rows
+      const table = (await db.query('select ' + fields + ' from public.profiles' + page, [ids])).rows
+      assert.deepEqual(table, view)
+      if (id === ids[0]) assert.deepEqual(table.map(row => row.id), [ids[2], ids[1], ids[0]])
+    }
+  } finally { await admin('rollback') }
+})
+
+test('workout lookups preserve canonical IDs, timestamps and owner visibility', async () => {
+  await admin('begin')
+  try {
+    const owner = randomUUID()
+    const outsider = randomUUID()
+    await db.query("insert into auth.users(id,raw_user_meta_data) values($1,'{}'),($2,'{}')", [owner, outsider])
+    const ids = ['aaaaaaaa-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-000000000002']
+    const label = 'fixture'
+    for (const table of ['sessions', 'imported_sessions']) {
+      for (const [i, id] of ids.entries()) {
+        await db.query('insert into ' + table + '(id,user_id,local_id,label,started_at,completed_at) ' +
+          "values($1,$2,$3,$4,'2024-01-01','2024-01-01 00:00:00.123456+00')", [id, owner, i + 1, label])
+      }
+    }
+    const full = await sql("select ironvellum_mcp.workouts($1,'list_workouts','{}') v", [owner])
+    const seen = []
+    let cursor
+    for (let page = 0; page < 5; page++) {
+      const args = cursor ? { limit: 1, cursor } : { limit: 1 }
+      const part = ok(await sql("select ironvellum_mcp.workouts($1,'list_workouts',$2) v", [owner, JSON.stringify(args)]))
+      seen.push(...part.workouts)
+      cursor = part.nextCursor
+      if (!cursor) break
+    }
+    assert.equal(seen.length, 4)
+    assert.deepEqual(seen, full.workouts)
+    assert.deepEqual(seen.map(row => row.id), ['synced:', 'imported:'].flatMap(src => [...ids].reverse().map(id => src + id)))
+    for (const id of [ids[0].toUpperCase(), 'not-a-uuid', ids[0] + ':tail']) {
+      err(await sql("select ironvellum_mcp.workouts($1,'get_workout',jsonb_build_object('id',$2::text)) v",
+        [owner, 'synced:' + id]), 'not_found')
+    }
+    err(await sql("select ironvellum_mcp.workouts($1,'get_workout',jsonb_build_object('id',$2::text)) v",
+      [outsider, 'synced:' + ids[0]]), 'not_found')
+  } finally { await admin('rollback') }
+})
+
+test('ranked reads and MCP workout pages use bounded index scans on training-scale data', async t => {
+  await admin('begin')
+  try {
+    const owner = randomUUID(), otherOwner = randomUUID()
+    await db.query("insert into auth.users(id,raw_user_meta_data) values($1,'{}'),($2,'{}')", [owner, otherOwner])
+    await db.query("insert into auth.users(id,raw_user_meta_data) select md5('plan-profile-'||i)::uuid, " +
+      "jsonb_build_object('display_name','PlanProfile'||i) from generate_series(1,2000) i")
+    await db.query("update profiles set total_xp=substring(display_name from 12)::int, " +
+      "shadow_essence=substring(display_name from 12)::int, " +
+      "visibility=(case when substring(display_name from 12)::int % 10 = 0 then 'private' else 'public' end)::profile_visibility " +
+      "where display_name like 'PlanProfile%'")
+    for (const table of ['sessions', 'imported_sessions']) {
+      await db.query("insert into " + table + "(id,user_id,local_id,label,started_at,completed_at) " +
+        "select md5($3::text||i)::uuid, case when i%10=0 then $2::uuid else $1::uuid end, i,'Workout', " +
+        "timestamptz '2020-01-01'+(i/4)*interval '1 hour', timestamptz '2020-01-01'+(i/4+1)*interval '1 hour' " +
+        "from generate_series(1,5000) i", [owner, otherOwner, 'plan-' + table])
+    }
+    await db.exec('analyze profiles; analyze sessions; analyze imported_sessions')
+    const explain = async (label, statement, values = []) => {
+      const result = (await db.query('explain (analyze,buffers,format json) ' + statement, values)).rows[0]['QUERY PLAN'][0]
+      const flatten = node => [node, ...(node.Plans ?? []).flatMap(flatten)]
+      const nodes = flatten(result.Plan)
+      t.diagnostic(label + ': ' + result['Execution Time'] + ' ms, ' + result.Plan['Shared Hit Blocks'] +
+        ' shared-buffer hits, ' + nodes.filter(node => node['Index Name']).map(node => node['Index Name']).join(', '))
+      return nodes
+    }
+    await as('authenticated', owner)
+    const shadow = 'id,display_name,current_title_id,level,shadow_essence,shadow_count,shadow_rate,current_crest_id'
+    for (const [table, fields, column, index] of [
+      ['leaderboard', '*', 'total_xp', 'profiles_total_xp_idx'],
+      ['profiles', shadow, 'shadow_essence', 'profiles_shadow_essence_idx'],
+    ]) {
+      const nodes = await explain(column, 'select ' + fields + ' from ' + table + ' order by ' + column + ' desc limit 100')
+      assert.equal(nodes[0]['Actual Rows'], 100)
+      assert.ok(nodes.some(node => node['Index Name'] === index && node['Actual Rows'] <= 100))
+    }
+    await db.exec('reset role')
+    const helper = async (signature, params) => {
+      let body = await sql('select prosrc v from pg_proc where oid=$1::regprocedure', [signature])
+      for (const [i, param] of params.entries()) body = body.replaceAll(new RegExp('\\b' + param + '\\b', 'g'), () => '$' + (i + 1))
+      return body
+    }
+    const point = await helper('ironvellum_mcp.workout_by_ref(uuid,text)', ['p_owner','p_ref'])
+    const page = await helper('ironvellum_mcp.workout_page(uuid,timestamptz,text,integer)', ['p_owner','p_cutoff','p_ref','p_limit'])
+    const cursor = (await db.query('select id, ended::text from ironvellum_mcp.history($1) ' +
+      'order by ended desc,id desc offset 6500 limit 1', [owner])).rows[0]
+    const oldRead = 'select * from ironvellum_mcp.history($1) h where h.id=$2'
+    const oldPoint = await explain('schema 36 workout lookup', oldRead, [owner, cursor.id])
+    assert.equal(oldPoint[0]['Rows Removed by Filter'], 8999)
+    const newPoint = await explain('workout lookup', point, [owner, cursor.id])
+    assert.ok(newPoint.some(node => /^(imported_)?sessions_pkey$/.test(node['Index Name'] ?? '') && node['Actual Rows'] === 1))
+    await db.exec('prepare measured_workout_page(uuid,timestamptz,text,integer) as ' + page)
+    await db.exec('set local plan_cache_mode=force_generic_plan')
+    for (const [cutoff, ref] of [[null,null], [cursor.ended,cursor.id]]) {
+      const args = [owner, cutoff, ref, 21]
+      const oldPage = 'select * from ironvellum_mcp.history($1) where $2::timestamptz is null or ' +
+        '(ended,id)<($2,$3) order by ended desc,id desc limit $4'
+      const before = await db.query(oldPage, args)
+      assert.equal(before.rows.length, 21)
+      assert.deepEqual((await db.query(page, args)).rows, before.rows)
+      const execution = await sql("select format('execute measured_workout_page(%L::uuid,%L::timestamptz,%L::text,21)', " +
+        "$1::uuid,$2::timestamptz,$3::text) v", args.slice(0,3))
+      const nodes = await explain(ref ? 'later workout page' : 'first workout page', execution)
+      const scans = nodes.filter(node => ['sessions','imported_sessions'].includes(node['Relation Name']))
+      assert.equal(scans.length, 2)
+      assert.ok(scans.every(node => node['Node Type'].includes('Index') && node['Actual Rows'] < 100))
+    }
+    await db.exec('deallocate measured_workout_page')
+  } finally { await admin('rollback') }
+})
+
+test('replays baseline and hosted patches, runs schema and social assertions', async () => {
   await db.exec('reset role')
   await db.exec(baseline)
   const patch = await file(upgrade)
-  assert.ok(baseline.replaceAll('\r\n', '\n').endsWith(patch.replaceAll('\r\n', '\n')))
+  const performance = await file(readUpgrade)
+  const definitions = async () => (await db.query(`
+    select p.oid::regprocedure::text as signature, replace(pg_get_functiondef(p.oid),chr(13),'') as definition
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='ironvellum_mcp' or n.nspname='public' and p.proname='ironvellum_mcp_gateway'
+    order by signature
+  `)).rows
+  const freshDefinitions = await definitions()
+  const indexes = async () => (await db.query(`
+    select indexdef from pg_indexes where schemaname='public' and indexname in
+      ('profiles_total_xp_idx','profiles_shadow_essence_idx','imported_sessions_user_completed_idx')
+    order by indexname
+  `)).rows
+  const freshIndexes = await indexes()
+  assert.equal(freshIndexes.length, 3)
   await db.exec(patch)
-  await db.exec(patch)
+  await db.exec(performance)
+  await db.exec(performance)
+  assert.deepEqual(await definitions(), freshDefinitions)
+  assert.deepEqual(await indexes(), freshIndexes)
   const assertions = await file('supabase/test/assert_all.sql')
   await db.exec(assertions.replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))
-  assert.equal(await sql('select public.schema_version() v'), 36)
+  assert.equal(await sql('select public.schema_version() v'), 37)
   for (const path of [
     'supabase/test/reset_seed.sql',
     'supabase/reset.sql',
@@ -962,6 +1117,11 @@ test('replays baseline and hosted patch, runs existing schema/social assertions'
   assert.equal(await sql('select public.schema_version() v'), 35)
   await db.exec(patch)
   assert.equal(await sql('select public.schema_version() v'), 36)
+  assert.deepEqual(await indexes(), [])
+  await db.exec(performance)
+  assert.equal(await sql('select public.schema_version() v'), 37)
+  assert.deepEqual(await definitions(), freshDefinitions)
+  assert.deepEqual(await indexes(), freshIndexes)
   await db.exec(assertions.replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))
 })
 test('reset aborts and rolls back when an operator view depends on MCP storage', async () => {

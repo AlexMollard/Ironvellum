@@ -57,6 +57,30 @@ Use the non-cached release invocation above: the backend-validation task actions
 capture Gradle script objects and are not configuration-cache compatible.
 R8 minification and resource shrinking remain enabled.
 
+### Social feed, database reads and profile actions (2026-12-02)
+
+The complete local Android/web gate passed in **9m32s**, below the unchanged
+ten-minute budget, with a cold API 35 emulator using the default `swangle`
+renderer and no other builds running. JVM results: 2,948 cases, zero failures
+or errors, with the existing optional catalogue-export skip. Emulator results:
+996 cases, zero failures, errors or skips. Release lint reported no issues;
+both Android debug flavours and the web production build passed. The web suite
+passed 382 tests in 35 files. Raw Android evidence is retained in
+`.tmp/query-audit-final-build.log` and `.tmp/query-audit-final-verify.log`.
+
+Disposable native PostgreSQL 16.16 checks passed all 30 MCP capability groups,
+four guarded fresh-install cases and the local backend gate's 20 replay/reset
+steps, including repeated schema-37 application. This supplies the backend
+checks without Docker on this workstation. [Query coverage and measurements](DATABASE_PERFORMANCE.md)
+record the read plans, role checks, cursor compatibility and existing limits.
+
+The profile screen's running emulator capture and bounds assertions verified
+equal-height actions with the wrapped preview label. The full AI screen class
+also passed all 23 cases after synchronizing native keyboard transitions and
+checking retained questions by field identity; real chooser taps, cancellation,
+cross-UID file reads and byte-retention checks remain intact. No physical-phone
+installation, data clearing or hosted database upgrade was performed.
+
 ### Personal file connector and local-only release checks (2026-11-22)
 
 - Built the unsigned, minified FOSS release using `-PlocalOnly=true`. Its three cloud/Google fields were empty, and neither committed backend default appeared in its 753 decompressed APK entries. The 20,433,739-byte APK had SHA-256 `2c7ff137fb07429d5700abce1bceea1e211f9b0d0938f4da3ee2ec4c7522ab61`. Release lint reported no issues. A separate ordinary release compile retained its public URL and key. Eight disposable Gradle cases exercised the local-only option, partial overrides and ordinary release validation.
@@ -349,11 +373,12 @@ cut from the baseline. Raise `NEEDED_SCHEMA_VERSION` only when the whole app
 requires it. `python3 tools/gate.py --backend` exercises the baseline, hosted
 patch replay and reset round trip against real Postgres.
 
-The current baseline returns **36**. The app minimum is **31**. Schema 32
+The current baseline returns **37**. The app minimum is **31**. Schema 32
 adds feed cards, 33 adds rolling workout-XP rankings, 34 hardens sync and
 social writes, and 35 lets each lift tier expire independently in the rolling
 standings. Schema 36 adds the production MCP gateway, consent, connection
-management and workout draft review. See [self-hosting](../supabase/SELF_HOSTING.md) for upgrade paths.
+management and workout draft review. Schema 37 indexes the ranked boards and
+imported sessions and bounds workout-history reads. [Self-hosting and upgrade paths](../supabase/SELF_HOSTING.md)
 
 Recorded hosted evidence: the owner applied the schema-32 feed-card patch on
 2026-10-30 and the schema-33 workout-XP patch for 1.11. The minified app's probe
