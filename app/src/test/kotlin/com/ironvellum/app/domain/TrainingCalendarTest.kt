@@ -128,9 +128,9 @@ class TrainingCalendarTest {
     }
 
     @Test
-    fun `best week retains repeated dates and excludes the eighth day`() {
+    fun `best week retains repeated dates from unordered workouts and excludes the eighth day`() {
         val first = LocalDate.parse("2026-03-01")
-        assertEquals(3, Titles.bestWeekWorkouts(listOf(first, first, first.plusDays(6), first.plusDays(7))))
+        assertEquals(3, Titles.bestWeekWorkouts(listOf(first.plusDays(7), first, first.plusDays(6), first)))
     }
 
     @Test

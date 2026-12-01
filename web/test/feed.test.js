@@ -55,6 +55,11 @@ describe('feed card', () => {
     const { root, client } = await mount(call => { calls.push(call); return call.table === 'public_feed' && !call.filters.length ? page : []; });
     const first = client.callsTo('public_feed')[0];
     expect(first.limit).toBe(50); expect(first.order).toEqual([['completed_at', false]]);
+    expect(first.columns.split(',')).toEqual([
+      'session_id', 'user_id', 'display_name', 'current_title_id', 'current_crest_id', 'level', 'label', 'title', 'note',
+      'completed_at', 'duration_sec', 'xp_awarded', 'strength_score', 'sets_done', 'like_count', 'liked_by_me', 'top_movements',
+      'best_set', 'comment_count', 'reactions', 'my_reaction', 'edited_at', 'feed_card',
+    ]);
     expect(root.querySelectorAll('.feed-card')).toHaveLength(50);
     const more = root.querySelector('.feed-more'); expect(more.hidden).toBe(false); click(more); await wait(); await wait();
     const second = client.callsTo('public_feed')[1];
@@ -224,6 +229,14 @@ describe('allies line on the owner screens', () => {
   const sessionsSnapshot = { builtAtMs: NOW, zone: 'UTC', unit: 'kg', profile: { name: 'Me', level: 3, streakDays: 1, longestStreakDays: 1, deedsEarned: 0, deedsTotal: 0, figure: 'male', workouts: 1, totalXp: 1, intoLevel: 1, needed: 2 }, week: { workouts: 1, hardSets: 1, volumeKg: 1, prevVolumeKg: 0, startDay: '2026-10-26', endDay: '2026-11-01' }, trends: { records30d: 0, recent: [], weeks: [], windows: {}, days: [] }, deeds: [], muscles: {}, fatigue: null, sessions: { 1: { origin: 'synced', min: 40, hardSets: 3, volumeKg: 100, xp: 5, strength: 5, peaks: 0, muscleLevels: {}, groupLevels: {}, prs: [], peakSets: [], e1rm: {} } }, lifts: [] };
   const workout = { id: 'cloud-1', localId: 1, origin: 'synced', userId: 'me', title: 'Pull', label: 'Pull', startedAt: '2026-10-28T10:00:00Z', completedAt: '2026-10-28T11:00:00Z' };
   const source = { userId: 'me', listWorkouts: async () => [workout], getSets: async () => [] };
+  it('reads the reaction and comment counts without computing workout statistics', async () => {
+    const client = fakeClient({ public_feed: [row({ reactions: ownRow.reactions, comment_count: ownRow.commentCount })] });
+    const social = createSupabaseSocial(client, 'me');
+    expect(await social.workoutFeedRow('s1')).toMatchObject(ownRow);
+    expect(client.callsTo('public_feed')).toEqual([expect.objectContaining({
+      columns: 'session_id,reactions,comment_count', filters: [['eq', 'session_id', 's1']], single: true,
+    })]);
+  });
   it('overviewShowsAlliesLineFromOwnFeedRow', async () => {
     const social = createFakeSocial({ workoutFeedRow: async id => (id === 'cloud-1' ? ownRow : null) });
     const root = document.createElement('main'); document.body.append(root);

@@ -147,18 +147,22 @@ describe('lift board', () => {
 });
 
 describe('muster board', () => {
-  it('shadowBoardOrdersByEssence', async () => {
-    const { root, client } = await mount({ shadow_board: [{ id: 'u1', display_name: 'Mara', level: 5, shadow_essence: 12480, shadow_count: 6, shadow_rate: 218.2 }, { id: 'u2', display_name: 'Jonah', level: 5, shadow_essence: 40, shadow_count: 1, shadow_rate: 1 }] }, {}, 'muster');
+  it('reads only the profile fields needed to rank and display the Muster board', async () => {
+    const { root, client } = await mount({ profiles: [{ id: 'u1', display_name: 'Mara', level: 5, shadow_essence: 12480, shadow_count: 6, shadow_rate: 218.2 }, { id: 'u2', display_name: 'Jonah', level: 5, shadow_essence: 40, shadow_count: 1, shadow_rate: 1 }] }, {}, 'muster');
     expect([...root.querySelectorAll('.board-row')].map(r => r.dataset.user)).toEqual(['u1', 'u2']); expect(root.querySelector('.board-row').textContent).toContain('12,480 essence'); expect(root.querySelector('.board-row').textContent).toContain('6 echoes · 218.2/h');
-    expect(root.querySelectorAll('.board-row')[1].textContent).toContain('1 echo · 1.0/h'); expect(client.callsTo('shadow_board')[0].order).toEqual([['shadow_essence', false]]);
+    expect(root.querySelectorAll('.board-row')[1].textContent).toContain('1 echo · 1.0/h');
+    expect(client.calls).toEqual([expect.objectContaining({
+      table: 'profiles', op: 'select', columns: 'id,display_name,current_title_id,level,shadow_essence,shadow_count,shadow_rate,current_crest_id',
+      order: [['shadow_essence', false]], limit: 100,
+    })]);
   });
-  it('emptyMusterReadsPlain', async () => { const { root } = await mount({ shadow_board: [] }, {}, 'muster'); expect(root.querySelector('.empty').textContent).toBe(t('line_no_veil_echoes')); });
+  it('emptyMusterReadsPlain', async () => { const { root } = await mount({ profiles: [] }, {}, 'muster'); expect(root.querySelector('.empty').textContent).toBe(t('line_no_veil_echoes')); });
 });
 
 describe('one tab row', () => {
   it('everyBoardHasOnlyTheBoardKindAsTabsAndLabelledSelectsBelow', async () => {
     for (const kind of ['training', 'lifts', 'muster']) {
-      const { root } = await mount({ leaderboard: board, lift_board: [], shadow_board: [] }, {}, kind);
+      const { root } = await mount({ leaderboard: board, lift_board: [], profiles: [] }, {}, kind);
       // the only group of buttons is the board kind row, and it comes first
       expect([...root.querySelectorAll('.segmented')].map(g => g.getAttribute('aria-label'))).toEqual(['Board']);
       expect(root.firstElementChild.classList.contains('segmented')).toBe(true); expect(root.firstElementChild.nextElementSibling.classList.contains('board-filters')).toBe(true);

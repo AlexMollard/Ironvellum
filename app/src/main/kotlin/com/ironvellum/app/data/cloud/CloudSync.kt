@@ -932,7 +932,7 @@ class CloudSync private constructor(
      * minute is the common case, so one request serves it.
      */
     suspend fun leaderboard(force: Boolean = false): Result<List<LeaderboardRow>> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
         return runCatching {
             cache.getOrFetch(
                 key = CloudReadCache.KEY_LEADERBOARD,
@@ -942,7 +942,7 @@ class CloudSync private constructor(
                 backend = client,
             ) {
                 client.postgrest.from("leaderboard").select {
-                    order("total_xp", Order.DESCENDING)
+                    order("total_xp", Order.DESCENDING, nullsFirst = true)
                     limit(100)
                 }.decodeList<LeaderboardDto>().map {
                     LeaderboardRow(
@@ -1113,7 +1113,7 @@ class CloudSync private constructor(
      * someone opens the app and pushes.
      */
     suspend fun shadowBoard(force: Boolean = false): Result<List<ShadowBoardRow>> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
         return runCatching {
             cache.getOrFetch(
                 key = CloudReadCache.KEY_SHADOW_BOARD,
@@ -1122,8 +1122,11 @@ class CloudSync private constructor(
                 userId = account.account.value?.userId,
                 backend = client,
             ) {
-                client.postgrest.from("shadow_board").select {
-                    order("shadow_essence", Order.DESCENDING)
+                // Read the visible scores in index order so PostgreSQL can stop at the top 100.
+                client.postgrest.from("profiles").select(
+                    Columns.list("id", "display_name", "current_title_id", "level", "shadow_essence", "shadow_count", "shadow_rate", "current_crest_id"),
+                ) {
+                    order("shadow_essence", Order.DESCENDING, nullsFirst = true)
                     limit(100)
                 }.decodeList<ShadowBoardDto>().map {
                     ShadowBoardRow(
@@ -1167,8 +1170,8 @@ class CloudSync private constructor(
      */
     suspend fun friends(force: Boolean = false): Result<List<FriendRow>> {
         val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
+        return attempt {
             cache.getOrFetch(
                 key = CloudReadCache.KEY_FRIENDS,
                 ttlMs = 30_000,
@@ -1176,60 +1179,58 @@ class CloudSync private constructor(
                 userId = me.userId,
                 backend = client,
             ) {
-                // RLS already shows only rows where we are a party; the
-                // or-filter just keeps the decode explicit.
-                val rows = client.postgrest.from("friendships").select {
-                    filter {
-                        or {
-                            eq("requester_id", me.userId)
-                            eq("addressee_id", me.userId)
-                        }
+                account.withAccount(me.userId) {
+                    if (pushClientOverride == null && Cloud.requireConfigured.getOrNull() !== client) {
+                        throw CancellationException("Friends backend changed")
                     }
-                }.decodeList<FriendshipDto>()
+                    // RLS already shows only rows where we are a party; the
+                    // or-filter just keeps the decode explicit.
+                    val rows = client.postgrest.from("friendships").select {
+                        filter {
+                            or {
+                                eq("requester_id", me.userId)
+                                eq("addressee_id", me.userId)
+                            }
+                        }
+                    }.decodeList<FriendshipDto>()
 
-                val counterpartIds = rows.map {
-                    if (it.requesterId == me.userId) it.addresseeId else it.requesterId
-                }
-                // Pending profiles of "friends"-visibility lifters may be
-                // hidden from us — those decode as a fallback name instead
-                // of failing.
-                // Keyed by id so the crest can read the worn title's rarity;
-                // a hidden profile simply yields no entry.
-                val profiles = if (counterpartIds.isEmpty()) {
-                    emptyMap()
-                } else {
-                    client.postgrest.from("profiles").select {
-                        filter { isIn("id", counterpartIds) }
-                    }.decodeList<ProfileNameDto>().associateBy { it.id }
-                }
-                // An allies-only requester's profile stays unreadable until we
-                // accept, which showed every request as "Hidden Ironbound". The
-                // inbox (a definer RPC) already carries their name, and names
-                // are public anyway (find_hunter), so borrow it from there.
-                val requesterNames = if (rows.any { !it.accepted && it.addresseeId == me.userId && profiles[it.requesterId] == null }) {
-                    runCatching {
-                        client.postgrest.rpc(RPC_MY_INBOX).decodeList<InboxRowDto>()
-                            .filter { it.kind == "request" }
-                            .associate { it.actorId to it.actorName }
-                    }.getOrDefault(emptyMap())
-                } else {
-                    emptyMap()
-                }
-                rows.map { row ->
-                    val other = if (row.requesterId == me.userId) row.addresseeId else row.requesterId
-                    val profile = profiles[other]
-                    FriendRow(
-                        userId = other,
-                        displayName = profile?.displayName
-                            ?: requesterNames[other]?.takeIf { it.isNotBlank() }
-                            ?: hiddenLifterName(),
-                        accepted = row.accepted,
-                        // Incoming = they asked us and it is not accepted yet.
-                        incoming = row.addresseeId == me.userId && !row.accepted,
-                        level = profile?.level,
-                        currentTitleId = profile?.currentTitleId,
-                        crestId = profile?.currentCrestId,
-                    )
+                    val counterpartIds = rows.map {
+                        if (it.requesterId == me.userId) it.addresseeId else it.requesterId
+                    }
+                    val profiles = chunks(counterpartIds, ID_FILTER_CHUNK).flatMap { ids ->
+                        client.postgrest.from("profiles").select {
+                            filter { isIn("id", ids) }
+                        }.decodeList<ProfileNameDto>()
+                    }.associateBy { it.id }
+                    // An allies-only requester's profile stays unreadable until we
+                    // accept, which showed every request as "Hidden Ironbound". The
+                    // inbox (a definer RPC) already carries their name, and names
+                    // are public anyway (find_hunter), so borrow it from there.
+                    val requesterNames = if (rows.any { !it.accepted && it.addresseeId == me.userId && profiles[it.requesterId] == null }) {
+                        attempt {
+                            client.postgrest.rpc(RPC_MY_INBOX).decodeList<InboxRowDto>()
+                                .filter { it.kind == "request" }
+                                .associate { it.actorId to it.actorName }
+                        }.getOrDefault(emptyMap())
+                    } else {
+                        emptyMap()
+                    }
+                    rows.map { row ->
+                        val other = if (row.requesterId == me.userId) row.addresseeId else row.requesterId
+                        val profile = profiles[other]
+                        FriendRow(
+                            userId = other,
+                            displayName = profile?.displayName
+                                ?: requesterNames[other]?.takeIf { it.isNotBlank() }
+                                ?: hiddenLifterName(),
+                            accepted = row.accepted,
+                            // Incoming = they asked us and it is not accepted yet.
+                            incoming = row.addresseeId == me.userId && !row.accepted,
+                            level = profile?.level,
+                            currentTitleId = profile?.currentTitleId,
+                            crestId = profile?.currentCrestId,
+                        )
+                    }
                 }
             }
         }.recoverCatching { error ->
@@ -1477,7 +1478,7 @@ class CloudSync private constructor(
     }
 
     suspend fun friendSessions(userId: String, limit: Int = 20): Result<List<FriendSession>> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
         return runCatching {
             client.postgrest.from("sessions").select(Columns.raw("*, session_sets(count)")) {
                 // NULL comparison in SQL filters out uncompleted sessions.
@@ -1488,7 +1489,8 @@ class CloudSync private constructor(
                     eq("user_id", userId)
                     gt("completed_at", "1970-01-02T00:00:00Z")
                 }
-                order("completed_at", Order.DESCENDING)
+                // The timestamp filter excludes nulls. Match the owner's recency index.
+                order("completed_at", Order.DESCENDING, nullsFirst = true)
                 limit(limit.toLong())
             }.decodeList<FriendSessionDto>()
         }.map { list ->
@@ -1538,14 +1540,15 @@ class CloudSync private constructor(
         beforeMs: Long? = null,
         force: Boolean = false,
     ): Result<List<FeedEntry>> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
         val me = account.account.value
         val fetch: suspend () -> List<FeedEntry> = {
             client.postgrest.from("public_feed").select {
                 if (beforeMs != null) {
                     filter { lt("completed_at", Instant.ofEpochMilli(beforeMs).toString()) }
                 }
-                order("completed_at", Order.DESCENDING)
+                // public_feed excludes null completion times. Match the sessions_completed_idx order.
+                order("completed_at", Order.DESCENDING, nullsFirst = true)
                 limit(limit.toLong())
             }.decodeList<FeedEntryDto>().map { it.toFeedEntry() }.let { fresh ->
                 // The server's own values are the truth: drop any overlay

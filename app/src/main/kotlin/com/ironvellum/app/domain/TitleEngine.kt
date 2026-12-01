@@ -936,10 +936,16 @@ object Titles {
     ): Int = Streak.current(dates, today)
 
     /** Most workouts inside any rolling 7-day window. */
-    fun bestWeekWorkouts(dates: Collection<LocalDate>): Int =
-        dates.maxOfOrNull { start ->
-            dates.count { !it.isBefore(start) && it.isBefore(start.plusDays(7)) }
-        } ?: 0
+    fun bestWeekWorkouts(dates: Collection<LocalDate>): Int {
+        val days = dates.map(LocalDate::toEpochDay).sorted()
+        var first = 0
+        var best = 0
+        for (last in days.indices) {
+            while (days[last] - days[first] >= 7) first++
+            best = maxOf(best, last - first + 1)
+        }
+        return best
+    }
 
     fun satisfied(rule: TitleRule, ledger: Ledger): Boolean = when (rule) {
         TitleRule.FirstWorkout -> ledger.workouts >= 1

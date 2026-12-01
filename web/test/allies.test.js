@@ -73,6 +73,24 @@ describe('the list', () => {
     const { root } = await mount(base({ friendships: [{ requester_id: 'me', addressee_id: 'u1', accepted: true }] }));
     expect(root.querySelector('.allies-rows .person-row').textContent).toContain(t('cloud_hidden_lifter'));
   });
+  it('loads a large friend list in bounded profile requests', async () => {
+    const ids = Array.from({ length: 101 }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`);
+    const client = fakeClient({
+      friendships: ids.map((id, i) => i % 2
+        ? { requester_id: id, addressee_id: 'me', accepted: true }
+        : { requester_id: 'me', addressee_id: id, accepted: true }),
+      profiles: call => call.filters[0][2].filter(id => id !== ids[51]).map(id => person(id, id)),
+    });
+    const friends = await createSupabaseSocial(client, 'me').friends();
+    expect(friends.map(f => f.userId)).toEqual(ids);
+    expect(friends[51].name).toBeNull();
+    expect(friends[100].name).toBe(ids[100]);
+    expect(client.callsTo('profiles').map(c => c.filters)).toEqual([
+      [['in', 'id', ids.slice(0, 50)]],
+      [['in', 'id', ids.slice(50, 100)]],
+      [['in', 'id', ids.slice(100)]],
+    ]);
+  });
   it('anIncomingRequestBorrowsTheInboxName', async () => {
     const { root } = await mount(base({ friendships: [rows[1]], 'rpc:my_inbox': [{ kind: 'request', actor_id: 'u2', actor_name: 'Ines Vale' }] }));
     expect(root.textContent).toContain('1 friend request'); expect(root.querySelector('.allies-pending')).toBeNull();
@@ -106,12 +124,21 @@ describe('the folio figures', () => {
   });
   const folio = (extra = {}) => base({ friendships: [{ requester_id: 'me', addressee_id: 'u1', accepted: true, accepted_at: '2026-03-14T00:00:00Z' }], profiles: [person('u1', 'Mara Quill')],
     sessions: { data: Array.from({ length: 20 }, (_, i) => sessionRow(i + 1)), count: 214 }, lift_board: [{ user_id: 'u1', lift: 'squat', step: 7, recent_step: 6 }, { user_id: 'u1', lift: 'muscle_up', step: 2, recent_step: null }, { user_id: 'u1', lift: 'mystery', step: 4 }], mutes: [], ...extra });
-  it('workoutsSharedUsesTheServerCount', async () => {
+  it('shows the exact workout total and latest 20 from one sessions request', async () => {
     const { root, client } = await mount(folio(), 'u1');
     expect(root.querySelector('.folio-shared').textContent).toContain('214 workouts shared');
     expect(root.querySelector('.folio-summary').textContent).toContain('Latest 20 workouts');
     expect(root.querySelector('.folio-summary').textContent).toContain('last 28 days');
-    const count = client.callsTo('sessions').find(c => c.options?.count === 'exact'); expect(count.options.head).toBe(true); expect(count.filters).toContainEqual(['eq', 'user_id', 'u1']);
+    const requests = client.callsTo('sessions');
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      options: { count: 'exact' },
+      filters: [['eq', 'user_id', 'u1'], ['gt', 'completed_at', '1970-01-02T00:00:00Z']],
+      order: [['completed_at', false]],
+      limit: 20,
+    });
+    expect(requests[0].options.head).not.toBe(true);
+    expect(requests[0].columns).toContain('session_sets(count)');
   });
   it('allySinceReadsAcceptedAt', async () => {
     const { root } = await mount(folio(), 'u1'); expect(root.querySelector('.folio-since').textContent).toBe(`${word('Friends', 'concept_ally_cpl')} since ${displayDate(Date.parse('2026-03-14T00:00:00Z'), 'UTC')}`);
@@ -142,7 +169,7 @@ describe('the folio figures', () => {
     expect(client.callsTo('session_sets').every(c => c.op === 'select')).toBe(true);
   });
   it('anInvisibleWorkoutReadsPlain', async () => {
-    const { root } = await mount(folio({ sessions: call => (call.options?.count ? { data: [], count: 1 } : call.single ? null : [sessionRow(1)]) }), 'u1');
+    const { root } = await mount(folio({ sessions: call => (call.single ? null : { data: [sessionRow(1)], count: 1 }) }), 'u1');
     click(root.querySelector('.folio-open')); await settle(); expect(root.querySelector('.folio-sets').textContent).toBe(t('cloud_sync_trial_hidden'));
   });
   it('lifterWorkoutOrdersExercisesLikeTheApp', async () => {

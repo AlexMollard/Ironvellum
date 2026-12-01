@@ -46,6 +46,12 @@ export async function checked(query) {
 export const rowsOf = async query => (await checked(query)).data ?? [];
 
 const iso = ms => new Date(ms).toISOString();
+// Selecting the fields feedRow uses lets Postgres skip the other set aggregates.
+const FEED_COLUMNS = [
+  'session_id', 'user_id', 'display_name', 'current_title_id', 'current_crest_id', 'level', 'label', 'title', 'note',
+  'completed_at', 'duration_sec', 'xp_awarded', 'strength_score', 'sets_done', 'like_count', 'liked_by_me', 'top_movements',
+  'best_set', 'comment_count', 'reactions', 'my_reaction', 'edited_at', 'feed_card',
+].join(',');
 const COMMENT_COLUMNS = 'id,session_id,user_id,author_name,body,created_at';
 export const REACTIONS = ['salute', 'iron', 'flame'];
 
@@ -62,14 +68,14 @@ function feedApi(client, userId) {
   return {
     // public_feed
     async feed({ beforeMs, limit = FEED_PAGE } = {}) {
-      let query = client.from('public_feed').select('*').order('completed_at', { ascending: false }).limit(limit);
+      let query = client.from('public_feed').select(FEED_COLUMNS).order('completed_at', { ascending: false }).limit(limit);
       if (beforeMs != null) query = query.lt('completed_at', iso(beforeMs));
       return (await rowsOf(query)).map(feedRow);
     },
     // public_feed filtered to one of the owner's own sessions: the reaction and comment counts of the allies line
     async workoutFeedRow(sessionId) {
-      const { data } = await checked(client.from('public_feed').select('*').eq('session_id', sessionId).maybeSingle());
-      return data ? feedRow(data) : null;
+      const { data } = await checked(client.from('public_feed').select('session_id,reactions,comment_count').eq('session_id', sessionId).maybeSingle());
+      return data ? { sessionId: data.session_id, reactions: data.reactions ?? {}, commentCount: data.comment_count ?? 0 } : null;
     },
     // session_likes: a merge on (session_id, user_id), so switching kind is the conflict path; null deletes my row
     async react(sessionId, kind) {
@@ -158,7 +164,9 @@ function inboxApi(client, userId) {
   };
 }
 
-const PROFILE_COLUMNS = 'id,display_name,current_title_id,current_crest_id,level,total_xp,streak_days,titles_count,lifetime_strength';
+const ALLY_COLUMNS = 'id,display_name,current_title_id,current_crest_id,level';
+const PROFILE_COLUMNS = `${ALLY_COLUMNS},total_xp,streak_days,titles_count,lifetime_strength`;
+const PROFILE_BATCH_SIZE = 50;
 const person = (p, name) => ({ name: name ?? p?.display_name ?? null, level: p?.level ?? null, titleId: p?.current_title_id ?? null, crestId: p?.current_crest_id ?? null });
 const named = (message, name) => { const error = new Error(message); error.name = name; return error; };
 
@@ -169,7 +177,12 @@ function alliesApi(client, userId) {
     async friends() {
       const rows = await rowsOf(client.from('friendships').select('*').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`));
       const others = rows.map(r => (r.requester_id === userId ? r.addressee_id : r.requester_id));
-      const profiles = others.length ? Object.fromEntries((await rowsOf(client.from('profiles').select(PROFILE_COLUMNS).in('id', others))).map(p => [p.id, p])) : {};
+      const profiles = {};
+      // Supabase encodes the IDs in the GET URL, so an alliance list can exceed a proxy's request limit.
+      for (let start = 0; start < others.length; start += PROFILE_BATCH_SIZE) {
+        const batch = await rowsOf(client.from('profiles').select(ALLY_COLUMNS).in('id', others.slice(start, start + PROFILE_BATCH_SIZE)));
+        for (const p of batch) profiles[p.id] = p;
+      }
       let inboxNames = {};
       if (rows.some(r => !r.accepted && r.addressee_id === userId && !profiles[r.requester_id])) {
         try { inboxNames = Object.fromEntries(((await checked(client.rpc('my_inbox'))).data ?? []).filter(r => r.kind === 'request').map(r => [r.actor_id, r.actor_name])); } catch { inboxNames = {}; }
@@ -191,19 +204,21 @@ function alliesApi(client, userId) {
     },
     // friendships insert of (requester_id, addressee_id, accepted:false); a duplicate (23505) is the caller's sentence
     async requestFriend(otherId) { await checked(client.from('friendships').insert({ requester_id: userId, addressee_id: otherId, accepted: false })); },
-    // One lifter's folio from the same reads as the phone's lifter screen: profiles, a counted sessions query, the last 20 completed sessions,
-    // lift_board for that lifter, the friendship row (accepted_at) and my mute row. Nothing here is an owner-only table.
+    // The workout page returns the last 20 completed sessions and the exact total visible to the caller.
     async lifter(otherId) {
-      const profile = (await checked(client.from('profiles').select(PROFILE_COLUMNS).eq('id', otherId).maybeSingle())).data;
-      const counted = await checked(client.from('sessions').select('id', { count: 'exact', head: true }).eq('user_id', otherId).gt('completed_at', '1970-01-02T00:00:00Z'));
-      const sessions = (await rowsOf(client.from('sessions').select('id,label,title,note,completed_at,xp_awarded,strength_score,edited_at,session_sets(count)').eq('user_id', otherId).gt('completed_at', '1970-01-02T00:00:00Z').order('completed_at', { ascending: false }).limit(20)))
+      const [{ data: profile }, { data: workoutRows, count }, liftRows, [link], mute] = await Promise.all([
+        checked(client.from('profiles').select(PROFILE_COLUMNS).eq('id', otherId).maybeSingle()),
+        checked(client.from('sessions').select('id,label,title,note,completed_at,xp_awarded,strength_score,edited_at,session_sets(count)', { count: 'exact' }).eq('user_id', otherId).gt('completed_at', '1970-01-02T00:00:00Z').order('completed_at', { ascending: false }).limit(20)),
+        rowsOf(client.from('lift_board').select('lift,step,recent_step').eq('user_id', otherId)),
+        rowsOf(client.from('friendships').select('accepted,accepted_at').or(`and(requester_id.eq.${userId},addressee_id.eq.${otherId}),and(requester_id.eq.${otherId},addressee_id.eq.${userId})`)),
+        rowsOf(client.from('mutes').select('muted_id').eq('muter_id', userId).eq('muted_id', otherId)),
+      ]);
+      const sessions = (workoutRows ?? [])
         .map(r => ({ id: r.id, label: r.label, title: r.title, note: r.note, completedAtMs: r.completed_at ? Date.parse(r.completed_at) : null, xp: r.xp_awarded ?? 0, strength: r.strength_score ?? 0, sets: (r.session_sets ?? []).reduce((n, s) => n + (s.count ?? 0), 0), editedAtMs: r.edited_at ? Date.parse(r.edited_at) : null }));
-      const lifts = (await rowsOf(client.from('lift_board').select('*').eq('user_id', otherId))).map(r => ({ lift: r.lift, step: r.step ?? 0, recentStep: r.recent_step ?? null }));
-      const link = (await rowsOf(client.from('friendships').select('accepted,accepted_at').or(`and(requester_id.eq.${userId},addressee_id.eq.${otherId}),and(requester_id.eq.${otherId},addressee_id.eq.${userId})`)))[0];
-      const mute = await rowsOf(client.from('mutes').select('muted_id').eq('muter_id', userId).eq('muted_id', otherId));
+      const lifts = liftRows.map(r => ({ lift: r.lift, step: r.step ?? 0, recentStep: r.recent_step ?? null }));
       return {
         userId: otherId, profile: profile ? { ...person(profile), totalXp: profile.total_xp, streakDays: profile.streak_days, titlesCount: profile.titles_count, lifetimeStrength: profile.lifetime_strength } : null,
-        workoutsShared: counted.count ?? sessions.length, sessions, lifts, accepted: !!link?.accepted, allySinceMs: link?.accepted_at ? Date.parse(link.accepted_at) : null, muted: mute.length > 0,
+        workoutsShared: count ?? sessions.length, sessions, lifts, accepted: !!link?.accepted, allySinceMs: link?.accepted_at ? Date.parse(link.accepted_at) : null, muted: mute.length > 0,
       };
     },
     // sessions (one row) and its session_sets, ordered as CloudSync.workout orders them: by the exercise's lowest position (unknown last), then name,
@@ -248,9 +263,9 @@ function boardsApi(client) {
         id: r.user_id, name: r.display_name, level: r.level ?? 1, titleId: r.current_title_id ?? null, crestId: r.current_crest_id ?? null, lift: r.lift, step: r.step ?? 0, recentStep: r.recent_step ?? null,
       }));
     },
-    // shadow_board (view): banked essence, the muster roll; the server orders it
+    // Same visible profile fields as shadow_board, ordered directly on profiles.
     async shadowBoard() {
-      return (await rowsOf(client.from('shadow_board').select('*').order('shadow_essence', { ascending: false }).limit(BOARD_LIMIT))).map(r => ({
+      return (await rowsOf(client.from('profiles').select('id,display_name,current_title_id,level,shadow_essence,shadow_count,shadow_rate,current_crest_id').order('shadow_essence', { ascending: false }).limit(BOARD_LIMIT))).map(r => ({
         id: r.id, name: r.display_name, level: r.level ?? 1, titleId: r.current_title_id ?? null, crestId: r.current_crest_id ?? null, essence: r.shadow_essence ?? 0, shadows: r.shadow_count ?? 0, ratePerHour: r.shadow_rate ?? 0,
       }));
     },

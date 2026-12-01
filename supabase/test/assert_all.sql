@@ -1375,12 +1375,12 @@ begin
     -- it as anon (Settings → CLOUD, TEST) before pointing a lifter's training
     -- at a custom backend, so both the number and the grant are load-bearing.
     perform assert_true(
-        (select public.schema_version()) = 36,
-        format('schema_version() reports %s, not 36 — the MCP patch is not advertised', public.schema_version())
+        (select public.schema_version()) = 37,
+        format('schema_version() reports %s, expected 37 for the query performance patch', public.schema_version())
     );
     set local role anon;
     perform assert_true(
-        (select public.schema_version()) = 36,
+        (select public.schema_version()) = 37,
         'anon cannot execute schema_version() — the app probe would read 401'
     );
     reset role;

@@ -2,12 +2,15 @@ package com.ironvellum.app.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.ironvellum.app.data.db.LAST_EXERCISE_NOTE_SQL
 import com.ironvellum.app.domain.ExerciseMetric
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +56,17 @@ class ExerciseNoteLastTimeTest {
     }
 
     private suspend fun lastFor(exerciseId: Long, live: Long) = repo.lastExerciseNotes(live, listOf(exerciseId))[exerciseId]
+
+    @Test
+    fun findingAPastMovementReadsItsSetsOnce() {
+        val plan = db.openHelper.readableDatabase.query(
+            "EXPLAIN QUERY PLAN $LAST_EXERCISE_NOTE_SQL", arrayOf(squat, -1L),
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.columnCount - 1)) }.joinToString("\n")
+        }
+        assertTrue(plan, plan.contains("index_set_logs_exerciseId"))
+        assertFalse(plan, plan.contains("CORRELATED", ignoreCase = true))
+    }
 
     @Test
     fun anUnannotatedWorkoutDoesNotReviveAnOlderNote() = runBlocking {

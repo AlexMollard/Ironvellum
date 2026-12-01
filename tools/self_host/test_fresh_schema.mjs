@@ -41,10 +41,10 @@ test('a clean stack preserves service and extension members across baseline inst
   assert.deepEqual((await db.query(`
     SELECT schema_version() AS version, platform_member() AS member, pgbouncer.get_auth('test') AS pooler, id
     FROM _realtime.schema_migrations
-  `)).rows, [{ version: 36, member: 42, pooler: 11, id: 7 }])
+  `)).rows, [{ version: 37, member: 42, pooler: 11, id: 7 }])
   await assert.rejects(db.query(sql), /Fresh setup requires an empty application database/)
   await db.query('ROLLBACK')
-  assert.equal((await db.query('SELECT schema_version() AS version')).rows[0].version, 36)
+  assert.equal((await db.query('SELECT schema_version() AS version')).rows[0].version, 37)
 })
 
 test('refuses a populated private application table and keeps its rows', async t => {
