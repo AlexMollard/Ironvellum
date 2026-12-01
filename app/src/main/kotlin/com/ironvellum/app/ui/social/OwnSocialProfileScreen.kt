@@ -3,6 +3,9 @@ package com.ironvellum.app.ui.social
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -148,9 +151,9 @@ internal fun OwnSocialProfileContent(
                 }
             }
             if (!friendView) {
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileAction(stringResource(R.string.own_social_edit), Icons.Outlined.Edit, onEdit, Modifier.weight(1f))
-                    ProfileAction(previewTitle, Icons.Outlined.Visibility, onViewAsFriend, Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ProfileAction(stringResource(R.string.own_social_edit), Icons.Outlined.Edit, onEdit, Modifier.weight(1f).fillMaxHeight())
+                    ProfileAction(previewTitle, Icons.Outlined.Visibility, onViewAsFriend, Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 Text(
