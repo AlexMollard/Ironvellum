@@ -5,6 +5,19 @@ store listing; this is the whole list.
 
 ## Unreleased
 
+## 1.13
+
+### AI training
+- Preview and share completed training with a compatible AI app, with an optional question, or save the raw training file.
+- Include completed workouts, recorded sets, saved workout targets and preparation choices in the training export.
+- Open a workout draft file or paste a draft, choose a movement for unrecognised exercise names, and edit its name, sets, reps and weights before saving.
+- Save reviewed AI workouts as unscheduled saved workouts, without changing training history or duplicating repeated imports.
+- Keep phone AI sharing and workout imports available without an Ironvellum account or hosted service.
+
+### Social, training and reliability
+- Fix Social feed timeouts as shared workout history grows, and keep both profile action buttons the same height when their labels wrap.
+- Load friend profiles in batches to avoid oversized requests, and speed up profile, ranking and workout-history reads.
+- Look up previous exercise notes and calculate busy-week training totals more efficiently.
 - Give social notifications descriptive event headings in every language, and respect hidden lock-screen lifts when rest finishes.
 - Update Android build and Compose dependencies and compile against SDK 37.1.
 - Load the Social feed in smaller pages and show its cached cards while refreshing when you return.
@@ -26,6 +39,12 @@ store listing; this is the whole list.
 - Count same-day workouts toward weekly deeds and stop showing reps as metres for Handstand Walk.
 - Recover unfinished Social loads, keep Inbox answers tied to the exact request, and keep newer lower lift tiers eligible when older records expire on schema 35.
 - Make Strength Rank and muscle recovery readable at large text sizes, clarify group management, and put workout actions and history ahead of recovery on Train.
+
+### Optional backend
+- Add an explicit backend-free FOSS build and tools for running a private Supabase backend on your own computer.
+- Keep cloud sync and social features optional, and isolate saved sign-ins when switching accounts or backends.
+- Add scoped training-read and workout-draft support for an optional hosted MCP service, with explicit consent and phone review. Deploying and configuring that service remains an operator choice.
+- Keep existing released clients compatible with backend schemas 36 and 37. Schema 37 adds ranking and imported-history indexes and bounds MCP workout reads.
 
 ## 1.12
 

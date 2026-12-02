@@ -1,7 +1,7 @@
 # Ironvellum release checklist
 
 Ordered release steps for `com.ironvellum.app`, including F-Droid and Google Play.
-Current instructions reviewed 2026-11-22. Dated 1.11 evidence is retained below
+Current instructions reviewed 2026-12-02. Dated release evidence is retained below
 as a release record, not fresh verification of subsequent changes.
 Commands run from the repo root on Windows with `.\gradlew.bat <task>`.
 
@@ -38,8 +38,8 @@ Commands run from the repo root on Windows with `.\gradlew.bat <task>`.
 
 - In `app/build.gradle.kts` → `defaultConfig`: increment `versionCode` and set
   `versionName` to match the tag. Play rejects a `versionCode` already uploaded.
-- Prepared for this release: `versionName = "1.12"`, `versionCode = 13`, and
-  `fastlane/metadata/android/en-US/changelogs/13.txt`.
+- Prepared for this release: `versionName = "1.13"`, `versionCode = 14`, and
+  `fastlane/metadata/android/en-US/changelogs/14.txt`.
 
 ## 3. Local validation
 
@@ -56,6 +56,54 @@ python tools/gate.py --backend       # full Android/web gate plus disposable SQL
 Use the non-cached release invocation above: the backend-validation task actions
 capture Gradle script objects and are not configuration-cache compatible.
 R8 minification and resource shrinking remain enabled.
+
+### Version 1.13 release artifacts (2026-12-02)
+
+The ordinary FOSS APK and app bundle were built with R8 minification and resource
+shrinking enabled. Release lint reported no issues. APK inspection confirmed
+`com.ironvellum.app`, version `1.13`, code `14`, target SDK 36, the configured
+public backend values, and retained feed/profile serializers. The unsigned APK
+is 20,687,815 bytes with SHA-256
+`b9c519c7f1013f5f975e88a86d5ffcd299ea781cc9360a63ef8af4bbbdabd6d4`;
+the unsigned app bundle is 21,188,360 bytes.
+
+A separate `-PlocalOnly=true` minified release APK passed release lint and
+contained neither committed backend default in its decompressed entries. It is
+20,687,815 bytes with SHA-256
+`af6109b915973162e40bb001d97dd88dbce0ea3d7f5fe2e2a4c4d0f00776b92a`.
+Private artifacts are retained under `.tmp/release-1.13/` and are not release
+attachments. F-Droid builds and signs from the release tag. Google Play upload
+was not performed; its signing credentials are unavailable on this workstation.
+
+Published F-Droid 1.12/code 13 and the new minified 1.13/code 14 were separately
+signed with the same existing debug key for an API 35 emulator-only upgrade
+check. An in-place update retained the original installation time, offline
+profile, completed Full Body B workout, 86 XP, and Back Squat set at 37.5 kg
+for six reps and two reps in reserve. The new app saved a 16,567-byte v2 training
+export; independent JSON assertions confirmed that set, RPE 8 and progress of
+one completed set, six reps and 225 kg. Its SHA-256 is
+`6b4e92f46c627ec736c3f8b8cb940ddfc3e1f9dffa3a1593d46d77f2202c631c`.
+The same minified app imported the portable workout example through Android's
+file picker, reviewed and saved it, then opened the actual workout detail with
+Bench Press 3 × 8 at 40 kg and Push-up 2 × 10. The synthetic app was removed
+under the shared emulator lock afterwards. No physical phone was touched.
+
+An initial release gate and its automatic retry each exposed a different test
+fixture race: a back-to-back recipient launch while its previous task closed,
+and native keyboard startup during chooser-question setup. The Android test
+now isolates explicit recipient tasks and sets the fixture question without
+starting an IME session. Native chooser, Back, retry, URI permission, separate
+UID and exact-byte assertions remain enabled. The original failed logs are
+retained as `.tmp/release-1.13/gate-before-fixture-fixes*.log`.
+
+The fresh full Android/web gate, with both fixture corrections, passed in
+**9m11s**, under the unchanged ten-minute budget: 2,948 JVM cases (one skipped)
+and 996 emulator tests with zero failures, release lint with no issues, and all 382 web
+tests in 35 files plus the production build. Both Android debug flavours and
+instrumented APKs compiled; the runtime suite used FOSS on API 35. Final build
+and verification logs are `.tmp/release-1.13/gate-final-build.log` and
+`.tmp/release-1.13/gate-final-verify.log`. Backend schema-37 compatibility and
+native SQL validation are recorded in the database-read evidence below.
 
 ### Social feed, database reads and profile actions (2026-12-02)
 

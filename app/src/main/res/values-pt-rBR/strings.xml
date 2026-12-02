@@ -6792,8 +6792,8 @@
     <string name="local_ai_private">Dados mantidos em privado</string>
     <string name="local_ai_private_hint">Notas, rótulos de sessão, dados de saúde e corporais, perfis, fotos, atividade social, recompensas, arquivos e treinos inacabados.</string>
     <string name="local_ai_private_hint__t">Notas, rótulos de sessão, dados de saúde e corporais, perfis, fotos, atividade social, recompensas, arquivos e treinos inacabados.</string>
-    <string name="local_ai_transfer">Transfira o arquivo de treino para o computador. Com o monitoramento de pasta ativo, coloque as novas exportações na pasta escolhida. Para um arquivo fixo, substitua o arquivo e reinicie o conector.</string>
-    <string name="local_ai_transfer__t">Transfira o arquivo de treino para o computador. Com o monitoramento de pasta ativo, coloque as novas exportações na pasta escolhida. Para um arquivo fixo, substitua o arquivo e reinicie o conector.</string>
+    <string name="local_ai_transfer">Compartilhe o arquivo de treino com um app de IA ou salve uma cópia. Cada exportação registra seus dados de treino naquele momento. Compartilhe uma nova cópia depois de treinar.</string>
+    <string name="local_ai_transfer__t">Compartilhe o arquivo de treino com um app de IA ou salve uma cópia. Cada exportação registra seus dados de treino naquele momento. Compartilhe uma nova cópia depois de treinar.</string>
     <string name="local_ai_file_saved">Arquivo de treino salvo neste dispositivo.</string>
     <string name="local_ai_write_error">Não foi possível salvar o arquivo. Escolha um local disponível e tente novamente.</string>
     <string name="local_ai_share_error">Não foi possível abrir o compartilhamento. Tente novamente ou salve o arquivo neste dispositivo.</string>
@@ -6831,7 +6831,7 @@
     <string name="local_ai_history_error">Parte do histórico de treino não pôde ser exportada nesse formato.</string>
     <string name="local_ai_export_again">Volte às ferramentas de IA e tente novamente.</string>
     <string name="local_ai_invalid">Arquivo de rascunho inválido</string>
-    <string name="local_ai_invalid_hint">Escolha um rascunho criado pelo conector pessoal.</string>
+    <string name="local_ai_invalid_hint">Escolha um arquivo de rascunho válido para importar.</string>
     <string name="local_ai_unsupported">Formato de rascunho sem suporte</string>
     <string name="local_ai_unsupported_hint">Esta versão do Ironvellum não consegue ler o arquivo. Confira se há uma atualização do app ou escolha um rascunho compatível.</string>
     <string name="local_ai_draft_limit">Arquivo de rascunho muito grande</string>

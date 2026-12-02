@@ -6792,8 +6792,8 @@
     <string name="local_ai_private">Données gardées privées</string>
     <string name="local_ai_private_hint">Notes, libellés de séance, données de santé et mesures corporelles, profils, photos, activité sociale, récompenses, archives et séances en cours.</string>
     <string name="local_ai_private_hint__t">Notes, libellés de séance, données de santé et mesures corporelles, profils, photos, activité sociale, récompenses, archives et séances en cours.</string>
-    <string name="local_ai_transfer">Transférez le fichier d’entraînement sur votre ordinateur. Si la surveillance est activée, placez les nouveaux exports dans le dossier choisi. Pour un fichier fixe, remplacez-le et redémarrez le connecteur.</string>
-    <string name="local_ai_transfer__t">Transférez le fichier d’entraînement sur votre ordinateur. Si la surveillance est activée, placez les nouveaux exports dans le dossier choisi. Pour un fichier fixe, remplacez-le et redémarrez le connecteur.</string>
+    <string name="local_ai_transfer">Partage le fichier d’entraînement avec une application d’IA ou enregistre une copie. Chaque export contient tes données d’entraînement à ce moment-là. Partage une nouvelle copie après l’entraînement.</string>
+    <string name="local_ai_transfer__t">Partage le fichier d’entraînement avec une application d’IA ou enregistre une copie. Chaque export contient tes données d’entraînement à ce moment-là. Partage une nouvelle copie après l’entraînement.</string>
     <string name="local_ai_file_saved">Fichier d’entraînement enregistré sur cet appareil.</string>
     <string name="local_ai_write_error">Impossible d’enregistrer le fichier. Choisis un emplacement disponible et réessaie.</string>
     <string name="local_ai_share_error">Impossible d’ouvrir le partage. Réessaie ou enregistre le fichier sur cet appareil.</string>
@@ -6831,7 +6831,7 @@
     <string name="local_ai_history_error">Une partie de l’historique d’entraînement ne peut pas être exportée dans ce format.</string>
     <string name="local_ai_export_again">Retourne aux outils IA et réessaie.</string>
     <string name="local_ai_invalid">Fichier de proposition non valide</string>
-    <string name="local_ai_invalid_hint">Choisis une proposition créée par le connecteur personnel.</string>
+    <string name="local_ai_invalid_hint">Choisis un fichier de proposition valide à importer.</string>
     <string name="local_ai_unsupported">Format de proposition non pris en charge</string>
     <string name="local_ai_unsupported_hint">Cette version d’Ironvellum ne peut pas lire le fichier. Recherche une mise à jour de l’appli ou choisis une proposition compatible.</string>
     <string name="local_ai_draft_limit">Fichier de proposition trop volumineux</string>

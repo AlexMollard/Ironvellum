@@ -6424,8 +6424,8 @@
     <string name="local_ai_private">Bleibt privat</string>
     <string name="local_ai_private_hint">Notizen, Sitzungstitel, Gesundheits- und Körperdaten, Profile, Fotos, soziale Aktivitäten, Belohnungen, Archive und laufende Trainings.</string>
     <string name="local_ai_private_hint__t">Notizen, Sitzungstitel, Gesundheits- und Körperdaten, Profile, Fotos, soziale Aktivitäten, Belohnungen, Archive und laufende Trainings.</string>
-    <string name="local_ai_transfer">Übertrage die Trainingsdatei auf deinen Computer. Lege neue Exporte bei aktiver Ordnerüberwachung im gewählten Ordner ab. Ersetze bei einer festen Datei diese Datei und starte den Konnektor neu.</string>
-    <string name="local_ai_transfer__t">Übertrage die Trainingsdatei auf deinen Computer. Lege neue Exporte bei aktiver Ordnerüberwachung im gewählten Ordner ab. Ersetze bei einer festen Datei diese Datei und starte den Konnektor neu.</string>
+    <string name="local_ai_transfer">Teile die Trainingsdatei mit einer KI-App oder speichere eine Kopie. Jeder Export enthält deinen Trainingsstand zu diesem Zeitpunkt. Teile nach dem Training eine neue Kopie.</string>
+    <string name="local_ai_transfer__t">Teile die Trainingsdatei mit einer KI-App oder speichere eine Kopie. Jeder Export enthält deinen Trainingsstand zu diesem Zeitpunkt. Teile nach dem Training eine neue Kopie.</string>
     <string name="local_ai_file_saved">Trainingsdatei auf diesem Gerät gespeichert.</string>
     <string name="local_ai_write_error">Datei konnte nicht gespeichert werden. Wähle einen verfügbaren Speicherort und versuche es erneut.</string>
     <string name="local_ai_share_error">Das Teilen konnte nicht geöffnet werden. Versuche es erneut oder speichere die Datei auf diesem Gerät.</string>
@@ -6463,7 +6463,7 @@
     <string name="local_ai_history_error">Ein Teil der Trainingsdaten konnte nicht in diesem Format exportiert werden.</string>
     <string name="local_ai_export_again">Kehre zu den KI-Werkzeugen zurück und versuche es erneut.</string>
     <string name="local_ai_invalid">Ungültige Entwurfsdatei</string>
-    <string name="local_ai_invalid_hint">Wähle einen mit dem persönlichen Konnektor erstellten Entwurf.</string>
+    <string name="local_ai_invalid_hint">Wähle eine gültige Entwurfsdatei zum Importieren.</string>
     <string name="local_ai_unsupported">Entwurfsformat nicht unterstützt</string>
     <string name="local_ai_unsupported_hint">Diese Version von Ironvellum kann die Datei nicht lesen. Prüfe, ob es ein App-Update gibt, oder wähle einen unterstützten Entwurf.</string>
     <string name="local_ai_draft_limit">Entwurfsdatei zu groß</string>

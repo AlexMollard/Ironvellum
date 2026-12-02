@@ -6792,8 +6792,8 @@
     <string name="local_ai_private">Datos privados</string>
     <string name="local_ai_private_hint">Notas, etiquetas de sesión, datos de salud y corporales, perfiles, fotos, actividad social, recompensas, archivos y entrenamientos sin terminar.</string>
     <string name="local_ai_private_hint__t">Notas, etiquetas de sesión, datos de salud y corporales, perfiles, fotos, actividad social, recompensas, archivos y entrenamientos sin terminar.</string>
-    <string name="local_ai_transfer">Transfiere el archivo de entrenamiento al ordenador. Si la supervisión de carpetas está activa, coloca las nuevas exportaciones en la carpeta elegida. Si usas un archivo fijo, reemplázalo y reinicia el conector.</string>
-    <string name="local_ai_transfer__t">Transfiere el archivo de entrenamiento al ordenador. Si la supervisión de carpetas está activa, coloca las nuevas exportaciones en la carpeta elegida. Si usas un archivo fijo, reemplázalo y reinicia el conector.</string>
+    <string name="local_ai_transfer">Comparte el archivo de entrenamiento con una aplicación de IA o guarda una copia. Cada exportación recoge tus datos de entrenamiento hasta ese momento. Comparte una copia nueva después de entrenar.</string>
+    <string name="local_ai_transfer__t">Comparte el archivo de entrenamiento con una aplicación de IA o guarda una copia. Cada exportación recoge tus datos de entrenamiento hasta ese momento. Comparte una copia nueva después de entrenar.</string>
     <string name="local_ai_file_saved">Archivo de entrenamiento guardado en este dispositivo.</string>
     <string name="local_ai_write_error">No se ha podido guardar el archivo. Elige una ubicación disponible y vuelve a intentarlo.</string>
     <string name="local_ai_share_error">No se ha podido abrir el menú para compartir. Vuelve a intentarlo o guarda el archivo en este dispositivo.</string>
@@ -6831,7 +6831,7 @@
     <string name="local_ai_history_error">Parte del historial de entrenamiento no se ha podido exportar en este formato.</string>
     <string name="local_ai_export_again">Vuelve a Herramientas de IA e inténtalo de nuevo.</string>
     <string name="local_ai_invalid">Archivo de borrador no válido</string>
-    <string name="local_ai_invalid_hint">Elige un borrador creado con el conector personal.</string>
+    <string name="local_ai_invalid_hint">Elige un archivo de borrador válido para importarlo.</string>
     <string name="local_ai_unsupported">Formato de borrador no compatible</string>
     <string name="local_ai_unsupported_hint">Esta versión de Ironvellum no puede leer el archivo. Busca una actualización de la app o elige un borrador compatible.</string>
     <string name="local_ai_draft_limit">Archivo de borrador demasiado grande</string>

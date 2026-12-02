@@ -6056,8 +6056,8 @@
     <string name="local_ai_private">保留为私密数据</string>
     <string name="local_ai_private_hint">笔记、训练标签、健康和身体数据、个人资料、照片、社交活动、奖励、存档和未完成的训练。</string>
     <string name="local_ai_private_hint__t">笔记、训练标签、健康和身体数据、个人资料、照片、社交活动、奖励、存档和未完成的训练。</string>
-    <string name="local_ai_transfer">将训练文件传到电脑。如果已启用文件夹监控，请将新导出的文件放入所选文件夹。如果使用固定文件，请替换该文件并重新启动连接器。</string>
-    <string name="local_ai_transfer__t">将训练文件传到电脑。如果已启用文件夹监控，请将新导出的文件放入所选文件夹。如果使用固定文件，请替换该文件并重新启动连接器。</string>
+    <string name="local_ai_transfer">将训练文件分享给 AI 应用，或保存一份副本。文件包含导出时的训练记录。要分享新的训练记录，请重新导出并分享。</string>
+    <string name="local_ai_transfer__t">将训练文件分享给 AI 应用，或保存一份副本。文件包含导出时的训练记录。要分享新的训练记录，请重新导出并分享。</string>
     <string name="local_ai_file_saved">训练文件已保存到此设备。</string>
     <string name="local_ai_write_error">无法保存文件。请选择可用的位置并重试。</string>
     <string name="local_ai_share_error">无法打开分享菜单。请重试，或将文件保存到此设备。</string>
@@ -6095,7 +6095,7 @@
     <string name="local_ai_history_error">部分训练记录无法导出为此格式。</string>
     <string name="local_ai_export_again">请返回 AI 工具并重试。</string>
     <string name="local_ai_invalid">草稿文件无效</string>
-    <string name="local_ai_invalid_hint">请选择由个人连接器创建的草稿。</string>
+    <string name="local_ai_invalid_hint">请选择有效的草稿文件进行导入。</string>
     <string name="local_ai_unsupported">不支持的草稿格式</string>
     <string name="local_ai_unsupported_hint">此版本的 Ironvellum 无法读取该文件。请检查应用更新，或选择受支持的草稿。</string>
     <string name="local_ai_draft_limit">草稿文件过大</string>
