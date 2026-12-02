@@ -6056,8 +6056,8 @@
     <string name="local_ai_private">공유하지 않는 데이터</string>
     <string name="local_ai_private_hint">메모, 세션 이름, 건강 및 신체 데이터, 프로필, 사진, 소셜 활동, 보상, 보관 파일 및 미완료 운동.</string>
     <string name="local_ai_private_hint__t">메모, 세션 이름, 건강 및 신체 데이터, 프로필, 사진, 소셜 활동, 보상, 보관 파일 및 미완료 운동.</string>
-    <string name="local_ai_transfer">훈련 파일을 컴퓨터로 전송하세요. 폴더 감시가 켜져 있으면 새 내보내기 파일을 선택한 폴더에 넣으세요. 고정 파일을 사용한다면 파일을 교체하고 커넥터를 다시 시작하세요.</string>
-    <string name="local_ai_transfer__t">훈련 파일을 컴퓨터로 전송하세요. 폴더 감시가 켜져 있으면 새 내보내기 파일을 선택한 폴더에 넣으세요. 고정 파일을 사용한다면 파일을 교체하고 커넥터를 다시 시작하세요.</string>
+    <string name="local_ai_transfer">훈련 파일을 AI 앱과 공유하거나 사본을 저장하세요. 파일에는 내보낸 시점의 훈련 기록이 담깁니다. 새 훈련 기록을 포함하려면 새로 내보내 공유하세요.</string>
+    <string name="local_ai_transfer__t">훈련 파일을 AI 앱과 공유하거나 사본을 저장하세요. 파일에는 내보낸 시점의 훈련 기록이 담깁니다. 새 훈련 기록을 포함하려면 새로 내보내 공유하세요.</string>
     <string name="local_ai_file_saved">훈련 파일을 이 기기에 저장했습니다.</string>
     <string name="local_ai_write_error">파일을 저장할 수 없습니다. 저장할 수 있는 위치를 선택하고 다시 시도하세요.</string>
     <string name="local_ai_share_error">공유 메뉴를 열 수 없습니다. 다시 시도하거나 이 기기에 파일을 저장하세요.</string>
@@ -6095,7 +6095,7 @@
     <string name="local_ai_history_error">일부 훈련 기록을 이 형식으로 내보낼 수 없습니다.</string>
     <string name="local_ai_export_again">AI 도구로 돌아가서 다시 시도하세요.</string>
     <string name="local_ai_invalid">잘못된 초안 파일</string>
-    <string name="local_ai_invalid_hint">개인 커넥터로 만든 초안을 선택하세요.</string>
+    <string name="local_ai_invalid_hint">가져올 수 있는 올바른 초안 파일을 선택하세요.</string>
     <string name="local_ai_unsupported">지원하지 않는 초안 형식</string>
     <string name="local_ai_unsupported_hint">이 버전의 Ironvellum에서는 파일을 읽을 수 없습니다. 앱 업데이트를 확인하거나 지원되는 초안을 선택하세요.</string>
     <string name="local_ai_draft_limit">초안 파일이 너무 큼</string>

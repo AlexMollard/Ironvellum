@@ -33,9 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.IntentCompat
@@ -727,11 +729,14 @@ class LocalConnectorScreensTest {
             }
             context.startActivity(Intent(send).apply {
                 setClassName(recipientPackage, "com.ironvellum.app.data.AiShareTestRecipient")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                // The recipient can reply while its previous task is still finishing.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
                 if (!grant) flags = flags and Intent.FLAG_GRANT_READ_URI_PERMISSION.inv()
                 putExtra("test_reply", reply)
             })
-            return checkNotNull(results.poll(10, SECONDS))
+            return checkNotNull(results.poll(10, SECONDS)) {
+                "No response from the test share recipient with read grant=$grant"
+            }
         }
         val denied = deliver(grant = false)
         assertNotEquals(android.os.Process.myUid(), denied.getInt("uid"))
@@ -762,7 +767,11 @@ class LocalConnectorScreensTest {
         click("Share training")
         val question = "Synthetic chooser retry"
         val questionField = compose.onNodeWithText("What would you like help with? (optional)")
-        questionField.performScrollTo().performTextReplacement(question)
+        // Enter the fixture text without starting an IME session during chooser setup.
+        questionField.performScrollTo().assertIsNotFocused().performSemanticsAction(SemanticsActions.SetText) {
+            assertTrue(it(AnnotatedString(question)))
+        }
+        questionField.assertTextContains(question)
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val chooserPackage = checkNotNull(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(AI_SHARE_MIME), null)
             .resolveActivity(context.packageManager)).packageName

@@ -7599,8 +7599,8 @@
     <string name="local_ai_private">Kept private</string>
     <string name="local_ai_private_hint">Notes, session labels, health and body data, profiles, photos, social activity, rewards, archives and unfinished workouts.</string>
     <string name="local_ai_private_hint__t">Notes, session labels, health and body data, profiles, photos, social activity, rewards, archives and unfinished trials.</string>
-    <string name="local_ai_transfer">Transfer the training file to your computer. With folder watching enabled, put new exports in the chosen folder. For a fixed file, replace it and restart the connector.</string>
-    <string name="local_ai_transfer__t">Transfer the training file to your computer. With folder watching enabled, put new exports in the chosen folder. For a fixed file, replace it and restart the connector.</string>
+    <string name="local_ai_transfer">Share the training file with an AI app or save a copy. Each export captures your training at that moment. Share a fresh copy to include new training.</string>
+    <string name="local_ai_transfer__t">Share the training file with an AI app or save a copy. Each export captures your training at that moment. Share a fresh copy to include new training.</string>
     <string name="local_ai_file_saved">Training file saved on this device.</string>
     <string name="local_ai_write_error">Couldn’t save the file. Choose an available location and try again.</string>
     <string name="local_ai_share_error">Couldn’t open sharing. Try again or save the file on this device.</string>
@@ -7638,7 +7638,7 @@
     <string name="local_ai_history_error">Some training history couldn’t be exported in this format.</string>
     <string name="local_ai_export_again">Return to AI tools and try again.</string>
     <string name="local_ai_invalid">Invalid draft file</string>
-    <string name="local_ai_invalid_hint">Choose a draft created by the personal connector.</string>
+    <string name="local_ai_invalid_hint">Choose a valid draft file to import.</string>
     <string name="local_ai_unsupported">Unsupported draft format</string>
     <string name="local_ai_unsupported_hint">This version of Ironvellum can’t read the file. Check for an app update or choose a supported draft.</string>
     <string name="local_ai_draft_limit">Draft file too large</string>

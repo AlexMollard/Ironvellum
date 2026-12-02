@@ -6056,8 +6056,8 @@
     <string name="local_ai_private">共有しないデータ</string>
     <string name="local_ai_private_hint">メモ、セッション名、健康・身体データ、プロフィール、写真、交流履歴、報酬、アーカイブ、未完了のワークアウト。</string>
     <string name="local_ai_private_hint__t">メモ、セッション名、健康・身体データ、プロフィール、写真、交流履歴、報酬、アーカイブ、未完了のワークアウト。</string>
-    <string name="local_ai_transfer">トレーニングファイルをパソコンに転送してください。フォルダ監視が有効な場合は、新しいエクスポートを指定のフォルダに入れます。固定ファイルを使う場合は、そのファイルを置き換えてコネクタを再起動します。</string>
-    <string name="local_ai_transfer__t">トレーニングファイルをパソコンに転送してください。フォルダ監視が有効な場合は、新しいエクスポートを指定のフォルダに入れます。固定ファイルを使う場合は、そのファイルを置き換えてコネクタを再起動します。</string>
+    <string name="local_ai_transfer">トレーニングファイルをAIアプリで共有するか、コピーを保存できます。ファイルにはエクスポート時点のトレーニング記録が入ります。新しい記録を含めるには、エクスポートし直して共有してください。</string>
+    <string name="local_ai_transfer__t">トレーニングファイルをAIアプリで共有するか、コピーを保存できます。ファイルにはエクスポート時点のトレーニング記録が入ります。新しい記録を含めるには、エクスポートし直して共有してください。</string>
     <string name="local_ai_file_saved">トレーニングファイルをこのデバイスに保存しました。</string>
     <string name="local_ai_write_error">ファイルを保存できませんでした。利用できる保存先を選んで、もう一度お試しください。</string>
     <string name="local_ai_share_error">共有メニューを開けませんでした。やり直すか、このデバイスにファイルを保存してください。</string>
@@ -6095,7 +6095,7 @@
     <string name="local_ai_history_error">一部のトレーニング履歴をこの形式でエクスポートできませんでした。</string>
     <string name="local_ai_export_again">AIツールに戻り、もう一度お試しください。</string>
     <string name="local_ai_invalid">無効な下書きファイル</string>
-    <string name="local_ai_invalid_hint">個人用コネクタで作成した下書きを選んでください。</string>
+    <string name="local_ai_invalid_hint">インポートする有効な下書きファイルを選んでください。</string>
     <string name="local_ai_unsupported">対応していない下書き形式</string>
     <string name="local_ai_unsupported_hint">このバージョンのIronvellumではファイルを読み込めません。アプリを更新できるか確認するか、対応する下書きを選んでください。</string>
     <string name="local_ai_draft_limit">下書きファイルが大きすぎます</string>

@@ -1,0 +1,6 @@
+• Share completed training with an AI app and add an optional question. Import a workout file or paste a draft, then edit it before saving. No Ironvellum account required.
+• See your estimated finish time during workouts.
+• Get a faster Social feed, clearer notifications and easier access to Inbox, profiles and Circle.
+• Fix workout targets, Optimise undo, weigh-in dates, photo backups and lock-screen privacy.
+
+Everything: github.com/AlexMollard/Ironvellum/blob/main/CHANGELOG.md
