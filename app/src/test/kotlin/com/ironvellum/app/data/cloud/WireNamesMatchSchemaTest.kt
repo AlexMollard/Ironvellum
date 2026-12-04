@@ -56,7 +56,8 @@ class WireNamesMatchSchemaTest {
     /** Output columns of the LAST definition of a view (a later definition wins). */
     private fun viewColumns(view: String): Set<String> {
         val re = Regex("""create (?:or replace )?view $view\b[^;]*?\bas\s*select([\s\S]*?);""")
-        val raw = migrations.mapNotNull { re.find(it)?.groupValues?.get(1) }.lastOrNull()
+        val definitions = migrations.map { sql -> sql.lines().joinToString("\n") { it.substringBefore("--") } }
+        val raw = definitions.mapNotNull { re.findAll(it).lastOrNull()?.groupValues?.get(1) }.lastOrNull()
         requireNotNull(raw) { "no definition of view $view in the migrations" }
         // The select list ends at the view's OWN `from`, which is the first one
         // at paren depth 0 — a correlated sub-select carries its own `from`

@@ -1,0 +1,6 @@
+• Switch between metric and imperial units across weights, body measurements, running distance and training displays without changing stored data.
+• Log running, swimming, cycling, climbing, yoga and other sports with accurate time, distance, attempts and grades.
+• Start activity timers cleanly, enter exact durations and edit completed workout time without losing it through backup or sync.
+• Keep custom activity metrics and show truthful figures in history, recaps, sharing and the web feed.
+
+Everything: github.com/AlexMollard/Ironvellum/blob/main/CHANGELOG.md

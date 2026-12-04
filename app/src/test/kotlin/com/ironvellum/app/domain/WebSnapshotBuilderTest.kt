@@ -501,8 +501,9 @@ class WebSnapshotBuilderTest {
         val input = WebSnapshotFixtures.input()
         val lowerB = routines(input).presets.first { it.name == "Lower B" }
         val planned = PlannedPreset("Lower B", "", 7, listOf(PlannedEntry("Back Squat", 5, 5, 90.0)))
-        val pace = SessionClock.pace(input.history).secondsPerSet(input.presets.first { it.name == "Lower B" })
-        val seconds = SessionClock.planSeconds(planned.entries, input.focus, pace) { input.exercises.values.firstOrNull { e -> e.name == it.exerciseName }?.metric }
+        val metricsById = input.exercises.mapValues { it.value.metric }
+        val pace = SessionClock.pace(input.history) { metricsById[it.exerciseId] }.secondsPerSet(input.presets.first { it.name == "Lower B" })
+        val seconds = SessionClock.planSeconds(planned.entries, input.focus, pace, { input.restPreferences[it] ?: com.ironvellum.app.domain.RestRules.EMPTY_PREFERENCES }) { input.exercises.values.firstOrNull { e -> e.name == it.exerciseName }?.metric }
         assertEquals(SessionClock.minutes(seconds), lowerB.minutes)
         assertEquals(5, lowerB.hardSets)
         assertEquals(ProgramRules.weeklyVolume(listOf(planned)).filterValues { it > 0 }.mapKeys { it.key.name }.mapValues { FeedCardJson.level(it.value) }, lowerB.levels)

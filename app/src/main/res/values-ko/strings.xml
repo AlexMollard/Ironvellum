@@ -1173,9 +1173,6 @@
         <item quantity="other">%1$d/%2$d세트</item>
     </plurals>
     <string name="session_folded_set_a_load">%1$d × %2$d · 중량 설정</string>
-    <string name="session_folded_minutes">%1$d × %2$d분</string>
-    <string name="session_figure_minutes">%1$d분</string>
-    <string name="session_figure_km_minutes">%1$s · %2$d분</string>
     <plurals name="session_figure_attempts">
         <item quantity="other">%1$d회 시도</item>
     </plurals>
@@ -1262,8 +1259,6 @@
     <string name="session_unit_set_load">중량 설정</string>
     <string name="session_unit_reps">횟수</string>
     <string name="session_unit_seconds">초</string>
-    <string name="session_unit_minutes">분</string>
-    <string name="session_unit_km">km</string>
     <string name="session_unit_attempts">시도</string>
     <string name="session_stepper_load_decrease">중량 줄이기</string>
     <string name="session_stepper_load_increase">중량 늘리기</string>
@@ -1291,7 +1286,6 @@
     <string name="session_grade_gym_label">난도 / 체육관 라벨</string>
     <string name="session_grade_gym_hint">예: V5, 파랑, 6B, 프로젝트</string>
     <string name="session_grade_block_hint">난도나 문제마다 한 블록을 사용하세요. 시도 횟수와 체육관 라벨은 함께 기록됩니다.</string>
-    <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">%1$s 열기</string>
     <string name="session_folded_open_note_description">%1$s 열기. 메모가 있어요.</string>
     <string name="session_folded_note_description">메모 있음</string>
@@ -1372,7 +1366,6 @@
     <string name="session_exercise_fallback">운동</string>
     <string name="session_figure_dialog_set">세트 %1$d</string>
     <string name="session_figure_label_seconds">초</string>
-    <string name="session_figure_label_minutes">분</string>
     <string name="session_figure_label_attempts">시도</string>
     <string name="session_figure_label_reps">횟수</string>
     <string name="session_name_field_feed">이름 · 선택 사항, 피드에 표시됨</string>
@@ -1583,9 +1576,6 @@
     </plurals>
     <string name="workoutlog_totals_held">%1$s초 버팀</string>
     <string name="workoutlog_totals_km">%1$s</string>
-    <string name="workoutlog_minutes">%1$d분</string>
-    <string name="workoutlog_duration_under_minute">&lt;1분</string>
-    <string name="workoutlog_duration_hours_minutes">%1$d시간 %2$d분</string>
     <string name="workoutlog_date_pattern">EEE d MMM</string>
     <string name="workoutlog_strength_score">%1$s STR</string>
     <string name="workoutlog_shared_note_description">공유 메모 있음</string>
@@ -1979,7 +1969,6 @@
     <string name="preseteditor_attempts_label">시도</string>
     <string name="preseteditor_unit_attempts">시도</string>
     <string name="preseteditor_distance_label">거리</string>
-    <string name="preseteditor_unit_km">km</string>
     <string name="preseteditor_distance_less">거리 줄이기</string>
     <string name="preseteditor_distance_more">거리 늘리기</string>
     <string name="preseteditor_norest_label">휴식 타이머 없음</string>
@@ -2853,8 +2842,6 @@
     <string name="share_header">Ironvellum · %1$s · %2$s</string>
     <string name="share_date_pattern">M월 d일</string>
     <string name="share_movement_fallback">동작</string>
-    <string name="share_time_seconds">%1$d초</string>
-    <string name="share_time_minutes">%1$d분</string>
     <string name="share_distance_km">%1$s%2$s</string>
     <string name="share_distance_unit_km">km</string>
     <string name="share_distance_unit_mi">mi</string>
@@ -2866,7 +2853,6 @@
     <string name="share_load_top">최고 %1$s</string>
     <string name="share_load_assistance">보조 %1$s</string>
     <string name="assistance_unknown">—</string>
-    <string name="share_footer_minutes">%1$d분</string>
     <plurals name="share_footer_sets">
         <item quantity="other">%1$d세트</item>
     </plurals>
@@ -4209,7 +4195,6 @@
     <string name="modchips_remove_label">%1$s 제거</string>
     <string name="modchips_set_label">%1$s 설정</string>
     <string name="settings_appearance_edit_accent_label">%1$s 편집</string>
-    <string name="lastlogged_minutes">%1$s분</string>
     <string name="lastlogged_seconds">%1$s초</string>
     <string name="lastlogged_today">오늘</string>
     <string name="lastlogged_yesterday">어제</string>
@@ -4223,7 +4208,6 @@
     <plurals name="setfigure_noun_attempts">
         <item quantity="other">시도</item>
     </plurals>
-    <string name="setfigure_noun_minutes">분</string>
     <string name="setfigure_noun_km_minutes">%1$s · 분</string>
     <string name="session_sealed_placeholder_title">운동 완료</string>
     <string name="session_sealed_placeholder_title__t">시련 봉인됨</string>
