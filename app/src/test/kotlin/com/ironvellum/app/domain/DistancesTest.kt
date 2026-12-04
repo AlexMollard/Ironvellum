@@ -29,7 +29,7 @@ class DistancesTest {
         assertEquals("0.466 mi", Distances.withUnit(750.0, LoadUnit.LB, 0, Locale.US))
     }
     @Test fun `session figures use the same unit as their short distance value`() {
-        assertEquals("750 m · 2 min", setFigure(ExerciseMetric.DISTANCE_TIME, 0, 120, 750.0).figure)
+        assertEquals("750 m · 2:00", setFigure(ExerciseMetric.DISTANCE_TIME, 0, 120, 750.0).figure)
         assertEquals("m · MIN", setFigure(ExerciseMetric.DISTANCE_TIME, 0, 120, 750.0).noun)
     }
 }

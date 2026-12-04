@@ -394,7 +394,10 @@ def backend() -> int:
         # replayed unless it is added there on purpose.
         migrate_old_project = {
             "2026-10-01-inbox.sql", "2026-10-01-circles.sql", "2026-10-02-release.sql",
-            "2026-10-09-crests.sql",
+            # These patches replace public_feed with a historical column set. A
+            # current baseline already contains newer columns that a Postgres view
+            # cannot shed through CREATE OR REPLACE.
+            "2026-10-09-crests.sql", "2026-10-29-feed-card.sql",
         }
         hosted = [
             path for path in sorted(glob.glob(os.path.join(ROOT, "supabase/hosted/*.sql")))

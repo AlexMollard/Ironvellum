@@ -5,6 +5,18 @@ store listing; this is the whole list.
 
 ## Unreleased
 
+## 1.14
+
+### Units and activity logging
+- Show and enter weights in pounds and body measurements, running distance and training figures in imperial units when the user chooses imperial; switching back to metric preserves the original data.
+- Use truthful duration, distance, attempts, hold time and grade figures for running, swimming, cycling, climbing, yoga and other sports throughout logging, history, recaps, sharing and the web feed.
+- Start activity timing from zero, support exact minute-and-second values, edit completed workout duration, and preserve those figures through archives and cloud sync.
+- Let custom exercises keep their selected logging metric and require an explicit catalogue mapping for imported activities.
+
+### Optional backend
+- Add the schema-38 activity metric contract while keeping older activity rows readable through legacy-shape inference.
+- Preserve metric, grade and explicit duration data in web and hosted MCP workout details, and reject unsupported web schema versions clearly.
+
 ## 1.13
 
 ### AI training
@@ -36,9 +48,6 @@ store listing; this is the whole list.
 - Keep Health Connect weigh-ins on their original dates and retain cached readings when just one provider read fails.
 - Keep progress photos in the intended week, clear app-owned camera originals after import, and flag missing photos in folder backups.
 - Restore custom exercise definitions with their archive, handle unreadable import files, and use a new exercise’s logging unit straight away.
-- Count same-day workouts toward weekly deeds and stop showing reps as metres for Handstand Walk.
-- Recover unfinished Social loads, keep Inbox answers tied to the exact request, and keep newer lower lift tiers eligible when older records expire on schema 35.
-- Make Strength Rank and muscle recovery readable at large text sizes, clarify group management, and put workout actions and history ahead of recovery on Train.
 
 ### Optional backend
 - Add an explicit backend-free FOSS build and tools for running a private Supabase backend on your own computer.

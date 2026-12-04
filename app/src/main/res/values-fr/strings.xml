@@ -1283,9 +1283,6 @@
         <item quantity="other">%1$d/%2$d séries</item>
     </plurals>
     <string name="session_folded_set_a_load">%1$d × %2$d · définir une charge</string>
-    <string name="session_folded_minutes">%1$d × %2$d min</string>
-    <string name="session_figure_minutes">%1$d min</string>
-    <string name="session_figure_km_minutes">%1$s · %2$d min</string>
     <plurals name="session_figure_attempts">
         <item quantity="one">%1$d essai</item>
         <item quantity="many">%1$d essais</item>
@@ -1378,8 +1375,6 @@
     <string name="session_unit_set_load">définir la charge</string>
     <string name="session_unit_reps">reps</string>
     <string name="session_unit_seconds">sec</string>
-    <string name="session_unit_minutes">min</string>
-    <string name="session_unit_km">km</string>
     <string name="session_unit_attempts">essais</string>
     <string name="session_stepper_load_decrease">Réduire la charge</string>
     <string name="session_stepper_load_increase">Augmenter la charge</string>
@@ -1407,7 +1402,6 @@
     <string name="session_grade_gym_label">Cotation / label de la salle</string>
     <string name="session_grade_gym_hint">p. ex. V5, bleu, 6B, projet</string>
     <string name="session_grade_block_hint">Utilise un bloc par cotation ou problème. Les essais restent avec le label de la salle.</string>
-    <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">Ouvrir %1$s</string>
     <string name="session_folded_open_note_description">Ouvrir %1$s. Contient une note.</string>
     <string name="session_folded_note_description">Contient une note</string>
@@ -1502,7 +1496,6 @@
     <string name="session_exercise_fallback">Exercice</string>
     <string name="session_figure_dialog_set">Série %1$d</string>
     <string name="session_figure_label_seconds">Secondes</string>
-    <string name="session_figure_label_minutes">Minutes</string>
     <string name="session_figure_label_attempts">Essais</string>
     <string name="session_figure_label_reps">Répétitions</string>
     <string name="session_name_field_feed">Nom · facultatif, affiché dans les actus</string>
@@ -1733,9 +1726,6 @@
     </plurals>
     <string name="workoutlog_totals_held">%1$s s tenues</string>
     <string name="workoutlog_totals_km">%1$s</string>
-    <string name="workoutlog_minutes">%1$d min</string>
-    <string name="workoutlog_duration_under_minute">&amp;lt;1 min</string>
-    <string name="workoutlog_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="workoutlog_date_pattern">EEE d MMM</string>
     <string name="workoutlog_strength_score">%1$s FOR</string>
     <string name="workoutlog_shared_note_description">Avec une note partagée</string>
@@ -2161,7 +2151,6 @@
     <string name="preseteditor_attempts_label">Tentatives</string>
     <string name="preseteditor_unit_attempts">tentatives</string>
     <string name="preseteditor_distance_label">Distance</string>
-    <string name="preseteditor_unit_km">km</string>
     <string name="preseteditor_distance_less">Distance plus courte</string>
     <string name="preseteditor_distance_more">Distance plus longue</string>
     <string name="preseteditor_norest_label">Sans minuteur de repos</string>
@@ -3189,8 +3178,6 @@
     <string name="share_header">Ironvellum · %1$s · %2$s</string>
     <string name="share_date_pattern">d MMM</string>
     <string name="share_movement_fallback">Mouvement</string>
-    <string name="share_time_seconds">%1$ds</string>
-    <string name="share_time_minutes">%1$d min</string>
     <string name="share_distance_km">%1$s%2$s</string>
     <string name="share_distance_unit_km">km</string>
     <string name="share_distance_unit_mi">mi</string>
@@ -3204,7 +3191,6 @@
     <string name="share_load_top">max %1$s</string>
     <string name="share_load_assistance">%1$s d\'assistance</string>
     <string name="assistance_unknown">—</string>
-    <string name="share_footer_minutes">%1$d min</string>
     <plurals name="share_footer_sets">
         <item quantity="one">%1$d série</item>
         <item quantity="many">%1$d séries</item>
@@ -4739,7 +4725,6 @@
     <string name="modchips_remove_label">Retirer %1$s</string>
     <string name="modchips_set_label">Définir %1$s</string>
     <string name="settings_appearance_edit_accent_label">Modifier %1$s</string>
-    <string name="lastlogged_minutes">%1$s min</string>
     <string name="lastlogged_seconds">%1$s s</string>
     <string name="lastlogged_today">aujourd\'hui</string>
     <string name="lastlogged_yesterday">hier</string>
@@ -4759,7 +4744,6 @@
         <item quantity="many">ESSAIS</item>
         <item quantity="other">ESSAIS</item>
     </plurals>
-    <string name="setfigure_noun_minutes">MINUTES</string>
     <string name="setfigure_noun_km_minutes">%1$s · MIN</string>
     <string name="session_sealed_placeholder_title">Séance terminée</string>
     <string name="session_sealed_placeholder_title__t">Épreuve scellée</string>

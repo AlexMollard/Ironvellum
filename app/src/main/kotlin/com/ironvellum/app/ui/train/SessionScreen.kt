@@ -2861,6 +2861,7 @@ internal fun OpenExerciseCard(
     block: TrialBlock,
     metric: ExerciseMetric,
     weighted: Boolean,
+    modifier: Modifier = Modifier,
     gradeSuggestions: List<String> = emptyList(),
     reference: AnnotatedString?,
     /** The live trial only: what the progression engine would change about this exercise, to accept or dismiss. */
@@ -2893,7 +2894,6 @@ internal fun OpenExerciseCard(
     onToggleEdit: (SessionSet) -> Unit,
     onSetKind: (SessionSet, SetKind) -> Unit,
     onUnlog: (SessionSet) -> Unit,
-    modifier: Modifier = Modifier,
     onWarmupDone: (SessionSet, Boolean) -> Unit = { _, _ -> },
     sharedWarmups: Boolean = false,
     onRestChanged: () -> Unit = {},

@@ -38,8 +38,8 @@ Commands run from the repo root on Windows with `.\gradlew.bat <task>`.
 
 - In `app/build.gradle.kts` → `defaultConfig`: increment `versionCode` and set
   `versionName` to match the tag. Play rejects a `versionCode` already uploaded.
-- Prepared for this release: `versionName = "1.13"`, `versionCode = 14`, and
-  `fastlane/metadata/android/en-US/changelogs/14.txt`.
+- Prepared for this release: `versionName = "1.14"`, `versionCode = 15`, and
+  `fastlane/metadata/android/en-US/changelogs/15.txt`.
 
 ## 3. Local validation
 

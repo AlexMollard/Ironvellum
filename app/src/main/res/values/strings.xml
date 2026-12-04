@@ -1303,10 +1303,7 @@
     <!-- Not started: %1$d sets of %2$d reps, with no load set yet on a loaded lift. -->
     <string name="session_folded_set_a_load">%1$d × %2$d · set a load</string>
     <!-- Not started, timed: %1$d sets of %2$d minutes. -->
-    <string name="session_folded_minutes">%1$d × %2$d min</string>
-    <string name="session_figure_minutes">%1$d min</string>
     <!-- A distance set: %1$s is the distance figure, %2$d the minutes. -->
-    <string name="session_figure_km_minutes">%1$s · %2$d min</string>
     <plurals name="session_figure_attempts"><item quantity="one">%1$d attempt</item><item quantity="other">%1$d attempts</item></plurals>
     <!-- Last-time line above a set: %1$s is the last figure (for example "6 × 7.5 kg"). -->
     <string name="session_reference_last">Last %1$s</string>
@@ -1411,8 +1408,6 @@
     <string name="session_unit_set_load">set load</string>
     <string name="session_unit_reps">reps</string>
     <string name="session_unit_seconds">sec</string>
-    <string name="session_unit_minutes">min</string>
-    <string name="session_unit_km">km</string>
     <string name="session_unit_attempts">attempts</string>
     <!-- Spoken labels of the minus and plus buttons and the typed figure, one for each kind of figure. -->
     <string name="session_stepper_load_decrease">Decrease load</string>
@@ -1443,7 +1438,6 @@
     <string name="session_grade_gym_hint">e.g. V5, blue, 6B, project</string>
     <string name="session_grade_block_hint">Use one block for each grade or problem. Attempts and the gym’s grade stay together.</string>
     <!-- Example of a bouldering grade, shown faintly in the empty grade field. -->
-    <string name="session_grade_hint">V5</string>
 
     <!-- Folded exercise row. %1$s is the exercise name. -->
     <string name="session_folded_open_description">Open %1$s</string>
@@ -1534,7 +1528,6 @@
     <!-- Figure entry dialog. -->
     <string name="session_figure_dialog_set">Set %1$d</string>
     <string name="session_figure_label_seconds">Seconds</string>
-    <string name="session_figure_label_minutes">Minutes</string>
     <string name="session_figure_label_attempts">Attempts</string>
     <string name="session_figure_label_reps">Reps</string>
 
@@ -1799,10 +1792,7 @@
     <!-- %1$s is the distance, e.g. "12.5". -->
     <string name="workoutlog_totals_km">%1$s</string>
     <!-- Minutes; %1$d is the number of minutes. -->
-    <string name="workoutlog_minutes">%1$d min</string>
-    <string name="workoutlog_duration_under_minute">&lt;1 min</string>
     <!-- A workout's length: %1$d hours, %2$d minutes. -->
-    <string name="workoutlog_duration_hours_minutes">%1$d h %2$d min</string>
     <!-- java.time pattern for a workout's date on its row and detail header: weekday, day, month. -->
     <string name="workoutlog_date_pattern">EEE d MMM</string>
     <!-- Strength score on a history row; %1$s is the grouped score. -->
@@ -2273,7 +2263,6 @@
     <string name="preseteditor_attempts_label">Attempts</string>
     <string name="preseteditor_unit_attempts">attempts</string>
     <string name="preseteditor_distance_label">Distance</string>
-    <string name="preseteditor_unit_km">km</string>
     <!-- Accessibility: stepper buttons that shorten or lengthen a distance. -->
     <string name="preseteditor_distance_less">Shorter distance</string>
     <string name="preseteditor_distance_more">Longer distance</string>
@@ -3465,8 +3454,6 @@
     <!-- The name of a movement logged without one. -->
     <string name="share_movement_fallback">Movement</string>
     <!-- A timed movement's total: %1$d seconds when under a minute, else minutes. -->
-    <string name="share_time_seconds">%1$ds</string>
-    <string name="share_time_minutes">%1$d min</string>
     <!-- A distance in kilometres, "5km"; and a distance with its time, "5km in 25:00". -->
     <string name="share_distance_km">%1$s%2$s</string>
     <string name="share_distance_unit_km">km</string>
@@ -3484,7 +3471,6 @@
     <string name="share_load_assistance">%1$s assistance</string>
     <string name="assistance_unknown">—</string>
     <!-- Footer figures: minutes, sets, XP earned, strength score. -->
-    <string name="share_footer_minutes">%1$d min</string>
     <plurals name="share_footer_sets">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>
@@ -4231,7 +4217,6 @@
     <string name="daily_confidence_coarse">rough estimate</string>
     <!-- Stats shared by the Ledger, the measurement screens and the stats sheets. -->
     <!-- Unit symbols. -->
-    <string name="stats_unit_kg" translatable="false">kg</string>
     <string name="stats_unit_cm" translatable="false">cm</string>
     <!-- Abbreviations that name a body index; shown as card labels. -->
     <string name="stats_bmi_label" translatable="false">BMI</string>
@@ -5270,7 +5255,6 @@
     <!-- Settings > Appearance: screen-reader action of a colour row. %1$s is the row label. -->
     <string name="settings_appearance_edit_accent_label">Edit %1$s</string>
     <!-- Last-logged line under an exercise: "45s × 20 kg · 3d ago". %1$s is a number (or "<1" for under a minute). -->
-    <string name="lastlogged_minutes">%1$s min</string>
     <!-- Seconds held, such as 45s. %1$s is the number. -->
     <string name="lastlogged_seconds">%1$ss</string>
     <string name="lastlogged_today">today</string>
@@ -5290,7 +5274,6 @@
         <item quantity="one">ATTEMPT</item>
         <item quantity="other">ATTEMPTS</item>
     </plurals>
-    <string name="setfigure_noun_minutes">MINUTES</string>
     <string name="setfigure_noun_km_minutes">%1$s · MIN</string>
     <!-- Live workout screen: the heading shown for a moment behind the finish pages, once the workout is complete. -->
     <string name="session_sealed_placeholder_title">Workout finished</string>
