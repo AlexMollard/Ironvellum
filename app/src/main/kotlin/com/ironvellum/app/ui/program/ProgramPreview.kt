@@ -59,6 +59,7 @@ import com.ironvellum.app.domain.Evidence
 import com.ironvellum.app.domain.Gear
 import com.ironvellum.app.domain.Improvement
 import com.ironvellum.app.domain.LoadKit
+import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.MuscleArea
@@ -760,7 +761,7 @@ val OptionalEquipmentSaver = Saver<Equipment?, Any>(
  * the eight gear items. A toggle tap clears the full-gym answer and flips
  * that one item - the owner's real kit is "pull-up bar but no rings", which
  * no coarse level could say. With dumbbells on, a sub-row asks one or a pair
- * and steps the per-dumbbell max in 1 kg, because the load cap the generator
+ * and steps the per-dumbbell max in the selected unit, because the load cap the generator
  * applies is only honest if the number is the lifter's own.
  */
 @Composable
@@ -770,7 +771,8 @@ internal fun GearPicker(
 ) {
     // Null is "not answered yet": no cell lit, so the lifter has to choose.
     val current = equipment ?: Equipment.NOTHING
-    // One column at a large text size: in half the width a name like "Parallettes" breaks inside the word.
+    val unit = Units.current
+    val dumbbellStepKg = if (unit == LoadUnit.LB) Loads.toKg(2.0, unit) else 1.0
     val columns = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -834,24 +836,30 @@ internal fun GearPicker(
             val lower: @Composable () -> Unit = {
                 TapPad(
                     label = "−",
-                    description = UiText.res(R.string.programpreview_dumbbell_lower_description, maxKg.toInt()).asString(),
+                    description = UiText.res(
+                        R.string.programpreview_dumbbell_lower_description,
+                        Loads.withUnit(maxKg, unit),
+                    ).asString(),
                     onClick = {
-                        onChange(equipment.copy(dumbbellMaxKg = (maxKg - 1.0).coerceAtLeast(MIN_DUMBBELL_KG)))
+                        onChange(equipment.copy(dumbbellMaxKg = (maxKg - dumbbellStepKg).coerceAtLeast(MIN_DUMBBELL_KG)))
                     },
                 )
             }
             val raise: @Composable () -> Unit = {
                 TapPad(
                     label = "+",
-                    description = UiText.res(R.string.programpreview_dumbbell_raise_description, maxKg.toInt()).asString(),
+                    description = UiText.res(
+                        R.string.programpreview_dumbbell_raise_description,
+                        Loads.withUnit(maxKg, unit),
+                    ).asString(),
                     onClick = {
-                        onChange(equipment.copy(dumbbellMaxKg = (maxKg + 1.0).coerceAtMost(MAX_DUMBBELL_KG)))
+                        onChange(equipment.copy(dumbbellMaxKg = (maxKg + dumbbellStepKg).coerceAtMost(MAX_DUMBBELL_KG)))
                     },
                 )
             }
             val maxText: @Composable (Modifier) -> Unit = { m ->
                 Text(
-                    UiText.res(R.string.programpreview_dumbbell_max, maxKg.toInt()).asString(),
+                    UiText.res(R.string.programpreview_dumbbell_max, Loads.withUnit(maxKg, unit)).asString(),
                     style = MaterialTheme.typography.labelSmall,
                     color = IronvellumColors.Ink,
                     modifier = m,
@@ -994,7 +1002,7 @@ private fun gearCaption(equipment: Equipment): String = Words.text(
         else -> {
             val owned = equipment.gear.joinToString(", ") { it.label.lowercase() }
             if (Gear.DUMBBELLS in equipment.gear) {
-                val max = equipment.dumbbellMaxKg?.toInt() ?: DEFAULT_DUMBBELL_KG.toInt()
+                val max = Loads.withUnit(equipment.dumbbellMaxKg ?: DEFAULT_DUMBBELL_KG, Units.current)
                 UiText.res(
                     if (equipment.dumbbellPair) R.string.programpreview_gear_caption_plus_pair else R.string.programpreview_gear_caption_plus_one,
                     owned,

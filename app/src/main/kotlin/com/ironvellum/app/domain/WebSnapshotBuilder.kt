@@ -229,12 +229,16 @@ object WebSnapshotBuilder {
                 hardSets = planned.entries.sumOf { it.sets },
                 levels = credit.filterValues { it > 0 }.mapKeys { it.key.name }.mapValues { FeedCardJson.level(it.value) },
                 entries = preset.entries.mapIndexed { index, entry ->
+                    val metric = metrics[entry.exerciseName]
+                    val unit = input.exerciseUnits[entry.exerciseName.trim().lowercase(Locale.ROOT)] ?: input.unit
                     WebSnapshot.RoutineEntry(
                         position = index, name = entry.exerciseName, art = ExerciseArtIndex.forName(entry.exerciseName)?.id?.removePrefix("own_"),
                         // The variation chip is the rite row's own subline: the modifiers, one per segment.
                         label = entry.modifiers.split(",").map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" · "),
                         sets = entry.targetSets, reps = entry.targetReps, loadKg = entry.targetWeightKg,
-                        figure = SchemeText.figure(entry.scheme, entry.targetSets, entry.targetReps, entry.targetWeightKg, { Loads.withUnit(it, input.exerciseUnits[entry.exerciseName.trim().lowercase(Locale.ROOT)] ?: input.unit, input.unit) }, MovementDifficulty.isHoldByName(entry.exerciseName)),
+                        figure = if (metric == ExerciseMetric.DISTANCE_TIME) {
+                            "${entry.targetSets} × ${entry.targetWeightKg?.let { Distances.withUnit(Distances.fromKilometres(it), input.unit) } ?: "—"}"
+                        } else SchemeText.figure(entry.scheme, entry.targetSets, entry.targetReps, entry.targetWeightKg, { Loads.withUnit(it, unit, input.unit) }, MovementDifficulty.isHoldByName(entry.exerciseName)),
                         scheme = SchemeText.summary(entry.scheme, entry.targetSets), modifiers = entry.modifiers,
                         supersetGroup = entry.supersetGroup, warmup = entry.warmup,
                     )

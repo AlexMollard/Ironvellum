@@ -82,6 +82,17 @@ internal fun formatProgress(value: Long, scale: Int): String =
 private fun formatDistanceProgress(value: Long, scale: Int, unit: LoadUnit): String =
     NumberText.decimal(Distances.toUnit(value.toDouble() / scale * Distances.METRES_PER_KILOMETRE, unit), 1)
 
+
+private fun formatDistanceProgressPair(current: Long, target: Long, scale: Int, unit: LoadUnit): Pair<String, String> {
+    val left = Distances.toUnit(current.toDouble() / scale * Distances.METRES_PER_KILOMETRE, unit)
+    val right = Distances.toUnit(target.toDouble() / scale * Distances.METRES_PER_KILOMETRE, unit)
+    for (places in 1..3) {
+        val currentText = NumberText.decimal(left, places)
+        val targetText = NumberText.decimal(right, places)
+        if (current == target || currentText != targetText) return currentText to targetText
+    }
+    return NumberText.decimal(left, 3) to NumberText.decimal(right, 3)
+}
 /** How far along a deed is, worded for a row, a sheet and a screen reader alike. */
 internal data class DeedProgressText(
     /** "12 / 25" */
@@ -132,8 +143,8 @@ internal fun toGoText(rule: TitleRule, amount: Long, figure: String, distanceUni
 private fun completeText(): String = Words.text(UiText.res(R.string.deeds_progress_complete))
 
 /** What a deed asks, in the lifter's own bar; the hold text while a sex-scaled bar has no sex to scale by. */
-internal fun deedRequirement(def: TitleDef, sex: Sex, ledger: Titles.Ledger): String =
-    if (ledger.sexUnset && SexHold.deedScaled(def.rule)) SexHold.TEXT else def.describeFor(sex)
+internal fun deedRequirement(def: TitleDef, sex: Sex, ledger: Titles.Ledger, unit: LoadUnit = Units.current): String =
+    if (ledger.sexUnset && SexHold.deedScaled(def.rule)) SexHold.TEXT else def.describeFor(sex, unit)
 
 internal fun deedProgressText(
     def: TitleDef,
@@ -166,14 +177,17 @@ internal fun deedProgressText(
         is TitleRule.LongestRun, is TitleRule.LongestSwim -> true
         else -> false
     }
+    val distanceFigures = if (selectedDistance) formatDistanceProgressPair(current, progress.target, progress.scale, unit) else null
     fun figure(value: Long) = if (selectedDistance) formatDistanceProgress(value, progress.scale, unit) else formatProgress(value, progress.scale)
     val left = figure(remaining)
     val distanceUnit = if (selectedDistance) Distances.label(unit) else "km"
     return DeedProgressText(
-        counts = "${figure(current)}$suffix / ${figure(progress.target)}$suffix",
+        counts = if (distanceFigures == null) "${figure(current)}$suffix / ${figure(progress.target)}$suffix"
+            else "${distanceFigures.first}$suffix / ${distanceFigures.second}$suffix",
         toGo = if (earned) completeText() else toGoText(rule, remaining, left, distanceUnit),
         caption = if (selectedDistance) progress.unit.replace("km", distanceUnit) else progress.unit.removePrefix("% "),
     )
+
 }
 
 /** Where an unearned deed is won, in one plain line. */

@@ -13,6 +13,34 @@ class EnergyTest {
         val est = Energy.restingKcalPerDay(80.0, 20.0)!!
         assertEquals(1752, est.kcal)
         assertTrue(est.basis.contains("Katch-McArdle"))
+        assertTrue(est.basis.contains("80.0 kg"))
+    }
+
+    @Test
+    fun `calorie explanations localize body weight to one decimal in kg`() {
+        val previous = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.GERMANY)
+        try {
+            val set = Energy.setKcal(
+                ExerciseMetric.DURATION, "Running", "Cardio",
+                durationSec = 600, distanceM = null, reps = 0,
+                weightKg = null, bodyKg = 72.34,
+            )!!
+            val session = Energy.sessionKcal(
+                listOf(SessionSet(exerciseId = 1, setIndex = 0, reps = 10)),
+                emptyMap(), 72.34, 10,
+            )!!
+            val steps = Energy.stepsKcal(10_000, 5.0, 72.34, null)!!
+            assertTrue(set.basis, set.basis.contains("72,3 kg"))
+            assertTrue(session.basis, session.basis.contains("72,3 kg"))
+            assertTrue(steps.basis, steps.basis.contains("72,3 kg"))
+            assertTrue(set.basis, !set.basis.contains("72.34"))
+            val resting = Energy.restingKcalPerDay(80.26, 20.0)!!
+            assertTrue(resting.basis, resting.basis.contains("80,3 kg"))
+            assertTrue(resting.basis, resting.basis.contains("20,0%"))
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
     }
 
     @Test

@@ -178,6 +178,15 @@ describe('inbox items are targets', () => {
     expect(root.textContent).toContain('Hello');
     expect(root.querySelector('.comment-delete')).toBeNull();
   });
+  it('renders distance in an inbox workout thread in miles for lb mode', async () => {
+    const root = document.createElement('main');
+    const social = createFakeSocial({
+      lifterWorkout: async () => ({ userId: 'owner', headline: 'Run', note: '', exercises: [{ name: 'Run', sets: [{ distanceM: 5000, reps: 0, done: true }] }] }),
+      comments: async () => [],
+    });
+    await renderInbox(root, { social, source: { userId: 'me' }, router: { go: vi.fn() }, snapshot: { unit: 'lb' } }, 's1');
+    expect(root.querySelector('.folio-sets').textContent).toContain('3.1 mi');
+  });
   it('keeps fixture friendship state and profile identity aligned after acceptance', async () => {
     const { createFixtureSocial } = await import('../dev/socialFixture.js');
     const social = createFixtureSocial();

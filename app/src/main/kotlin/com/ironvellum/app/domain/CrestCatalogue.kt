@@ -1,5 +1,6 @@
 package com.ironvellum.app.domain
 
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import java.util.Locale
 
@@ -37,6 +38,7 @@ object CrestCatalogue {
         nextLadder: String?,
         deeds: Map<String, Titles.Progress>,
         houseRelics: Map<RelicHouse, Int>,
+        unit: LoadUnit = Units.current,
     ): CrestProgress {
         if (owned) return CrestProgress(perkLine(def))
         return when (def.group) {
@@ -56,8 +58,8 @@ object CrestCatalogue {
             CrestGroup.Deeds -> {
                 val deed = def.deed
                 val p = deed?.let { deeds[it.id] }
-                val line = "${deed?.description?.trimEnd('.')} (${deed?.name})"
-                if (p == null) CrestProgress(line) else CrestProgress(line, countOf(p), p.fraction)
+                val line = "${deed?.describeFor(Sex.MALE, unit)?.trimEnd('.')} (${deed?.name})"
+                if (p == null) CrestProgress(line) else CrestProgress(line, countOf(p, unit), p.fraction)
             }
             CrestGroup.Houses -> {
                 val have = houseRelics[def.house] ?: 0
@@ -71,11 +73,22 @@ object CrestCatalogue {
         }
     }
 
-    /** "64/100", "12/42 km" (tenths), "1.6/2×" (hundredths of a bodyweight multiple). */
-    fun countOf(p: Titles.Progress): String = when {
-        p.unit.startsWith("km") -> "%.0f/%.0f km".fmt(p.current / p.scale.toDouble(), p.target / p.scale.toDouble())
+    /** "64/100", "12.0/42.0 km" (tenths), "1.6/2×" (hundredths of a bodyweight multiple). */
+    fun countOf(p: Titles.Progress, unit: LoadUnit = Units.current): String = when {
+        "km" in p.unit -> distanceCount(p, unit)
         p.unit.startsWith("%") -> "%.1f/%.1f×".fmt(p.current / 100.0, p.target / 100.0)
         else -> "${p.current}/${p.target}"
+    }
+
+    private fun distanceCount(p: Titles.Progress, unit: LoadUnit): String {
+        val current = Distances.toUnit(p.current / p.scale.toDouble() * Distances.METRES_PER_KILOMETRE, unit)
+        val target = Distances.toUnit(p.target / p.scale.toDouble() * Distances.METRES_PER_KILOMETRE, unit)
+        for (places in 1..3) {
+            val left = NumberText.decimal(current, places)
+            val right = NumberText.decimal(target, places)
+            if (p.current == p.target || left != right) return "$left/$right ${Distances.label(unit)}"
+        }
+        return "${NumberText.decimal(current, 3)}/${NumberText.decimal(target, 3)} ${Distances.label(unit)}"
     }
 
     /**

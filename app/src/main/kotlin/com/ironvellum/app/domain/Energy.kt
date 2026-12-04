@@ -135,7 +135,7 @@ object Energy {
         return EnergyEstimate(
             kcal = bmr.toInt(),
             confidence = EnergyConfidence.ESTIMATED,
-            basis = Words.text(UiText.res(R.string.energy_basis_katch, "%.1f".fmt(lean), weightKg, bodyFatPct)),
+            basis = Words.text(UiText.res(R.string.energy_basis_katch, "%.1f".fmt(lean), "%.1f".fmt(weightKg), "%.1f".fmt(bodyFatPct))),
         )
     }
 
@@ -178,7 +178,7 @@ object Energy {
         return EnergyEstimate(
             kcal = metKcal(met, bodyKg, minutes),
             confidence = EnergyConfidence.ESTIMATED,
-            basis = Words.text(UiText.res(R.string.energy_basis_activity, fmtMet(met), bodyKg, "%.0f".fmt(minutes))),
+            basis = Words.text(UiText.res(R.string.energy_basis_activity, fmtMet(met), "%.1f".fmt(bodyKg), "%.0f".fmt(minutes))),
         )
     }
 
@@ -230,7 +230,7 @@ object Energy {
             coarseKcal = metKcal(met, bodyKg, coarseMinutes)
             coarse = true
             basis = StringBuilder(
-                Words.text(UiText.plural(R.plurals.energy_basis_sets, untimedSets.size, untimedSets.size, fmtMet(met), bodyKg, "%.0f".fmt(coarseMinutes))),
+                Words.text(UiText.plural(R.plurals.energy_basis_sets, untimedSets.size, untimedSets.size, fmtMet(met), "%.1f".fmt(bodyKg), "%.0f".fmt(coarseMinutes))),
             )
         }
         val total = timedKcal + coarseKcal
@@ -240,7 +240,7 @@ object Energy {
             confidence = if (coarse) EnergyConfidence.COARSE else EnergyConfidence.ESTIMATED,
             basis = listOfNotNull(
                 basis.toString().ifEmpty { null },
-                Words.text(UiText.res(R.string.energy_basis_timed_sets, bodyKg, "%.0f".fmt(timedMinutes))).takeIf { timedMinutes > 0.0 },
+                Words.text(UiText.res(R.string.energy_basis_timed_sets, "%.1f".fmt(bodyKg), "%.0f".fmt(timedMinutes))).takeIf { timedMinutes > 0.0 },
             ).joinToString("; "),
         )
     }
@@ -275,9 +275,10 @@ object Energy {
             basis = Words.text(
                 UiText.res(
                     if (strideDerived) R.string.energy_basis_steps_stride else R.string.energy_basis_steps_measured,
-                    bodyKg,
+                    "%.1f".fmt(bodyKg),
                     "%.0f".fmt(minutes),
                     "%.2f".fmt(distanceKm),
+
                 ),
             ),
         )

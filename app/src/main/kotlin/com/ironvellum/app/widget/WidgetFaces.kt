@@ -146,9 +146,9 @@ internal object WidgetFaces {
 
     private fun noPlan() = UiText.themed(R.string.widget_no_plan_yet, R.string.widget_no_plan_yet__t)
 
-    private fun load(kg: Double?, weighted: Boolean, context: Context): String =
-        if (kg != null && kg > 0.0 && !weighted) context.getString(R.string.widget_load_added, Units.withUnit(kg))
-        else Units.label(kg, weighted)
+    private fun load(kg: Double?, weighted: Boolean, exerciseName: String, context: Context): String =
+        if (kg != null && kg > 0.0 && !weighted) context.getString(R.string.widget_load_added, Units.withUnit(kg, exerciseName))
+        else Units.label(kg, weighted, exerciseName)
 
     private fun duration(context: Context, minutes: Int) =
         if (minutes >= 60) context.getString(R.string.widget_duration_hm, minutes / 60, minutes % 60)
@@ -489,7 +489,7 @@ internal object WidgetFaces {
             DayKind.BEGIN -> state.rows.window(5).also { padAfter = ROW_SLOTS - it.size }.forEach { r ->
                 addView(
                     body,
-                    if (big) twoLine(context, Lead.DOT, r.name, load(r.loadKg, r.weighted, context), r.reps.map { Triple(it, 0, false) })
+                    if (big) twoLine(context, Lead.DOT, r.name, load(r.loadKg, r.weighted, r.name, context), r.reps.map { Triple(it, 0, false) })
                     else line(context, rowLayout, Lead.DOT, r.name, plan(context, r)),
                 )
             }
@@ -499,7 +499,7 @@ internal object WidgetFaces {
                     val boxes = r.reps.mapIndexed { i, reps ->
                         Triple(if (i < r.done.size) r.done[i] else reps, if (i < r.done.size) 1 else if (r.current && i == r.done.size) 2 else 0, false)
                     }
-                    addView(body, twoLine(context, lead, r.name, load(r.loadKg, r.weighted, context), boxes, dim = r.finished, now = r.current))
+                    addView(body, twoLine(context, lead, r.name, load(r.loadKg, r.weighted, r.name, context), boxes, dim = r.finished, now = r.current))
                 } else {
                     addView(
                         body,
@@ -509,7 +509,7 @@ internal object WidgetFaces {
             }
             DayKind.SEALED -> {
                 state.rows.window(5).also { padAfter = ROW_SLOTS - it.size }.forEach { r ->
-                    val best = UiText.res(R.string.widget_row_best, load(r.bestKg, r.weighted, context), r.bestReps).str()
+                    val best = UiText.res(R.string.widget_row_best, load(r.bestKg, r.weighted, r.name, context), r.bestReps).str()
                     addView(
                         body,
                         if (big) twoLine(context, Lead.CHECK, r.name, best, r.done.map { Triple(it, 1, false) }, star = r.record)
@@ -538,7 +538,7 @@ internal object WidgetFaces {
                 state.nextRows.take(4).also { padAfter = 4 - it.size }.forEach { r ->
                     addView(
                         body,
-                        if (big) twoLine(context, Lead.DOT, r.name, load(r.loadKg, r.weighted, context), r.reps.map { Triple(it, 0, false) }, dim = true)
+                        if (big) twoLine(context, Lead.DOT, r.name, load(r.loadKg, r.weighted, r.name, context), r.reps.map { Triple(it, 0, false) }, dim = true)
                         else line(context, rowLayout, Lead.DOT, r.name, plan(context, r), dim = true),
                     )
                 }
@@ -572,7 +572,7 @@ internal object WidgetFaces {
     }
 
     private fun plan(context: Context, r: ExRow): String =
-        UiText.res(R.string.widget_row_plan, r.reps.size, r.reps.firstOrNull() ?: 0, load(r.loadKg, r.weighted, context)).asString(context)
+        UiText.res(R.string.widget_row_plan, r.reps.size, r.reps.firstOrNull() ?: 0, load(r.loadKg, r.weighted, r.name, context)).asString(context)
 
     // ---- Streak & week ----
 

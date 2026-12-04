@@ -859,7 +859,7 @@
     <string name="settings_backup_change_folder_button">백업 폴더 변경</string>
     <string name="settings_backup_stop_button">자동 백업 끄기</string>
     <string name="settings_backup_stop_caption">이미 저장된 파일은 폴더에 그대로 남아요.</string>
-    <string name="settings_data_csv_unit_note">중량은 kg으로 내보내요</string>
+    <string name="settings_data_csv_unit_note">중량은 kg으로, 거리는 km로 내보내요</string>
     <string name="settings_data_export_archive_label">아카이브 내보내기</string>
     <string name="settings_data_export_archive_caption">이 기기의 모든 데이터를 담은 JSON 아카이브예요.</string>
     <string name="settings_data_export_archive_title">Ironvellum 데이터 내보내기</string>
@@ -2244,9 +2244,9 @@
     <string name="programpreview_gear_one_description">덤벨 1개</string>
     <string name="programpreview_gear_pair">한 쌍</string>
     <string name="programpreview_gear_pair_description">덤벨 한 쌍</string>
-    <string name="programpreview_dumbbell_lower_description">덤벨 최대 무게 낮추기, 현재 최대 %1$d kg</string>
-    <string name="programpreview_dumbbell_raise_description">덤벨 최대 무게 올리기, 현재 최대 %1$d kg</string>
-    <string name="programpreview_dumbbell_max">최대 %1$d kg</string>
+    <string name="programpreview_dumbbell_lower_description">덤벨 최대 무게 낮추기, 현재 최대 %1$s</string>
+    <string name="programpreview_dumbbell_raise_description">덤벨 최대 무게 올리기, 현재 최대 %1$s</string>
+    <string name="programpreview_dumbbell_max">최대 %1$s</string>
     <string name="programpreview_gear_on_description">%1$s, 켜짐</string>
     <string name="programpreview_gear_off_description">%1$s, 꺼짐</string>
     <string name="programpreview_vest_label">중량 조끼</string>
@@ -2263,8 +2263,8 @@
     <string name="programpreview_gear_caption_full">바벨, 머신, 케이블.</string>
     <string name="programpreview_gear_caption_floor">바닥 운동만.</string>
     <string name="programpreview_gear_caption_plus">바닥 운동과 %1$s.</string>
-    <string name="programpreview_gear_caption_plus_pair">바닥 운동과 %1$s (한 쌍, 최대 %2$d kg).</string>
-    <string name="programpreview_gear_caption_plus_one">바닥 운동과 %1$s (1개, 최대 %2$d kg).</string>
+    <string name="programpreview_gear_caption_plus_pair">바닥 운동과 %1$s (한 쌍, 최대 %2$s).</string>
+    <string name="programpreview_gear_caption_plus_one">바닥 운동과 %1$s (1개, 최대 %2$s).</string>
     <string name="programpreview_kit_caption_vest">최대 %1$s 중량 조끼 추가.</string>
     <string name="programpreview_kit_caption_belt">딥 벨트 추가.</string>
     <string name="programpreview_kit_caption_both">최대 %1$s 중량 조끼와 딥 벨트 추가.</string>
@@ -3043,13 +3043,13 @@
     <string name="picker_confirm_choose">선택</string>
     <string name="picker_confirm_add">추가</string>
     <plurals name="program_kit_dumbbells">
-        <item quantity="other">보유한 %1$s kg 덤벨</item>
+        <item quantity="other">보유한 %1$s 덤벨</item>
     </plurals>
     <string name="program_load_capped_far">%1$s에서 중량이 제한되어 %2$d회까지 해도 한계에 이르지 않아요. 가능하면 더 어려운 변형 동작으로 바꿔 보세요.</string>
     <string name="program_load_capped_raised">최대 중량 %1$s · 한계 가까이 가도록 횟수를 늘렸어요</string>
     <string name="program_load_capped">최대 중량 %1$s</string>
     <string name="program_load_from_logged">기록한 세트(%1$s)를 바탕으로 중량을 설정했어요.</string>
-    <string name="program_load_from_max">추정 1RM %1$s kg 기준</string>
+    <string name="program_load_from_max">추정 1RM %1$s 기준</string>
     <string name="program_load_from_related">%1$s 기록 기반 추정</string>
     <string name="program_why_main_lift">주요 운동: 근력은 훈련한 동작에 맞춰 발달해요.</string>
     <string name="program_why_main_standin">보유 장비로 하는 %1$s 대체 운동: 근비대에는 좋지만 최대 근력에는 효과가 덜해요</string>

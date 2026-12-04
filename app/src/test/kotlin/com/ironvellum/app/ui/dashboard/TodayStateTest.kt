@@ -1,6 +1,7 @@
 package com.ironvellum.app.ui.dashboard
 
 import com.ironvellum.app.domain.Exercise
+import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.HouseEffects
 import com.ironvellum.app.domain.HouseStanding
 import com.ironvellum.app.domain.RepMax
@@ -356,6 +357,7 @@ class TodayStateTest {
         assertEquals("12 kg", peakGainText(peak(squat, false, was = RepMax.Mark(5, 100.0))))
         assertEquals("2.5 kg", peakGainText(peak(squat, false, was = RepMax.Mark(5, 109.5))))
         assertEquals("0.1 kg", peakGainText(peak(squat, false, was = RepMax.Mark(5, 111.99))))
+        assertEquals("0.5 lb", peakGainText(peak(squat, false, was = RepMax.Mark(5, 111.99)), LoadUnit.LB, LoadUnit.LB))
         val assisted = squat.copy(exerciseName = "Assisted Pull-up", weightKg = 60.0)
         assertEquals("10 kg", peakGainText(peak(assisted, false, RepMax.Kind.LESS_ASSISTANCE, RepMax.Mark(5, 70.0))))
         assertEquals("2 reps", peakGainText(peak(squat, false, RepMax.Kind.MORE_REPS, RepMax.Mark(3, 112.0))))

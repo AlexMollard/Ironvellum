@@ -929,9 +929,13 @@ private fun MovementLine(entry: FeedEntry) {
     // screen needs no cardio special-case of its own. A run's substance is its
     // distance, a climb's is its grade — headline whichever the hunt has.
     // The view writes "8 x 100.0 kg"; the card shows the app's own "8 × 100.0 kg".
-    val headline = entry.bestSet?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.feed_best_set, it.replace(" x ", " × ")) }
+    val headline = entry.bestSet?.takeIf { it.isNotBlank() }?.let { bestSet ->
+        val exerciseName = feedBestSetExercise(entry.topMovements)
+        stringResource(R.string.feed_best_set, formatFeedBestSet(bestSet, exerciseName, Units::withUnit))
+    }
         ?: entry.hardestGrade?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.feed_hardest_grade, it) }
         ?: entry.distanceM?.takeIf { it > 0 }?.let { stringResource(R.string.feed_stat_covered, formatDistance(it)) }
+
     // One muted line: the best set leads, then the exercise count and duration.
     val meta = buildList {
         headline?.let { add(it) }
@@ -965,6 +969,18 @@ private fun MovementLine(entry: FeedEntry) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+internal fun feedBestSetExercise(topMovements: String?): String? =
+    topMovements?.takeIf { it.isNotBlank() && " · " !in it }
+
+internal fun formatFeedBestSet(
+    text: String,
+    exerciseName: String?,
+    load: (Double, String?) -> String,
+): String {
+    val kg = Regex("^(\\d+) x (\\d+(?:\\.\\d+)?) kg$").matchEntire(text)
+    if (kg != null) return "${kg.groupValues[1]} × ${load(kg.groupValues[2].toDouble(), exerciseName)}"
+    return Regex("^(\\d+) x BW$").matchEntire(text)?.let { "${it.groupValues[1]} × BW" } ?: text
 }
 
 

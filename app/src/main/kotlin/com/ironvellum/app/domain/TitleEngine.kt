@@ -3,6 +3,7 @@ package com.ironvellum.app.domain
 import com.ironvellum.app.R
 import com.ironvellum.app.data.Lines
 import com.ironvellum.app.data.Words
+import com.ironvellum.app.data.Units
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -124,8 +125,19 @@ data class TitleDef(
     val descriptionFemale: String? = null,
 ) {
     /** The bar as the lifter reading it must clear. */
-    fun describeFor(sex: Sex): String =
-        if (sex == Sex.FEMALE) descriptionFemale ?: description else description
+    fun describeFor(sex: Sex, unit: LoadUnit = Units.current): String {
+        val text = if (sex == Sex.FEMALE) descriptionFemale ?: description else description
+        if (unit == LoadUnit.KG) return text
+        val km = when (val distance = rule) {
+            is TitleRule.DistanceKmLifetime -> distance.km
+            is TitleRule.ActivityDistanceKm -> distance.km
+            is TitleRule.LongestRun -> distance.km
+            is TitleRule.LongestSwim -> distance.km
+            else -> return text
+        }
+        val amount = NumberText.trimmed(Distances.toUnit(Distances.fromKilometres(km), unit), 1)
+        return text.replaceFirst(Regex("""\d[\d,]*(?:\.\d+)? km\b"""), "$amount ${Distances.label(unit)}")
+    }
 }
 
 object Titles {
@@ -1055,7 +1067,7 @@ object Titles {
         is TitleRule.StepsLifetime ->
             Progress(ledger.stepsLifetime, rule.count, "steps lifetime")
         is TitleRule.DistanceKmLifetime ->
-            Progress(ledger.distanceKmLifetime.toLong(), rule.km.toLong(), "km lifetime")
+            kmProgress(ledger.distanceKmLifetime, rule.km, "km lifetime")
         is TitleRule.ActiveKcalInDay ->
             Progress(ledger.activeKcalBestDay.toLong(), rule.kcal.toLong(), "active kcal in a day")
         is TitleRule.SleepMinutesInNight ->
@@ -1069,7 +1081,7 @@ object Titles {
         is TitleRule.ActivityMinutes ->
             Progress(ledger.activityMinutes.toLong(), rule.minutes.toLong(), "activity minutes")
         is TitleRule.ActivityDistanceKm ->
-            Progress(ledger.activityDistanceKm.toLong(), rule.km.toLong(), "activity km lifetime")
+            kmProgress(ledger.activityDistanceKm, rule.km, "activity km lifetime")
         is TitleRule.DistinctActivities ->
             Progress(ledger.distinctActivities.toLong(), rule.count.toLong(), "activities tried")
         is TitleRule.LongestRun ->
