@@ -209,9 +209,16 @@ object WorkoutShare {
             }
             ExerciseMetric.DISTANCE_TIME -> {
                 if (done.isEmpty()) return null
-                val km = done.sumOf { it.distanceM ?: 0.0 } / 1000.0
+                val metres = done.sumOf { it.distanceM ?: 0.0 }
                 val secs = done.sumOf { it.durationSec ?: 0 }
-                val distance = if (km > 0.0) Words.text(UiText.res(R.string.share_distance_km, NumberText.trimmed(km, 2, locale))) else ""
+                val distance = if (metres > 0.0) {
+                    val unitText = Words.text(UiText.res(if (defaultUnit == LoadUnit.LB) R.string.share_distance_unit_mi else R.string.share_distance_unit_km))
+                    Words.text(UiText.res(
+                        R.string.share_distance_km,
+                        Distances.trimmed(metres, defaultUnit, 2, locale),
+                        unitText,
+                    ))
+                } else ""
                 val time = if (secs > 0) ClockText.elapsed(secs.toLong()) else ""
                 val figure = when {
                     distance.isNotEmpty() && time.isNotEmpty() -> Words.text(UiText.res(R.string.share_distance_in_time, distance, time))

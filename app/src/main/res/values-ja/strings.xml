@@ -890,13 +890,13 @@
     <plurals name="settings_health_steps_today_as_of">
         <item quantity="other">今日の歩数 %1$d歩（%2$s時点）</item>
     </plurals>
-    <string name="settings_health_weight">%1$s kg</string>
+    <string name="settings_health_weight">%1$s</string>
     <string name="settings_health_body_fat">体脂肪率 %1$s%%</string>
     <plurals name="settings_health_days_synced">
         <item quantity="other">%1$d日分を同期</item>
     </plurals>
     <string name="settings_health_steps_total">%1$s歩</string>
-    <string name="settings_health_distance_total">%1$s km</string>
+    <string name="settings_health_distance_total">%1$s</string>
     <string name="settings_health_save_label">終了したワークアウトをHealth Connectに保存</string>
     <string name="settings_health_save_label__t">封じた試練をHealth Connectに保存</string>
     <string name="settings_health_save_caption">終了したワークアウトの開始、終了、名前、公開メモを筋力トレーニングとして一度保存します。インポート分は保存しません。オフにしても保存済みのデータは残ります。</string>
@@ -1175,7 +1175,7 @@
     <string name="session_folded_set_a_load">%1$d × %2$d · 重量を設定</string>
     <string name="session_folded_minutes">%1$d × %2$d分</string>
     <string name="session_figure_minutes">%1$d分</string>
-    <string name="session_figure_km_minutes">%1$s km · %2$d分</string>
+    <string name="session_figure_km_minutes">%1$s · %2$d分</string>
     <plurals name="session_figure_attempts">
         <item quantity="other">%1$d回</item>
     </plurals>
@@ -1577,7 +1577,7 @@
         <item quantity="other">%1$s回の試行</item>
     </plurals>
     <string name="workoutlog_totals_held">%1$s秒保持</string>
-    <string name="workoutlog_totals_km">%1$s km</string>
+    <string name="workoutlog_totals_km">%1$s</string>
     <string name="workoutlog_minutes">%1$d分</string>
     <string name="workoutlog_duration_under_minute">&amp;lt;1分</string>
     <string name="workoutlog_duration_hours_minutes">%1$d時間%2$d分</string>
@@ -2782,7 +2782,7 @@
     <string name="warmup_group_mobility">モビリティ</string>
     <string name="exercise_target_hold">%1$s × %2$s秒%3$s</string>
     <string name="exercise_target_minutes">%1$s × %2$s分</string>
-    <string name="exercise_target_km">%1$s × %2$s km</string>
+    <string name="exercise_target_km">%1$s × %2$s</string>
     <plurals name="exercise_target_attempts">
         <item quantity="other">%1$s × %2$s回</item>
     </plurals>
@@ -2850,7 +2850,9 @@
     <string name="share_movement_fallback">種目</string>
     <string name="share_time_seconds">%1$d秒</string>
     <string name="share_time_minutes">%1$d分</string>
-    <string name="share_distance_km">%1$skm</string>
+    <string name="share_distance_km">%1$s%2$s</string>
+    <string name="share_distance_unit_km">km</string>
+    <string name="share_distance_unit_mi">mi</string>
     <string name="share_distance_in_time">%2$sで%1$s</string>
     <plurals name="share_attempts">
         <item quantity="other">%1$d回</item>
@@ -3376,7 +3378,7 @@
     <string name="daily_confidence_measured">実測</string>
     <string name="daily_confidence_estimated">推定</string>
     <string name="daily_confidence_coarse">概算</string>
-    <string name="stats_weight_value">%1$s kg</string>
+    <string name="stats_weight_value">%1$s</string>
     <string name="stats_logged_on">%1$sに記録</string>
     <string name="stats_weight_label">体重</string>
     <string name="ledger_log_chip">記録</string>
@@ -3475,8 +3477,8 @@
     <string name="stats_drill_bands_label">区分</string>
     <string name="stats_drill_from_reading">体脂肪率を含む最新の測定（%1$s）から算出。</string>
     <string name="stats_drill_from_reading__t">体脂肪率を含む最新の記（%1$s）から算出。</string>
-    <string name="stats_add_weight_label">体重（kg）</string>
-    <string name="stats_add_weight_error">体重は%1$d〜%2$d kgで入力してください。</string>
+    <string name="stats_add_weight_label">体重（%1$s）</string>
+    <string name="stats_add_weight_error">体重は%1$s〜%2$s %3$sで入力してください。</string>
     <string name="stats_add_body_fat_label">体脂肪率 (%)（任意）</string>
     <string name="stats_add_body_fat_error">体脂肪率は%1$d〜%2$d%%で入力するか、空欄にしてください。</string>
     <string name="stats_add_height_hint">身長を設定するとBMIとFFMIを使えます。</string>
@@ -3834,7 +3836,7 @@
         <item quantity="other">あと%1$s変更項目</item>
     </plurals>
     <string name="deeds_togo_strength">%1$s の体力は残ります</string>
-    <string name="deeds_togo_km">あと %1$s km</string>
+    <string name="deeds_togo_km">あと %1$s %2$s</string>
     <string name="deeds_togo_kcal">あと %1$s kcal</string>
     <string name="deeds_togo_min">あと %1$s 分</string>
     <string name="deeds_togo_seconds">あと %1$s 秒</string>
@@ -4217,7 +4219,7 @@
         <item quantity="other">試行</item>
     </plurals>
     <string name="setfigure_noun_minutes">分</string>
-    <string name="setfigure_noun_km_minutes">km · 分</string>
+    <string name="setfigure_noun_km_minutes">%1$s · 分</string>
     <string name="session_sealed_placeholder_title">ワークアウト終了</string>
     <string name="session_sealed_placeholder_title__t">試練を封じた</string>
     <string name="xp_kind_peak">自己ベスト更新</string>

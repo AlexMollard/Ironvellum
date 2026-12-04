@@ -53,6 +53,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ironvellum.app.R
+import com.ironvellum.app.data.Units
+import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.data.Repository
 import com.ironvellum.app.data.TrialPrefs
 import com.ironvellum.app.data.Words
@@ -313,7 +315,7 @@ private fun totalsLine(
         add(UiText.plural(R.plurals.workoutlog_totals_reps, totals.reps, "%,d".fmt(totals.reps)).asString())
         if (totals.heldSeconds > 0) add(UiText.res(R.string.workoutlog_totals_held, "%,d".fmt(totals.heldSeconds)).asString())
         if (totals.attempts > 0) add(UiText.plural(R.plurals.workoutlog_totals_attempts, totals.attempts, "%,d".fmt(totals.attempts)).asString())
-        if (totals.km > 0) add(UiText.res(R.string.workoutlog_totals_km, formatBodyValue(totals.km)).asString())
+        if (totals.km > 0) add(UiText.res(R.string.workoutlog_totals_km, Distances.withUnit(totals.km * 1000.0, Units.current)).asString())
         if (totals.secondsWorked > 0) add(UiText.res(R.string.workoutlog_minutes, (totals.secondsWorked + 59) / 60).asString())
     }.joinToString(" · ")
 }

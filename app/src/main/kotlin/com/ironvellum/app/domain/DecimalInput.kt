@@ -116,3 +116,54 @@ object NumberText {
     /** A whole count with the language's thousands separator: "2,000", "2.000", "2 000" (French, narrow no-break space). */
     fun grouped(value: Long, locale: Locale = Locale.getDefault()): String = String.format(locale, "%,d", value)
 }
+
+/** Display/input distance conversions. Stored workout distances stay metres and preset targets stay kilometres. */
+object Distances {
+    const val METRES_PER_KILOMETRE = 1000.0
+    const val METRES_PER_MILE = 1609.344
+    const val KILOMETRES_PER_MILE = METRES_PER_MILE / METRES_PER_KILOMETRE
+    const val MAX_METRES = 9_999_999.99
+
+    fun toUnit(metres: Double, unit: LoadUnit): Double = when (unit) {
+        LoadUnit.KG -> metres / METRES_PER_KILOMETRE
+        LoadUnit.LB -> metres / METRES_PER_MILE
+    }
+
+    fun toMetres(value: Double, unit: LoadUnit): Double = when (unit) {
+        LoadUnit.KG -> value * METRES_PER_KILOMETRE
+        LoadUnit.LB -> value * METRES_PER_MILE
+    }
+
+    fun toKilometres(value: Double, unit: LoadUnit): Double = when (unit) {
+        LoadUnit.KG -> value
+        LoadUnit.LB -> value * KILOMETRES_PER_MILE
+    }
+
+    fun fromKilometres(km: Double): Double = km * METRES_PER_KILOMETRE
+
+    fun label(unit: LoadUnit): String = if (unit == LoadUnit.LB) "mi" else "km"
+
+    fun label(metres: Double, unit: LoadUnit): String = if (unit == LoadUnit.KG && metres > 0.0 && metres < METRES_PER_KILOMETRE) "m" else label(unit)
+
+    fun format(metres: Double, unit: LoadUnit, decimals: Int? = null, locale: java.util.Locale = java.util.Locale.getDefault()): String = when {
+        unit == LoadUnit.KG && metres > 0.0 && metres < METRES_PER_KILOMETRE -> NumberText.trimmed(metres, 1, locale)
+        unit == LoadUnit.LB && toUnit(metres, unit) < 1.0 -> NumberText.trimmed(toUnit(metres, unit), 3, locale)
+        else -> NumberText.decimal(toUnit(metres, unit), decimals ?: 1, locale)
+    }
+
+    fun trimmed(metres: Double, unit: LoadUnit, maxPlaces: Int = 2, locale: java.util.Locale = java.util.Locale.getDefault()): String {
+        val places = when {
+            unit == LoadUnit.KG && metres > 0.0 && metres < METRES_PER_KILOMETRE -> 1
+            unit == LoadUnit.LB && toUnit(metres, unit) < 1.0 -> maxPlaces.coerceAtLeast(3)
+            else -> maxPlaces
+        }
+        val value = if (unit == LoadUnit.KG && metres > 0.0 && metres < METRES_PER_KILOMETRE) metres else toUnit(metres, unit)
+        return NumberText.trimmed(value, places, locale)
+    }
+
+    fun withUnit(metres: Double, unit: LoadUnit, decimals: Int? = null, locale: java.util.Locale = java.util.Locale.getDefault()): String =
+        "${format(metres, unit, decimals, locale)} ${label(metres, unit)}"
+
+    fun fieldText(km: Double, unit: LoadUnit): String =
+        NumberText.trimmed(toUnit(fromKilometres(km), unit), 3, java.util.Locale.ROOT)
+}

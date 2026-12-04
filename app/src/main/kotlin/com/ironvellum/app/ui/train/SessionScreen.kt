@@ -21,6 +21,9 @@ import com.ironvellum.app.domain.Progression
 import com.ironvellum.app.domain.LoadKit
 import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.LoadUnit
+import com.ironvellum.app.domain.Distances
+import com.ironvellum.app.domain.NumberText
+import java.util.Locale
 import com.ironvellum.app.data.Units
 import android.Manifest
 import android.text.format.DateFormat
@@ -2527,12 +2530,12 @@ private fun figuresFor(set: SessionSet, metric: ExerciseMetric, weighted: Boolea
         ExerciseMetric.DURATION -> listOfNotNull(if (weighted) load() else null, minutes())
         // ActivityScore ignores weight for this metric, so no load sits there dead.
         ExerciseMetric.DISTANCE_TIME -> {
-            val km = (set.distanceM ?: 0.0) / 1000.0
+            val metres = set.distanceM ?: 0.0
             listOf(
                 Figure(
-                    FigureKind.KM, formatBodyValue(km), resText(R.string.session_unit_km),
-                    set.copy(distanceM = (km - DISTANCE_STEP_KM).coerceAtLeast(0.0) * 1000.0),
-                    set.copy(distanceM = (km + DISTANCE_STEP_KM) * 1000.0),
+                    FigureKind.KM, Distances.format(metres, Units.current), Distances.label(metres, Units.current),
+                    set.copy(distanceM = stepSessionDistanceMetres(metres, -1, Units.current)),
+                    set.copy(distanceM = stepSessionDistanceMetres(metres, 1, Units.current)),
                 ),
                 minutes(),
             )
@@ -2549,21 +2552,31 @@ private fun figuresFor(set: SessionSet, metric: ExerciseMetric, weighted: Boolea
     }
 }
 
-private fun SessionSet.typedFigure(kind: FigureKind): Int = when (kind) {
-    FigureKind.REPS, FigureKind.ATTEMPTS -> reps
-    FigureKind.SECONDS -> durationSec ?: 0
-    FigureKind.MINUTES -> (durationSec ?: 0) / 60
-    FigureKind.LOAD, FigureKind.KM -> 0
+private fun SessionSet.typedFigure(kind: FigureKind): Double = when (kind) {
+    FigureKind.REPS, FigureKind.ATTEMPTS -> reps.toDouble()
+    FigureKind.SECONDS -> (durationSec ?: 0).toDouble()
+    FigureKind.MINUTES -> ((durationSec ?: 0) / 60).toDouble()
+    FigureKind.KM -> Distances.toUnit(distanceM ?: 0.0, Units.current)
+    FigureKind.LOAD -> 0.0
+}
+internal fun validSessionDistance(text: String, unit: LoadUnit): Double? =
+    DecimalInput.parse(text)?.takeIf { Distances.toMetres(it, unit) <= Distances.MAX_METRES }
+
+internal fun stepSessionDistanceMetres(current: Double, delta: Int, unit: LoadUnit): Double =
+    Distances.toMetres((Distances.toUnit(current, unit) + delta * 0.5).coerceAtLeast(0.0), unit)
+        .coerceAtMost(Distances.MAX_METRES)
+
+internal fun SessionSet.withTypedFigure(kind: FigureKind, n: Double): SessionSet = when (kind) {
+    FigureKind.REPS, FigureKind.ATTEMPTS -> copy(reps = n.toInt())
+    FigureKind.SECONDS -> copy(durationSec = n.toInt())
+    FigureKind.MINUTES -> copy(durationSec = n.toInt() * 60)
+    FigureKind.KM -> copy(distanceM = Distances.toMetres(n, Units.current))
+    FigureKind.LOAD -> this
 }
 
-internal fun SessionSet.withTypedFigure(kind: FigureKind, n: Int): SessionSet = when (kind) {
-    FigureKind.REPS, FigureKind.ATTEMPTS -> copy(reps = n)
-    FigureKind.SECONDS -> copy(durationSec = n)
-    FigureKind.MINUTES -> copy(durationSec = n * 60)
-    FigureKind.LOAD, FigureKind.KM -> this
-}
+internal fun SessionSet.withTypedFigure(kind: FigureKind, n: Int): SessionSet = withTypedFigure(kind, n.toDouble())
 
-private fun FigureKind.typable(): Boolean = this != FigureKind.KM
+private fun FigureKind.typable(): Boolean = true
 
 /** The spoken labels of a figure's minus button, plus button and typed entry. */
 private fun FigureKind.stepperRes(each: Boolean = false): Triple<Int, Int, Int> = when (this) {
@@ -2590,7 +2603,7 @@ internal fun setFigureText(set: SessionSet, metric: ExerciseMetric, weighted: Bo
         resText(R.string.session_figure_minutes, (set.durationSec ?: 0) / 60) +
             if (weighted && (set.weightKg ?: 0.0) > 0.0) " · ${kgLabel(set.weightKg, exerciseName = set.exerciseName)}" else ""
     ExerciseMetric.DISTANCE_TIME ->
-        resText(R.string.session_figure_km_minutes, formatBodyValue((set.distanceM ?: 0.0) / 1000.0), (set.durationSec ?: 0) / 60)
+        resText(R.string.session_figure_km_minutes, Distances.withUnit(set.distanceM ?: 0.0, Units.current), (set.durationSec ?: 0) / 60)
     ExerciseMetric.ATTEMPTS_GRADE ->
         Words.text(UiText.plural(R.plurals.session_figure_attempts, set.reps)) +
             (set.grade?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
@@ -4433,18 +4446,31 @@ internal fun restNow(timer: RestTimer?): Long {
     return now
 }
 
-/** Typed reps, seconds, minutes or attempts: the stepper's number, exactly. */
+/** Keep the caret after a zero added to a leading decimal separator. */
+internal fun sanitizeDistanceField(input: TextFieldValue, maxDecimals: Int, maxLength: Int): TextFieldValue {
+    val text = DecimalInput.sanitize(input.text, maxDecimals, maxLength)
+    val leadingZero = input.text.firstOrNull() in listOf('.', ',') && text.startsWith("0.")
+    fun offset(at: Int) = (at + if (leadingZero) 1 else 0).coerceIn(0, text.length)
+    return input.copy(
+        text = text,
+        selection = TextRange(offset(input.selection.start), offset(input.selection.end)),
+        composition = input.composition?.let { TextRange(offset(it.start), offset(it.end)) },
+    )
+}
+
+/** Typed reps, seconds, minutes, attempts or distance in the selected display unit. */
 @Composable
 internal fun FigureEntryDialog(
     set: SessionSet,
     number: Int,
     kind: FigureKind,
-    onApply: (Int) -> Unit,
+    onApply: (Double) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val initial = set.typedFigure(kind).toString()
+    val initial = if (kind == FigureKind.KM) NumberText.trimmed(set.typedFigure(kind), 3, Locale.ROOT) else set.typedFigure(kind).toInt().toString()
     var field by remember(set.id, kind) { mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length))) }
-    val parsed = field.text.toIntOrNull()?.takeIf { it in 0..FIGURE_INPUT_MAX }
+    val parsed = if (kind == FigureKind.KM) validSessionDistance(field.text, Units.current)
+    else field.text.toIntOrNull()?.takeIf { it in 0..FIGURE_INPUT_MAX }?.toDouble()
     val focus = remember { FocusRequester() }
     LaunchedEffect(set.id, kind) { focus.requestFocus() }
     IronvellumDialog(
@@ -4469,7 +4495,7 @@ internal fun FigureEntryDialog(
             OutlinedTextField(
                 shape = MaterialTheme.shapes.small,
                 value = field,
-                onValueChange = { field = it.copy(text = it.text.filter(Char::isDigit).take(4)) },
+                onValueChange = { field = if (kind == FigureKind.KM) sanitizeDistanceField(it, 3, 8) else it.copy(text = it.text.filter(Char::isDigit).take(4)) },
                 singleLine = true,
                 label = {
                     Text(
@@ -4477,19 +4503,22 @@ internal fun FigureEntryDialog(
                             FigureKind.SECONDS -> stringResource(R.string.session_figure_label_seconds)
                             FigureKind.MINUTES -> stringResource(R.string.session_figure_label_minutes)
                             FigureKind.ATTEMPTS -> stringResource(R.string.session_figure_label_attempts)
+                            FigureKind.KM -> stringResource(R.string.session_stepper_distance_type) + " (" + Distances.label(Units.current) + ")"
                             else -> stringResource(R.string.session_figure_label_reps)
                         },
                     )
                 },
                 isError = parsed == null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = if (kind == FigureKind.KM) KeyboardType.Decimal else KeyboardType.Number),
                 colors = fieldColors(accent = IronvellumColors.SystemGreen),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
         confirmButton = {
-            IronvellumButton(stringResource(R.string.common_save), enabled = parsed != null, onClick = { parsed?.let(onApply) })
-        },
+            IronvellumButton(stringResource(R.string.common_save), enabled = parsed != null, onClick = {
+                parsed?.let { value -> if (kind == FigureKind.KM && value == initial.toDouble()) onDismiss() else onApply(value) }
+            })
+        }
     )
 }
 
@@ -4760,9 +4789,6 @@ private const val HOLD_STEP_SECONDS = 5
  *  minute at a time is the same trap the hold step fixed. */
 private const val DURATION_STEP_MINUTES = 5
 
-/** Distance steps in half-kilometres: coarse enough to be usable, fine
- *  enough to record a real run. */
-private const val DISTANCE_STEP_KM = 0.5
 
 /** Starting seconds for a hold added mid-session. */
 private const val DEFAULT_HOLD_SECONDS = 30

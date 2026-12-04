@@ -54,11 +54,12 @@ class WarmupExerciseTest {
         fun item(metric: ExerciseMetric, sets: Int, reps: Int, kg: Double? = null) =
             WarmupStep.Item(1, "x", metric, sets, reps, kg)
         val kg = { v: Double -> "${v.toInt()} kg" }
-        assertEquals("2 × 10", item(ExerciseMetric.REPS, 2, 10).line(kg))
-        assertEquals("3 × 8 · 20 kg", item(ExerciseMetric.REPS, 3, 8, 20.0).line(kg))
-        assertEquals("2 × 30 s", item(ExerciseMetric.HOLD, 2, 30).line(kg))
-        assertEquals("1 × 5 min", item(ExerciseMetric.DURATION, 1, 5).line(kg))
-        assertEquals("a zero load is no load", "2 × 10", item(ExerciseMetric.REPS, 2, 10, 0.0).line(kg))
+        val distance = { v: Double -> "$v km" }
+        assertEquals("2 × 10", item(ExerciseMetric.REPS, 2, 10).line(kg, distance))
+        assertEquals("3 × 8 · 20 kg", item(ExerciseMetric.REPS, 3, 8, 20.0).line(kg, distance))
+        assertEquals("2 × 30 s", item(ExerciseMetric.HOLD, 2, 30).line(kg, distance))
+        assertEquals("1 × 5 min", item(ExerciseMetric.DURATION, 1, 5).line(kg, distance))
+        assertEquals("a zero load is no load", "2 × 10", item(ExerciseMetric.REPS, 2, 10, 0.0).line(kg, distance))
     }
 
     @Test

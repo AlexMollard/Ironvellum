@@ -101,6 +101,8 @@ import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.data.Repository
 import com.ironvellum.app.domain.BodyLimits
 import com.ironvellum.app.domain.BodyStats
+import com.ironvellum.app.domain.Loads
+import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.StatEntry
 import com.ironvellum.app.domain.WorkoutSession
 import com.ironvellum.app.domain.HealthDay
@@ -274,22 +276,27 @@ fun StatsScreen(
 ) {
     val stream by viewModel.ui.collectAsStateWithLifecycle()
     val zone = rememberZoneId()
+    val sexUnset by com.ironvellum.app.data.FirstRunPrefs.sexUnsetFlow(androidx.compose.ui.platform.LocalContext.current.applicationContext).collectAsStateWithLifecycle()
     // Sealed days are bucketed here, with the zone the screen is showing, not in
     // the ViewModel with whatever zone was current at the last Room emission.
-    val sexUnset by com.ironvellum.app.data.FirstRunPrefs.sexUnsetFlow(androidx.compose.ui.platform.LocalContext.current.applicationContext).collectAsStateWithLifecycle()
     val ui = remember(stream, zone) {
         stream.copy(completedDates = stream.sessions.map { trialDay(it, zone) }.toSet())
     }
+    val latest = ui.stats.firstOrNull()
     // Everything the lifter chose survives rotation and process death: the
     // dialog, the tab, the pane, the range, the month and each tab's scroll.
-    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var addBaseline by rememberSaveable { mutableStateOf<Pair<String, Double?>?>(null) }
+    fun openAdd() {
+        val kg = latest?.weightKg
+        addBaseline = (kg?.let { bodyFieldText(Units.amount(it)) } ?: "") to kg
+    }
     var drill by rememberSaveable { mutableStateOf<String?>(null) }
     // Saveable, so it carries the open tab through rotation and process death.
     val pager = rememberPagerState { StatsTab.entries.size }
     androidx.compose.runtime.LaunchedEffect(logWeightRequested) {
         if (logWeightRequested) {
             pager.scrollToPage(StatsTab.BODY.ordinal)
-            showAdd = true
+            openAdd()
             onLogWeightServed()
         }
     }
@@ -311,7 +318,7 @@ fun StatsScreen(
     val today = rememberToday(zone)
     // Health Connect trails the watch: pull the last fortnight whenever the Ledger opens.
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.syncHealthHistory(14) }
-    val latest = ui.stats.firstOrNull()
+
     val ffmiReading = remember(ui.stats, ui.profileHeight) { Ledger.latestFfmi(ui.stats, ui.profileHeight) }
 
     BackHandler(enabled = page != LedgerPage.MAIN) { pageIndex = 0 }
@@ -362,7 +369,7 @@ fun StatsScreen(
                         range = range,
                         onRange = { rangeIndex = it.ordinal },
                         onDrill = { drill = it },
-                        onLogWeight = { showAdd = true },
+                        onLogWeight = ::openAdd,
                         onSetHeight = { onOpenSettings(SettingsSection.PROFILE) },
                         sexUnset = sexUnset,
                         onOpenTraining = {
@@ -406,22 +413,23 @@ fun StatsScreen(
         }
     }
 
-    if (showAdd) {
+    addBaseline?.let { (initialWeight, initialWeightKg) ->
         AddStatDialog(
-            initialWeight = latest?.weightKg?.let { bodyFieldText(it) } ?: "",
+            initialWeight = initialWeight,
+            initialWeightKg = initialWeightKg,
             heightCm = ui.profileHeight,
             sex = ui.sex,
             measurements = remember(ui.measurements) {
                 Measurements.latest(ui.measurements).mapValues { it.value.valueCm }
             },
-            onDismiss = { showAdd = false },
+            onDismiss = { addBaseline = null },
             onOpenSettings = {
-                showAdd = false
+                addBaseline = null
                 onOpenSettings(SettingsSection.PROFILE)
             },
             onConfirm = { weight, bf ->
                 viewModel.addStat(weight, bf)
-                showAdd = false
+                addBaseline = null
             },
         )
     }
@@ -758,6 +766,7 @@ private fun decimalInput(raw: String): String = DecimalInput.sanitize(raw, maxDe
 @Composable
 private fun AddStatDialog(
     initialWeight: String,
+    initialWeightKg: Double?,
     heightCm: Double?,
     sex: Sex,
     measurements: Map<MeasurementSite, Double>,
@@ -772,10 +781,10 @@ private fun AddStatDialog(
     val bfValue = Ledger.parseDecimal(bodyFat.value)
     // Bounded, not merely positive: a typo'd body fat of 500 used to reach
     // Katch-McArdle and show a negative resting burn as fact.
-    val validWeight = BodyLimits.validWeight(Ledger.parseDecimal(weight.value))
+    val validWeight = BodyLimits.readWeight(weight.value, Units.current) == BodyLimits.Reading.VALID
     // Typed text that does not read as a number is invalid, never "no body fat".
     val validBodyFat = Ledger.bodyFatTextValid(bodyFat.value)
-
+    fun loggedWeightKg(): Double = weightKgForLog(weight.value, initialWeight, initialWeightKg, Units.current)
     // Estimator state: prefill the tapes from the lifter's latest measurements.
     var showEstimator by rememberSaveable { mutableStateOf(false) }
     val neck = rememberSaveable { mutableStateOf(measurements[MeasurementSite.NECK]?.let { bodyFieldText(it) } ?: "") }
@@ -807,12 +816,12 @@ private fun AddStatDialog(
                     colors = ironvellumFieldColors(),
                     value = weight.value,
                     onValueChange = { weight.value = decimalInput(it) },
-                    label = { Text(stringResource(R.string.stats_add_weight_label)) },
+                    label = { Text(stringResource(R.string.stats_add_weight_label, Units.name)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     isError = weight.value.isNotBlank() && !validWeight,
                     supportingText = if (weight.value.isNotBlank() && !validWeight) {
-                        { Text(stringResource(R.string.stats_add_weight_error, BodyLimits.WEIGHT_KG.start.toInt(), BodyLimits.WEIGHT_KG.endInclusive.toInt())) }
+                        { Text(stringResource(R.string.stats_add_weight_error, *BodyLimits.weightEnds(Units.current).toTypedArray(), Units.name)) }
                     } else {
                         null
                     },
@@ -828,7 +837,7 @@ private fun AddStatDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     // The buttons can sit under the keyboard: its own Done key logs the reading.
                     keyboardActions = KeyboardActions(
-                        onDone = { if (validWeight && validBodyFat) onConfirm(Ledger.parseDecimal(weight.value) ?: 0.0, bfValue) },
+                        onDone = { if (validWeight && validBodyFat) onConfirm(loggedWeightKg(), bfValue) },
                     ),
                     isError = bodyFat.value.isNotBlank() && !validBodyFat,
                     supportingText = if (bodyFat.value.isNotBlank() && !validBodyFat) {
@@ -930,12 +939,15 @@ private fun AddStatDialog(
         confirmButton = {
             IronvellumButton(
                 label = stringResource(R.string.ledger_log_chip),
-                onClick = { onConfirm(Ledger.parseDecimal(weight.value) ?: 0.0, bfValue) },
+                onClick = { onConfirm(loggedWeightKg(), bfValue) },
                 enabled = validWeight && validBodyFat,
             )
         },
     )
 }
+internal fun weightKgForLog(text: String, initialText: String, initialKg: Double?, unit: LoadUnit): Double =
+    if (initialKg != null && text == initialText) initialKg
+    else Loads.toKg(Ledger.parseDecimal(text) ?: 0.0, unit)
 
 /** Today's date, refreshed on resume and at midnight so the windows below never go stale. */
 @Composable

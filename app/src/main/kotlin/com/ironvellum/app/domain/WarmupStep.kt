@@ -24,13 +24,13 @@ object WarmupStep {
         val weightKg: Double?,
     ) {
         /** "2 × 30 s", "3 × 10 · 20 kg": the targets the metric uses, as the rite editor's row reads them. */
-        fun line(kg: (Double) -> String): String {
+        fun line(kg: (Double) -> String, distance: (Double) -> String): String {
             val load = weightKg?.takeIf { it > 0.0 }?.let { " · ${kg(it)}" }.orEmpty()
             return when (metric) {
                 ExerciseMetric.REPS -> "$sets × $reps$load"
                 ExerciseMetric.HOLD -> Words.text(UiText.res(R.string.exercise_target_hold, sets, reps, load))
                 ExerciseMetric.DURATION -> Words.text(UiText.res(R.string.exercise_target_minutes, sets, reps))
-                ExerciseMetric.DISTANCE_TIME -> Words.text(UiText.res(R.string.exercise_target_km, sets, weightKg?.let(kg) ?: "?"))
+                ExerciseMetric.DISTANCE_TIME -> Words.text(UiText.res(R.string.exercise_target_km, sets, weightKg?.let(distance) ?: "?"))
                 ExerciseMetric.ATTEMPTS_GRADE -> Words.text(UiText.plural(R.plurals.exercise_target_attempts, reps, sets, reps))
             }
         }

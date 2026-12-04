@@ -220,6 +220,7 @@ internal fun StepperRow(
     onValue: ((String) -> Unit)?,
     onLess: () -> Unit,
     onMore: () -> Unit,
+    maxDecimals: Int = 2,
     /** What an empty figure reads: a dash between two minus-looking pads read as a third one, so loads say "Add" (or "BW"). */
     emptyText: String = "–",
     caption: String? = null,
@@ -230,7 +231,7 @@ internal fun StepperRow(
     Row(Modifier.fillMaxWidth().heightIn(min = ROW_MIN_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         RowLabel(label, caption, Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
-            StepperGroup(label, StepperPart(value, less, more, onLess, onMore, onValue, maxDigits, lessEnabled, moreEnabled), unit, error, decimal, emptyText)
+            StepperGroup(label, StepperPart(value, less, more, onLess, onMore, onValue, maxDigits, lessEnabled, moreEnabled, maxDecimals), unit, error, decimal, emptyText)
             if (supportingText != null) {
                 Text(supportingText, style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted)
             }
@@ -261,6 +262,7 @@ internal class StepperPart(
     val maxDigits: Int = 0,
     val lessEnabled: Boolean = true,
     val moreEnabled: Boolean = true,
+    val maxDecimals: Int = 2,
 )
 
 /** - figure + as one compact unit: no label, so a range can put two of them in a row. */
@@ -299,7 +301,7 @@ internal fun StepperGroup(
                     value = part.value,
                     onValueChange = { input ->
                         typed(
-                            if (decimal) DecimalInput.sanitize(input, maxDecimals = 2, maxLength = 7)
+                            if (decimal) DecimalInput.sanitize(input, maxDecimals = part.maxDecimals, maxLength = 7)
                             else DecimalInput.sanitizeWhole(input, part.maxDigits),
                         )
                     },

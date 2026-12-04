@@ -350,7 +350,16 @@ class WorkoutShareTest {
         assertTrue(text, text.contains("Run · 5.2km in 28:10"))
         assertTrue(text, text.contains("Climb · 6 attempts · V4"))
         assertFalse(text, text.contains(g))
+        val miles = WorkoutShare.format(
+            session(),
+            listOf(set(1, "Run", 0, 0, distanceM = 5200.0, durationSec = 1690)),
+            mapOf(1L to run),
+            zone,
+            unit = LoadUnit.LB,
+        )
+        assertTrue(miles, miles.contains("Run · 3.23mi in 28:10"))
     }
+
 
     @Test
     fun `a short timed activity keeps its seconds and a long one rounds to minutes`() {

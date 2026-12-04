@@ -135,11 +135,11 @@ class PreparationLibraryFlowTest {
         assertEquals(expected, actual)
         assertTrue(recovered.ui.value.dirty)
         compose.setContent { IronvellumTheme { PreparationEditorScreen(null, PreparationKind.WARMUP, onDone = {}, copySnapshot = snapshot, viewModel = recovered) } }
-        actual.forEach { compose.onNodeWithText(it.legacyTargetLine(Units::withUnit)!!).assertExists() }
+        actual.forEach { compose.onNodeWithText(it.legacyTargetLine(Units::withUnit) { Distances.withUnit(Distances.fromKilometres(it), Units.current) }!!).assertExists() }
         capture("legacy-recreated")
         withContext(Dispatchers.Main) { recovered.update(0, actual[0].copy(measure = PreparationMeasure.SECONDS, target = 30)) }
         assertNull(recovered.ui.value.steps[0].legacyTarget)
-        compose.onNodeWithText(actual[0].legacyTargetLine(Units::withUnit)!!).assertDoesNotExist()
+        compose.onNodeWithText(actual[0].legacyTargetLine(Units::withUnit) { Distances.withUnit(Distances.fromKilometres(it), Units.current) }!!).assertDoesNotExist()
         withContext(Dispatchers.Main) { recovered.update(1, actual[1].copy(exerciseId = actual[0].exerciseId, exerciseName = actual[0].exerciseName)) }
         assertNull(recovered.ui.value.steps[1].legacyTarget)
         assertEquals(steps[0].legacyTarget, snapshot.steps[0].legacyTarget)

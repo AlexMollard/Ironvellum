@@ -86,14 +86,15 @@ import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.DayNames
 import com.ironvellum.app.domain.DecimalInput
+import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.Exercise
 import com.ironvellum.app.domain.ExerciseMetric
 import com.ironvellum.app.domain.ExerciseTwins
 import com.ironvellum.app.domain.LiftLoading
 import com.ironvellum.app.domain.ListText
 import com.ironvellum.app.domain.LoadKit
-import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.Loads
+import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.MovementDifficulty
 import com.ironvellum.app.domain.Progression
 import com.ironvellum.app.domain.SchemeText
@@ -128,6 +129,7 @@ import com.ironvellum.app.ui.components.TwinSwitchDialog
 import com.ironvellum.app.ui.components.UndoBar
 import com.ironvellum.app.ui.components.WholeStepper
 import com.ironvellum.app.ui.components.formatSteppedFigure
+import com.ironvellum.app.ui.components.stepDecimal
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.theme.IronvellumColors
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -243,7 +245,7 @@ class PresetEditorViewModel(
                             exerciseName = entry.exerciseName,
                             sets = entry.targetSets.toString(),
                             reps = entry.targetReps.toString(),
-                            weight = entry.targetWeightKg?.let(::formatSteppedFigure) ?: "",
+                            weight = entry.targetWeightKg?.let(::formatSteppedFigure).orEmpty(),
                             modifiers = entry.modifiers,
                             supersetGroup = entry.supersetGroup,
                             scheme = entry.scheme,
@@ -386,10 +388,9 @@ class PresetEditorViewModel(
                     scheduledDay = current.scheduledDay,
                     preparation = current.preparation,
                     entries = current.entries.map {
+                        val metric = current.exercises.firstOrNull { exercise -> exercise.id == it.exerciseId }?.metric
                         Repository.PresetDraftEntry(
                             exerciseId = it.exerciseId,
-                            // canSave() proved every required target is typed. Distance
-                            // work has no reps field, so its stored reps stay the legacy 10.
                             targetSets = DecimalInput.parseWhole(it.sets)!!.coerceIn(1, 30),
                             targetReps = DecimalInput.parseWhole(it.reps)?.coerceIn(1, 500) ?: HIDDEN_REPS,
                             targetWeightKg = DecimalInput.parse(it.weight),
@@ -584,6 +585,52 @@ internal fun LoadTargetStepper(kgText: String, gridLb: Double, error: Boolean, w
     }
 }
 
+/** Keep an unfinished displayed distance while the stored target stays in kilometres. */
+internal fun presetDistanceDraft(storedKm: String, typed: String, unit: LoadUnit): String {
+    val stored = DecimalInput.parse(storedKm)
+    val typedKm = DecimalInput.parse(typed)?.let { Distances.toKilometres(it, unit) }
+    val inSync = (typed.isBlank() && storedKm.isBlank()) || typedKm == null || typedKm == stored
+    return if (inSync) typed else stored?.let { Distances.fieldText(it, unit) }.orEmpty()
+}
+
+internal fun stepPresetDistanceKm(currentKm: String, delta: Int): String {
+    val next = (DecimalInput.parse(currentKm) ?: 0.0) + delta * 0.5
+    return if (next <= 0.0) "" else formatSteppedFigure(next.coerceAtMost(MAX_LOAD_KG))
+}
+
+@Composable
+private fun DistanceTargetStepper(kmText: String, error: Boolean, unit: LoadUnit, onKmText: (String) -> Unit) {
+    var typed by remember(unit) {
+        mutableStateOf(DecimalInput.parse(kmText)?.let { Distances.fieldText(it, unit) } ?: kmText)
+    }
+    val shown = presetDistanceDraft(kmText, typed, unit)
+    fun writeStep(next: String) {
+        typed = DecimalInput.parse(next)?.let { Distances.fieldText(it, unit) }.orEmpty()
+        onKmText(next)
+    }
+    StepperRow(
+        label = stringResource(R.string.preseteditor_distance_label),
+        value = shown,
+        unit = Distances.label(unit),
+        less = stringResource(R.string.preseteditor_distance_less),
+        more = stringResource(R.string.preseteditor_distance_more),
+        error = error,
+        decimal = true,
+        maxDigits = 0,
+        maxDecimals = 3,
+        onValue = { value ->
+            typed = value
+            onKmText(
+                if (value.isBlank()) "" else DecimalInput.parse(value)
+                    ?.let { formatSteppedFigure(Distances.toKilometres(it, unit)) }
+                    .orEmpty(),
+            )
+        },
+        onLess = { writeStep(stepPresetDistanceKm(kmText, -1)) },
+        onMore = { writeStep(stepPresetDistanceKm(kmText, 1)) },
+    )
+}
+
 /** The entry's reps (seconds) as the row reads them: its range when the lift has one, else the one target, "–" until typed. */
 private fun repsFigure(entry: EditorEntry): String =
     entry.scheme.repsRange(SetKind.WORKING)?.let(SchemeText::reps) ?: entry.reps.ifBlank { "–" }
@@ -607,7 +654,9 @@ internal fun entrySummary(entry: EditorEntry, metric: ExerciseMetric): String {
             ),
         )
         ExerciseMetric.DURATION -> Words.text(UiText.res(R.string.exercise_target_minutes, v(entry.sets), v(entry.reps)))
-        ExerciseMetric.DISTANCE_TIME -> Words.text(UiText.res(R.string.exercise_target_km, v(entry.sets), v(entry.weight)))
+        ExerciseMetric.DISTANCE_TIME -> Words.text(UiText.res(
+            R.string.exercise_target_km, v(entry.sets), DecimalInput.parse(entry.weight)?.let { Distances.fieldText(it, Units.current) }?.let { "$it ${Distances.label(Units.current)}" } ?: "${v(entry.weight)} ${Distances.label(Units.current)}",
+        ))
         ExerciseMetric.ATTEMPTS_GRADE -> Words.text(
             UiText.plural(R.plurals.exercise_target_attempts, DecimalInput.parseWhole(entry.reps) ?: 2, v(entry.sets), v(entry.reps)),
         )
@@ -1212,8 +1261,11 @@ private fun EntryItem(
         when (metric) {
             ExerciseMetric.REPS, ExerciseMetric.HOLD ->
                 LoadTargetStepper(entry.weight, loadGridLb(entry.exerciseName), TargetField.WEIGHT in bad, worn, emptyText = LoadTargetStepperPlaceholder(bodyweightLift), unit = Units.forExercise(entry.exerciseName)) { onEntry(entry.copy(weight = it)) }
-            ExerciseMetric.DISTANCE_TIME ->
-                DecimalStepper(stringResource(R.string.preseteditor_distance_label), entry.weight, stringResource(R.string.preseteditor_unit_km), stringResource(R.string.preseteditor_distance_less), stringResource(R.string.preseteditor_distance_more), 0.5, TargetField.WEIGHT in bad) { onEntry(entry.copy(weight = it)) }
+            ExerciseMetric.DISTANCE_TIME -> {
+                DistanceTargetStepper(entry.weight, TargetField.WEIGHT in bad, Units.current) { value ->
+                    onEntry(entry.copy(weight = value))
+                }
+            }
             else -> Unit
         }
         // Activities have no rest between sets, so only the lifting movements are asked; a warm-up has no rest to time.
