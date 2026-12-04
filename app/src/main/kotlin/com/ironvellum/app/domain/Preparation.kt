@@ -24,8 +24,8 @@ data class PreparationStep(
     val legacyTarget: PreparationLegacyTarget? = null,
 ) {
     /** Existing workout labels keep minutes, attempts and kilometres, independently of the runner's timer. */
-    fun legacyTargetLine(kg: (Double) -> String): String? = legacyTarget?.let {
-        WarmupStep.Item(exerciseId, exerciseName, it.metric, rounds, it.targetReps, it.targetWeightKg).line(kg)
+    fun legacyTargetLine(kg: (Double) -> String, distance: (Double) -> String): String? = legacyTarget?.let {
+        WarmupStep.Item(exerciseId, exerciseName, it.metric, rounds, it.targetReps, it.targetWeightKg).line(kg, distance)
     }
     val repetitions: Int get() = if (repeat == PreparationRepeat.ONCE) 1 else 2
     fun validForEditor(): Boolean = exerciseId > 0 && exerciseName.isNotBlank() &&

@@ -6,6 +6,7 @@ import com.ironvellum.app.R
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.data.reasonText
+import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.asString
@@ -754,7 +755,7 @@ internal fun AllySet.figure(): String {
     val metres = distanceM?.takeIf { it > 0.0 }
     val seconds = durationSec?.takeIf { it > 0 }
     return when {
-        metres != null -> (if (metres >= 1000) "%.1f km".fmt(metres / 1000) else "${metres.toInt()} m") +
+        metres != null -> Distances.withUnit(metres, Units.current) +
             (seconds?.let { " · ${it}s" }.orEmpty())
         !grade.isNullOrBlank() -> "$reps × $grade"
         seconds != null -> "${seconds}s" + (load?.let { " × $it" }.orEmpty())

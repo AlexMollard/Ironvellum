@@ -1,6 +1,10 @@
 package com.ironvellum.app.ui.titles
 
 import com.ironvellum.app.domain.NumberText
+import com.ironvellum.app.domain.Distances
+import com.ironvellum.app.domain.LoadUnit
+import com.ironvellum.app.data.Units
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -75,6 +79,9 @@ internal fun formatCount(n: Long): String = NumberText.grouped(n)
 internal fun formatProgress(value: Long, scale: Int): String =
     if (scale == 1) formatCount(value) else "%.1f".fmt(value.toDouble() / scale)
 
+private fun formatDistanceProgress(value: Long, scale: Int, unit: LoadUnit): String =
+    NumberText.decimal(Distances.toUnit(value.toDouble() / scale * Distances.METRES_PER_KILOMETRE, unit), 1)
+
 /** How far along a deed is, worded for a row, a sheet and a screen reader alike. */
 internal data class DeedProgressText(
     /** "12 / 25" */
@@ -90,7 +97,7 @@ internal data class DeedProgressText(
  * "1,200 steps to go", "0.4 km to go". [figure] is the amount already formatted for the bar's scale and
  * [amount] only picks the singular. Lift deeds count whole percent of bodyweight and attach the sign instead.
  */
-internal fun toGoText(rule: TitleRule, amount: Long, figure: String): String {
+internal fun toGoText(rule: TitleRule, amount: Long, figure: String, distanceUnit: String = "km"): String {
     val count = amount.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
     val text = when (rule) {
         TitleRule.FirstWorkout, is TitleRule.Workouts, is TitleRule.WorkoutsInWeek, is TitleRule.SportSessions ->
@@ -101,7 +108,7 @@ internal fun toGoText(rule: TitleRule, amount: Long, figure: String): String {
         is TitleRule.SessionStrength, is TitleRule.LifetimeStrength -> UiText.res(R.string.deeds_togo_strength, figure)
         is TitleRule.StepsInDay, is TitleRule.StepsLifetime -> UiText.plural(R.plurals.deeds_togo_steps, count, figure)
         is TitleRule.DistanceKmLifetime, is TitleRule.ActivityDistanceKm,
-        is TitleRule.LongestRun, is TitleRule.LongestSwim -> UiText.res(R.string.deeds_togo_km, figure)
+        is TitleRule.LongestRun, is TitleRule.LongestSwim -> UiText.res(R.string.deeds_togo_km, figure, distanceUnit)
         is TitleRule.ActiveKcalInDay -> UiText.res(R.string.deeds_togo_kcal, figure)
         is TitleRule.SleepMinutesInNight, is TitleRule.ActivityMinutes -> UiText.res(R.string.deeds_togo_min, figure)
         is TitleRule.StepGoalDays, is TitleRule.TrainingStreak -> UiText.plural(R.plurals.deeds_togo_days, count, figure)
@@ -133,6 +140,7 @@ internal fun deedProgressText(
     progress: Titles.Progress,
     ledger: Titles.Ledger,
     earned: Boolean,
+    unit: LoadUnit = Units.current,
 ): DeedProgressText {
     val rule = def.rule
     // A bar that depends on sex waits for one: no figure is shown against the stored default.
@@ -153,11 +161,18 @@ internal fun deedProgressText(
     val suffix = if (rule is TitleRule.LiftMultiple) "%" else ""
     val current = if (earned) progress.target else progress.current
     val remaining = if (earned) 0L else progress.remaining
-    val left = formatProgress(remaining, progress.scale)
+    val selectedDistance = when (rule) {
+        is TitleRule.DistanceKmLifetime, is TitleRule.ActivityDistanceKm,
+        is TitleRule.LongestRun, is TitleRule.LongestSwim -> true
+        else -> false
+    }
+    fun figure(value: Long) = if (selectedDistance) formatDistanceProgress(value, progress.scale, unit) else formatProgress(value, progress.scale)
+    val left = figure(remaining)
+    val distanceUnit = if (selectedDistance) Distances.label(unit) else "km"
     return DeedProgressText(
-        counts = "${formatProgress(current, progress.scale)}$suffix / ${formatProgress(progress.target, progress.scale)}$suffix",
-        toGo = if (earned) completeText() else toGoText(rule, remaining, left),
-        caption = progress.unit.removePrefix("% "),
+        counts = "${figure(current)}$suffix / ${figure(progress.target)}$suffix",
+        toGo = if (earned) completeText() else toGoText(rule, remaining, left, distanceUnit),
+        caption = if (selectedDistance) progress.unit.replace("km", distanceUnit) else progress.unit.removePrefix("% "),
     )
 }
 

@@ -890,13 +890,13 @@
     <plurals name="settings_health_steps_today_as_of">
         <item quantity="other">今日 %1$d 步（截至 %2$s）</item>
     </plurals>
-    <string name="settings_health_weight">%1$s kg</string>
+    <string name="settings_health_weight">%1$s</string>
     <string name="settings_health_body_fat">体脂率 %1$s%%</string>
     <plurals name="settings_health_days_synced">
         <item quantity="other">已同步 %1$d 天</item>
     </plurals>
     <string name="settings_health_steps_total">%1$s 步</string>
-    <string name="settings_health_distance_total">%1$s km</string>
+    <string name="settings_health_distance_total">%1$s</string>
     <string name="settings_health_save_label">将已完成的训练保存到 Health Connect</string>
     <string name="settings_health_save_label__t">将已封存的试炼存入 Health Connect</string>
     <string name="settings_health_save_caption">已完成的训练会作为力量训练写入一次，包含开始、结束、名称和公开备注。导入的训练不会写入。关闭后已保存的数据会保留。</string>
@@ -1175,7 +1175,7 @@
     <string name="session_folded_set_a_load">%1$d × %2$d · 设置负重</string>
     <string name="session_folded_minutes">%1$d × %2$d 分钟</string>
     <string name="session_figure_minutes">%1$d 分钟</string>
-    <string name="session_figure_km_minutes">%1$s km · %2$d 分钟</string>
+    <string name="session_figure_km_minutes">%1$s · %2$d 分钟</string>
     <plurals name="session_figure_attempts">
         <item quantity="other">%1$d 次尝试</item>
     </plurals>
@@ -1577,7 +1577,7 @@
         <item quantity="other">%1$s 次尝试</item>
     </plurals>
     <string name="workoutlog_totals_held">保持 %1$s 秒</string>
-    <string name="workoutlog_totals_km">%1$s km</string>
+    <string name="workoutlog_totals_km">%1$s</string>
     <string name="workoutlog_minutes">%1$d 分钟</string>
     <string name="workoutlog_duration_under_minute">&amp;lt;1 分钟</string>
     <string name="workoutlog_duration_hours_minutes">%1$d 小时 %2$d 分钟</string>
@@ -2782,7 +2782,7 @@
     <string name="warmup_group_mobility">活动度</string>
     <string name="exercise_target_hold">%1$s × %2$s 秒%3$s</string>
     <string name="exercise_target_minutes">%1$s × %2$s 分钟</string>
-    <string name="exercise_target_km">%1$s × %2$s 公里</string>
+    <string name="exercise_target_km">%1$s × %2$s</string>
     <plurals name="exercise_target_attempts">
         <item quantity="other">%1$s × %2$s 次尝试</item>
     </plurals>
@@ -2850,7 +2850,9 @@
     <string name="share_movement_fallback">动作</string>
     <string name="share_time_seconds">%1$d 秒</string>
     <string name="share_time_minutes">%1$d 分钟</string>
-    <string name="share_distance_km">%1$s 公里</string>
+    <string name="share_distance_km">%1$s %2$s</string>
+    <string name="share_distance_unit_km">公里</string>
+    <string name="share_distance_unit_mi">英里</string>
     <string name="share_distance_in_time">%2$s 内完成 %1$s</string>
     <plurals name="share_attempts">
         <item quantity="other">%1$d 次尝试</item>
@@ -3376,7 +3378,7 @@
     <string name="daily_confidence_measured">实测</string>
     <string name="daily_confidence_estimated">估算</string>
     <string name="daily_confidence_coarse">粗略估算</string>
-    <string name="stats_weight_value">%1$s 公斤</string>
+    <string name="stats_weight_value">%1$s</string>
     <string name="stats_logged_on">记录于 %1$s</string>
     <string name="stats_weight_label">体重</string>
     <string name="ledger_log_chip">记录</string>
@@ -3475,8 +3477,8 @@
     <string name="stats_drill_bands_label">区间</string>
     <string name="stats_drill_from_reading">来自你在 %1$s 的测量，这是最近一次记录体脂率的数据。</string>
     <string name="stats_drill_from_reading__t">源自你于 %1$s 记下的读数，为最近一条含体脂率的记录。</string>
-    <string name="stats_add_weight_label">体重（kg）</string>
-    <string name="stats_add_weight_error">请输入 %1$d 至 %2$d kg 的体重。</string>
+    <string name="stats_add_weight_label">体重（%1$s）</string>
+    <string name="stats_add_weight_error">请输入 %1$s 至 %2$s %3$s 的体重。</string>
     <string name="stats_add_body_fat_label">体脂率 (%)（可选）</string>
     <string name="stats_add_body_fat_error">请输入 %1$d 至 %2$d%% 的体脂率，或留空。</string>
     <string name="stats_add_height_hint">填写身高后即可查看 BMI 和 FFMI。</string>
@@ -3834,7 +3836,7 @@
         <item quantity="other">还需 %1$s 个修饰项</item>
     </plurals>
     <string name="deeds_togo_strength">还需 %1$s 力量</string>
-    <string name="deeds_togo_km">还需 %1$s km</string>
+    <string name="deeds_togo_km">还需 %1$s %2$s</string>
     <string name="deeds_togo_kcal">还需 %1$s kcal</string>
     <string name="deeds_togo_min">还需 %1$s 分钟</string>
     <string name="deeds_togo_seconds">还需 %1$s 秒</string>
@@ -4217,7 +4219,7 @@
         <item quantity="other">次尝试</item>
     </plurals>
     <string name="setfigure_noun_minutes">分钟</string>
-    <string name="setfigure_noun_km_minutes">公里 · 分钟</string>
+    <string name="setfigure_noun_km_minutes">%1$s · 分钟</string>
     <string name="session_sealed_placeholder_title">训练已完成</string>
     <string name="session_sealed_placeholder_title__t">试炼已封存</string>
     <string name="xp_kind_peak">新个人纪录</string>

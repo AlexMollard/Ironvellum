@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.ironvellum.app.ui.stats.weightKgForLog
 
 /**
  * These bounds exist because every entry point used to accept anything
@@ -30,8 +31,16 @@ class BodyLimitsTest {
         assertEquals(BodyLimits.Reading.VALID, BodyLimits.readWeight("176", LoadUnit.LB))
         assertEquals(BodyLimits.Reading.OUT_OF_RANGE, BodyLimits.readWeight("30", LoadUnit.LB))
         assertEquals(BodyLimits.Reading.EMPTY, BodyLimits.readWeight("", LoadUnit.LB))
-        assertEquals(listOf("45", "881"), BodyLimits.weightEnds(LoadUnit.LB))
+        assertEquals(listOf("44.1", "881.8"), BodyLimits.weightEnds(LoadUnit.LB))
         assertEquals(listOf("20", "400"), BodyLimits.weightEnds(LoadUnit.KG))
+    }
+    @Test fun `accepted one decimal weight endpoints are exact for fields`() {
+        assertEquals(listOf("20", "400"), BodyLimits.weightEnds(LoadUnit.KG))
+        assertEquals(listOf("44.1", "881.8"), BodyLimits.weightEnds(LoadUnit.LB))
+    }
+    @Test fun `unchanged displayed body weight reuses the stored kilograms`() {
+        assertEquals(100.0, weightKgForLog("220.5", "220.5", 100.0, LoadUnit.LB), 0.0)
+        assertEquals(Loads.toKg(220.6, LoadUnit.LB), weightKgForLog("220.6", "220.5", 100.0, LoadUnit.LB), 1e-12)
     }
 
     @Test

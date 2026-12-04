@@ -978,7 +978,7 @@
         <item quantity="many">%1$d pasos hoy (a las %2$s)</item>
         <item quantity="other">%1$d pasos hoy (a las %2$s)</item>
     </plurals>
-    <string name="settings_health_weight">%1$s kg</string>
+    <string name="settings_health_weight">%1$s</string>
     <string name="settings_health_body_fat">%1$s%% grasa</string>
     <plurals name="settings_health_days_synced">
         <item quantity="one">%1$d día sincronizado</item>
@@ -986,7 +986,7 @@
         <item quantity="other">%1$d días sincronizados</item>
     </plurals>
     <string name="settings_health_steps_total">%1$s pasos</string>
-    <string name="settings_health_distance_total">%1$s km</string>
+    <string name="settings_health_distance_total">%1$s</string>
     <string name="settings_health_save_label">Guardar entrenos terminados en Health Connect</string>
     <string name="settings_health_save_label__t">Guardar pruebas selladas en Health Connect</string>
     <string name="settings_health_save_caption">Los entrenos terminados se guardan una vez como entrenamiento de fuerza: inicio, fin, nombre y nota pública. Los importados nunca se guardan. Al desactivarlo, se conserva lo ya guardado.</string>
@@ -1285,7 +1285,7 @@
     <string name="session_folded_set_a_load">%1$d × %2$d · fija una carga</string>
     <string name="session_folded_minutes">%1$d × %2$d min</string>
     <string name="session_figure_minutes">%1$d min</string>
-    <string name="session_figure_km_minutes">%1$s km · %2$d min</string>
+    <string name="session_figure_km_minutes">%1$s · %2$d min</string>
     <plurals name="session_figure_attempts">
         <item quantity="one">%1$d intento</item>
         <item quantity="many">%1$d intentos</item>
@@ -1731,7 +1731,7 @@
         <item quantity="other">%1$s intentos</item>
     </plurals>
     <string name="workoutlog_totals_held">%1$ss mantenidos</string>
-    <string name="workoutlog_totals_km">%1$s km</string>
+    <string name="workoutlog_totals_km">%1$s</string>
     <string name="workoutlog_minutes">%1$d min</string>
     <string name="workoutlog_duration_under_minute">&amp;lt;1 min</string>
     <string name="workoutlog_duration_hours_minutes">%1$d h %2$d min</string>
@@ -3100,7 +3100,7 @@
     <string name="warmup_group_mobility">movilidad</string>
     <string name="exercise_target_hold">%1$s × %2$s s%3$s</string>
     <string name="exercise_target_minutes">%1$s × %2$s min</string>
-    <string name="exercise_target_km">%1$s × %2$s km</string>
+    <string name="exercise_target_km">%1$s × %2$s</string>
     <plurals name="exercise_target_attempts">
         <item quantity="one">%1$s × %2$s intento</item>
         <item quantity="many">%1$s × %2$s intentos</item>
@@ -3190,7 +3190,9 @@
     <string name="share_movement_fallback">Movimiento</string>
     <string name="share_time_seconds">%1$ds</string>
     <string name="share_time_minutes">%1$d min</string>
-    <string name="share_distance_km">%1$skm</string>
+    <string name="share_distance_km">%1$s%2$s</string>
+    <string name="share_distance_unit_km">km</string>
+    <string name="share_distance_unit_mi">mi</string>
     <string name="share_distance_in_time">%1$s en %2$s</string>
     <plurals name="share_attempts">
         <item quantity="one">%1$d intento</item>
@@ -3772,7 +3774,7 @@
     <string name="daily_confidence_measured">medido</string>
     <string name="daily_confidence_estimated">estimado</string>
     <string name="daily_confidence_coarse">estimación aproximada</string>
-    <string name="stats_weight_value">%1$s kg</string>
+    <string name="stats_weight_value">%1$s</string>
     <string name="stats_logged_on">Registrado %1$s</string>
     <string name="stats_weight_label">PESO</string>
     <string name="ledger_log_chip">Registrar</string>
@@ -3887,8 +3889,8 @@
     <string name="stats_drill_bands_label">RANGOS</string>
     <string name="stats_drill_from_reading">De tu medición del %1$s, la más reciente con grasa corporal.</string>
     <string name="stats_drill_from_reading__t">De tu lectura del %1$s, la más reciente con grasa corporal.</string>
-    <string name="stats_add_weight_label">Peso (kg)</string>
-    <string name="stats_add_weight_error">Introduce un peso entre %1$d y %2$d kg.</string>
+    <string name="stats_add_weight_label">Peso (%1$s)</string>
+    <string name="stats_add_weight_error">Introduce un peso entre %1$s y %2$s %3$s.</string>
     <string name="stats_add_body_fat_label">Grasa corporal (%) (opcional)</string>
     <string name="stats_add_body_fat_error">Introduce una grasa corporal entre %1$d y %2$d%%, o déjalo vacío.</string>
     <string name="stats_add_height_hint">La altura permite calcular el IMC y el FFMI.</string>
@@ -4328,7 +4330,7 @@
         <item quantity="other">Faltan %1$s modificadores</item>
     </plurals>
     <string name="deeds_togo_strength">Faltan %1$s de fuerza</string>
-    <string name="deeds_togo_km">Faltan %1$s km</string>
+    <string name="deeds_togo_km">Faltan %1$s %2$s</string>
     <string name="deeds_togo_kcal">Faltan %1$s kcal</string>
     <string name="deeds_togo_min">Faltan %1$s min</string>
     <string name="deeds_togo_seconds">Faltan %1$s s</string>
@@ -4757,7 +4759,7 @@
         <item quantity="other">INTENTOS</item>
     </plurals>
     <string name="setfigure_noun_minutes">MINUTOS</string>
-    <string name="setfigure_noun_km_minutes">KM · MIN</string>
+    <string name="setfigure_noun_km_minutes">%1$s · MIN</string>
     <string name="session_sealed_placeholder_title">Entreno terminado</string>
     <string name="session_sealed_placeholder_title__t">Prueba sellada</string>
     <string name="xp_kind_peak">Nueva marca</string>

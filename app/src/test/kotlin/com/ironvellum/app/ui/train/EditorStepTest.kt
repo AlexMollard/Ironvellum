@@ -1,5 +1,10 @@
 package com.ironvellum.app.ui.train
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import com.ironvellum.app.domain.DecimalInput
+import com.ironvellum.app.domain.Distances
+
 import com.ironvellum.app.domain.ExerciseMetric
 import com.ironvellum.app.domain.LoadKit
 import com.ironvellum.app.domain.LoadUnit
@@ -10,6 +15,42 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EditorStepTest {
+    @Test
+    fun leadingDistanceDecimalKeepsTheCursorAfterThePoint() {
+        val clean = sanitizeDistanceField(TextFieldValue(".", TextRange(1)), 3, 8)
+        assertEquals("0.", clean.text)
+        assertEquals(TextRange(2), clean.selection)
+    }
+
+    @Test
+    fun presetDistanceAcceptsThreePlacesWithoutRoundingCanonicalKilometres() {
+        assertEquals("0.005", DecimalInput.sanitize("0.005", 3, 7))
+        val original = Distances.toKilometres(0.01, LoadUnit.LB)
+        val steppedBack = stepPresetDistanceKm(stepPresetDistanceKm(original.toString(), 1), -1)
+        assertEquals(original, DecimalInput.parse(steppedBack)!!, 1e-12)
+    }
+
+    @Test
+    fun liveDistanceTypingAndStepsRespectTheStoredMetreCeiling() {
+        assertEquals(9999.999, validSessionDistance("9999.999", LoadUnit.KG)!!, 0.0)
+        assertEquals(null, validSessionDistance("7000", LoadUnit.LB))
+        assertEquals(Distances.MAX_METRES, stepSessionDistanceMetres(Distances.MAX_METRES - 1.0, 1, LoadUnit.KG), 0.0)
+    }
+
+
+    @Test
+    fun unfinishedPresetDistanceKeepsItsDecimalDraft() {
+        assertEquals("1.", presetDistanceDraft("1", "1.", LoadUnit.KG))
+        assertEquals("1.", presetDistanceDraft("1.609344", "1.", LoadUnit.LB))
+    }
+
+    @Test
+    fun presetDistanceStepsTheStoredKilometresAndClampsThere() {
+        assertEquals("1.5", stepPresetDistanceKm("1", 1))
+        assertEquals("1", stepPresetDistanceKm("1.5", -1))
+        assertEquals("500", stepPresetDistanceKm("499.7", 1))
+        assertEquals("500", stepPresetDistanceKm("500", 1))
+    }
     @Test
     fun countsStayWithinOneAndTheCap() {
         assertEquals("1", stepWhole("", 1, 30))

@@ -33,6 +33,21 @@ class StringsXmlTest {
     }
 
     @Test
+    fun `workout share distance spacing and units stay in each locale`() {
+        fun value(directory: String, key: String) = StringsXml.readRaw(File(res, "$directory/strings.xml"))
+            .single { it.name == key }.text!!
+
+        assertEquals("%1\$s%2\$s", value("values-ja", "share_distance_km"))
+        assertEquals("5km", StringsXml.format(value("values-ja", "share_distance_km"), listOf("5", value("values-ja", "share_distance_unit_km"))))
+        assertEquals("%1\$s %2\$s", value("values-b+zh+Hans", "share_distance_km"))
+        assertEquals("5 公里", StringsXml.format(value("values-b+zh+Hans", "share_distance_km"), listOf("5", value("values-b+zh+Hans", "share_distance_unit_km"))))
+        files.forEach { file ->
+            val entries = StringsXml.readRaw(file).map { it.name }
+            assertTrue("${file.parent}: localized distance units", entries.containsAll(listOf("share_distance_unit_km", "share_distance_unit_mi")))
+        }
+    }
+
+    @Test
     fun `key names are lower snake case and only a final __t marks a themed wording`() {
         val bad = allEntries().map { it.second.name }.filterNot { KEY.matches(it) }
         assertEquals("keys must be [a-z][a-z0-9_]* with at most one trailing __t: $bad", 0, bad.size)

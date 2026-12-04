@@ -3,6 +3,7 @@ package com.ironvellum.app.ui.stats
 import androidx.compose.ui.res.stringResource
 import com.ironvellum.app.R
 import com.ironvellum.app.data.Lines
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.asString
@@ -153,10 +154,10 @@ internal fun BodyTab(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    StatValue(formatBodyValue(latest.weightKg), size = StatSize.Hero, unit = stringResource(R.string.stats_unit_kg))
+                    StatValue(formatBodyValue(Units.amount(latest.weightKg)), size = StatSize.Hero, unit = Units.name)
                     plot?.deltaKg?.let {
                         Text(
-                            stringResource(R.string.stats_delta_range, Ledger.signed(it, stringResource(R.string.stats_unit_kg)), range.label),
+                            stringResource(R.string.stats_delta_range, Ledger.signed(Units.amount(it), Units.name), range.label),
                             style = MaterialTheme.typography.titleSmall,
                             fontFamily = ChakraPetch,
                             color = IronvellumColors.InkMuted,
@@ -181,14 +182,14 @@ internal fun BodyTab(
                     plot == null -> ChartNote(UiText.themed(R.string.ledger_chart_empty_range, R.string.ledger_chart_empty_range__t, range.label).asString())
                     plot.values.size < 2 -> ChartNote(UiText.themed(R.string.stats_chart_two_readings, R.string.stats_chart_two_readings__t).asString())
                     else -> TrendChart(
-                        plot.values,
+                        plot.values.map { Units.amount(it) },
                         color = IronvellumColors.Emerald,
                         fromZero = false,
                         positions = plot.positions,
                         startLabel = shortDay(plot.startDate),
                         endLabel = shortDay(plot.endDate),
                         recordMarker = false,
-                        valueText = { Words.text(UiText.res(R.string.stats_weight_value, "%.1f".fmt(it))) },
+                        valueText = { Words.text(UiText.res(R.string.stats_weight_value, "${formatBodyValue(it)} ${Units.name}")) },
                         dateText = { shortDay(plot.dates[it]) },
                         atMs = plot.dates.map { it.toEpochDay() * 86_400_000L },
                     )
@@ -419,7 +420,7 @@ private fun HistoryRow(stat: StatEntry, profileHeight: Double?, onDelete: () -> 
     ) {
         val datePattern = stringResource(R.string.stats_history_date_pattern)
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            Text(stringResource(R.string.stats_weight_value, formatBodyValue(stat.weightKg)), style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink)
+            Text(stringResource(R.string.stats_weight_value, "${formatBodyValue(Units.amount(stat.weightKg))} ${Units.name}"), style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink)
             Text(
                 listOfNotNull(
                     formatDate(stat.takenAtMs, datePattern),

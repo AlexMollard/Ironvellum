@@ -1,5 +1,7 @@
 package com.ironvellum.app.ui.titles
 
+import com.ironvellum.app.domain.LoadUnit
+
 import com.ironvellum.app.domain.TitleDef
 import com.ironvellum.app.domain.TitleRule
 import com.ironvellum.app.domain.Titles
@@ -14,11 +16,17 @@ class DeedProgressTextTest {
 
     private fun ledger(
         sleepBestMinutes: Int = 0,
+        distanceKmLifetime: Double = 0.0,
+        activityDistanceKm: Double = 0.0,
         bestRunKm: Double = 0.0,
         bestSwimKm: Double = 0.0,
     ) = Titles.Ledger(
         totalXp = 0, workouts = 0, sets = 0, reps = 0,
-        sleepBestMinutes = sleepBestMinutes, bestRunKm = bestRunKm, bestSwimKm = bestSwimKm,
+        sleepBestMinutes = sleepBestMinutes,
+        distanceKmLifetime = distanceKmLifetime,
+        activityDistanceKm = activityDistanceKm,
+        bestRunKm = bestRunKm,
+        bestSwimKm = bestSwimKm,
     )
 
     private fun text(def: TitleDef, ledger: Titles.Ledger, earned: Boolean = false) =
@@ -75,6 +83,33 @@ class DeedProgressTextTest {
         // 2.4 km floored to 2 read "2 / 2" against a 2.5 km bar.
         assertEquals("2.4 / 2.5", text(swim, ledger(bestSwimKm = 2.4)).counts)
         assertEquals("0.1 km to go", text(swim, ledger(bestSwimKm = 2.4)).toGo)
+    }
+
+    @Test
+    fun `all distance rules use selected miles without changing kilometre calculations`() {
+        data class Case(
+            val id: String,
+            val ledger: Titles.Ledger,
+            val counts: String,
+            val toGo: String,
+            val caption: String,
+            val currentKmTenths: Long,
+        )
+
+        listOf(
+            Case("fifty_k_traveler", ledger(distanceKmLifetime = 40.0), "24.9 / 31.1", "6.2 mi to go", "mi lifetime", 40),
+            Case("road_of_shadows", ledger(activityDistanceKm = 8.0), "5.0 / 6.2", "1.2 mi to go", "activity mi lifetime", 8),
+            Case("five_k_razor", ledger(bestRunKm = 4.0), "2.5 / 3.1", "0.6 mi to go", "mi in one run", 40),
+            Case("first_water", ledger(bestSwimKm = 0.8), "0.5 / 0.6", "0.1 mi to go", "mi in one swim", 8),
+        ).forEach { case ->
+            val def = Titles.byId(case.id)!!
+            val progress = Titles.progress(def.rule, case.ledger)
+            val line = deedProgressText(def, progress, case.ledger, false, LoadUnit.LB)
+            assertEquals(case.id, case.counts, line.counts)
+            assertEquals(case.id, case.toGo, line.toGo)
+            assertEquals(case.id, case.caption, line.caption)
+            assertEquals(case.id, case.currentKmTenths, progress.current)
+        }
     }
 
     @Test

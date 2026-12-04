@@ -302,7 +302,7 @@ class PreparationPersistenceTest {
         assertNull(snapshot.steps.last().weightKg)
         snapshot.steps.forEachIndexed { i, step ->
             val original = WarmupStep.Item(ids[i], step.exerciseName, metrics[i], 1, targets[i], if (i == 3) 3.5 else null)
-            assertEquals(original.line { it.toString() }, step.legacyTargetLine { it.toString() })
+            assertEquals(original.line({ it.toString() }, { it.toString() }), step.legacyTargetLine({ it.toString() }, { it.toString() }))
         }
         repo.preparations.act(session, PreparationKind.WARMUP, PreparationAction.START, 1000)
         val persisted = repo.preparations.observeSession(session, PreparationKind.WARMUP).first()!!.progress

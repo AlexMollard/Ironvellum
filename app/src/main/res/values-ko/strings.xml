@@ -890,13 +890,13 @@
     <plurals name="settings_health_steps_today_as_of">
         <item quantity="other">오늘 %1$d걸음 (%2$s 기준)</item>
     </plurals>
-    <string name="settings_health_weight">%1$s kg</string>
+    <string name="settings_health_weight">%1$s</string>
     <string name="settings_health_body_fat">체지방률 %1$s%%</string>
     <plurals name="settings_health_days_synced">
         <item quantity="other">%1$d일 동기화됨</item>
     </plurals>
     <string name="settings_health_steps_total">%1$s걸음</string>
-    <string name="settings_health_distance_total">%1$s km</string>
+    <string name="settings_health_distance_total">%1$s</string>
     <string name="settings_health_save_label">완료한 운동을 Health Connect에 저장</string>
     <string name="settings_health_save_label__t">봉인한 시련을 Health Connect에 저장</string>
     <string name="settings_health_save_caption">완료한 운동은 근력 운동으로 한 번만 기록돼요: 시작, 종료, 이름, 공개 메모. 가져온 운동은 기록되지 않아요. 이 설정을 꺼도 이미 기록된 내용은 그대로예요.</string>
@@ -1175,7 +1175,7 @@
     <string name="session_folded_set_a_load">%1$d × %2$d · 중량 설정</string>
     <string name="session_folded_minutes">%1$d × %2$d분</string>
     <string name="session_figure_minutes">%1$d분</string>
-    <string name="session_figure_km_minutes">%1$s km · %2$d분</string>
+    <string name="session_figure_km_minutes">%1$s · %2$d분</string>
     <plurals name="session_figure_attempts">
         <item quantity="other">%1$d회 시도</item>
     </plurals>
@@ -1577,7 +1577,7 @@
         <item quantity="other">시도 %1$s회</item>
     </plurals>
     <string name="workoutlog_totals_held">%1$s초 버팀</string>
-    <string name="workoutlog_totals_km">%1$s km</string>
+    <string name="workoutlog_totals_km">%1$s</string>
     <string name="workoutlog_minutes">%1$d분</string>
     <string name="workoutlog_duration_under_minute">&lt;1분</string>
     <string name="workoutlog_duration_hours_minutes">%1$d시간 %2$d분</string>
@@ -2782,7 +2782,7 @@
     <string name="warmup_group_mobility">가동성 운동</string>
     <string name="exercise_target_hold">%1$s × %2$s초%3$s</string>
     <string name="exercise_target_minutes">%1$s × %2$s분</string>
-    <string name="exercise_target_km">%1$s × %2$s km</string>
+    <string name="exercise_target_km">%1$s × %2$s</string>
     <plurals name="exercise_target_attempts">
         <item quantity="other">%1$s × %2$s회 시도</item>
     </plurals>
@@ -2850,7 +2850,9 @@
     <string name="share_movement_fallback">동작</string>
     <string name="share_time_seconds">%1$d초</string>
     <string name="share_time_minutes">%1$d분</string>
-    <string name="share_distance_km">%1$skm</string>
+    <string name="share_distance_km">%1$s%2$s</string>
+    <string name="share_distance_unit_km">km</string>
+    <string name="share_distance_unit_mi">mi</string>
     <string name="share_distance_in_time">%2$s 동안 %1$s</string>
     <plurals name="share_attempts">
         <item quantity="other">%1$d회 시도</item>
@@ -3376,7 +3378,7 @@
     <string name="daily_confidence_measured">측정값</string>
     <string name="daily_confidence_estimated">추정값</string>
     <string name="daily_confidence_coarse">대략적인 추정값</string>
-    <string name="stats_weight_value">%1$s kg</string>
+    <string name="stats_weight_value">%1$s</string>
     <string name="stats_logged_on">%1$s에 기록</string>
     <string name="stats_weight_label">체중</string>
     <string name="ledger_log_chip">기록</string>
@@ -3475,8 +3477,8 @@
     <string name="stats_drill_bands_label">구간</string>
     <string name="stats_drill_from_reading">%1$s 측정값 기준이에요(체지방률이 있는 최신 측정).</string>
     <string name="stats_drill_from_reading__t">%1$s 기록 기준이에요(체지방률이 있는 최신 기록).</string>
-    <string name="stats_add_weight_label">체중(kg)</string>
-    <string name="stats_add_weight_error">체중을 %1$d~%2$d kg 사이로 입력하세요.</string>
+    <string name="stats_add_weight_label">체중(%1$s)</string>
+    <string name="stats_add_weight_error">체중을 %1$s~%2$s %3$s 사이로 입력하세요.</string>
     <string name="stats_add_body_fat_label">체지방률 (%) (선택)</string>
     <string name="stats_add_body_fat_error">체지방률을 %1$d~%2$d%% 사이로 입력하거나 비워 두세요.</string>
     <string name="stats_add_height_hint">키를 입력하면 BMI와 FFMI를 볼 수 있어요.</string>
@@ -3834,7 +3836,7 @@
         <item quantity="other">변형 요소 %1$s개 남음</item>
     </plurals>
     <string name="deeds_togo_strength">근력 %1$s 남음</string>
-    <string name="deeds_togo_km">%1$s km 남음</string>
+    <string name="deeds_togo_km">%1$s %2$s 남음</string>
     <string name="deeds_togo_kcal">%1$s kcal 남음</string>
     <string name="deeds_togo_min">%1$s분 남음</string>
     <string name="deeds_togo_seconds">%1$s초 남음</string>
@@ -4217,7 +4219,7 @@
         <item quantity="other">시도</item>
     </plurals>
     <string name="setfigure_noun_minutes">분</string>
-    <string name="setfigure_noun_km_minutes">km · 분</string>
+    <string name="setfigure_noun_km_minutes">%1$s · 분</string>
     <string name="session_sealed_placeholder_title">운동 완료</string>
     <string name="session_sealed_placeholder_title__t">시련 봉인됨</string>
     <string name="xp_kind_peak">새 개인 기록</string>

@@ -40,9 +40,12 @@ object BodyLimits {
         return if (Loads.toKg(value, unit) in WEIGHT_KG) Reading.VALID else Reading.OUT_OF_RANGE
     }
 
-    /** The weight range as it is typed in [unit], as its two ends: 20 and 400 kg, 45 and 881 lb. The words between them are a translated resource. */
+    /** The accepted one-decimal endpoints as typed in [unit]: 20–400 kg and 44.1–881.8 lb. */
     fun weightEnds(unit: LoadUnit): List<String> =
-        listOf(plain(Math.ceil(Loads.toUnit(WEIGHT_KG.start, unit))), plain(Math.floor(Loads.toUnit(WEIGHT_KG.endInclusive, unit))))
+        listOf(
+            plain(Math.ceil(Loads.toUnit(WEIGHT_KG.start, unit) * 10.0) / 10.0),
+            plain(Math.floor(Loads.toUnit(WEIGHT_KG.endInclusive, unit) * 10.0) / 10.0),
+        )
 
     /** The two ends of a range as a person says them, whole numbers without their ".0": 50 and 272. */
     fun ends(range: ClosedFloatingPointRange<Double>): List<String> = listOf(plain(range.start), plain(range.endInclusive))

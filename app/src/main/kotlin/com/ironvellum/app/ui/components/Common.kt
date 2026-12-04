@@ -1,7 +1,9 @@
 package com.ironvellum.app.ui.components
 
 import com.ironvellum.app.domain.DecimalInput
+import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.NumberText
+import com.ironvellum.app.data.Units
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -427,9 +429,12 @@ fun setFigure(
         SetFigure(if (durationSec != null && durationSec < 60) "<1" else minutes.toString(), Words.text(UiText.res(R.string.setfigure_noun_minutes)))
     }
     ExerciseMetric.DISTANCE_TIME -> {
-        val km = (distanceM ?: 0.0) / 1000.0
+        val metres = distanceM ?: 0.0
         val minutes = (durationSec ?: 0) / 60
-        SetFigure(Words.text(UiText.res(R.string.session_figure_km_minutes, formatBodyValue(km), minutes)), Words.text(UiText.res(R.string.setfigure_noun_km_minutes)))
+        SetFigure(
+            Words.text(UiText.res(R.string.session_figure_km_minutes, Distances.withUnit(metres, Units.current), minutes)),
+            Words.text(UiText.res(R.string.setfigure_noun_km_minutes, Distances.label(metres, Units.current))),
+        )
     }
     // The attempt count rides `reps` (as ActivityScore reads it). The
     // free-text grade is presentation, so the caller shows it where it fits.

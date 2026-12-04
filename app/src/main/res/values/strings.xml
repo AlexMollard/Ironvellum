@@ -985,11 +985,11 @@
     <!-- Health Connect reading: %1$d is today's steps, %2$s the time Health Connect last updated them (e.g. 14:05). -->
     <plurals name="settings_health_steps_today"><item quantity="one">%1$d step today</item><item quantity="other">%1$d steps today</item></plurals>
     <plurals name="settings_health_steps_today_as_of"><item quantity="one">%1$d step today (as of %2$s)</item><item quantity="other">%1$d steps today (as of %2$s)</item></plurals>
-    <string name="settings_health_weight">%1$s kg</string>
+    <string name="settings_health_weight">%1$s</string>
     <string name="settings_health_body_fat">%1$s%% bf</string>
     <plurals name="settings_health_days_synced"><item quantity="one">%1$d day synced</item><item quantity="other">%1$d days synced</item></plurals>
     <string name="settings_health_steps_total">%1$s steps</string>
-    <string name="settings_health_distance_total">%1$s km</string>
+    <string name="settings_health_distance_total">%1$s</string>
     <string name="settings_health_save_label">Save finished workouts to Health Connect</string>
     <string name="settings_health_save_label__t">Save sealed trials to Health Connect</string>
     <string name="settings_health_save_caption">Finished workouts are written once, as strength training: start, end, name and public note. Imported ones never are. Turning this off keeps what is already there.</string>
@@ -1306,7 +1306,7 @@
     <string name="session_folded_minutes">%1$d × %2$d min</string>
     <string name="session_figure_minutes">%1$d min</string>
     <!-- A distance set: %1$s is the distance figure, %2$d the minutes. -->
-    <string name="session_figure_km_minutes">%1$s km · %2$d min</string>
+    <string name="session_figure_km_minutes">%1$s · %2$d min</string>
     <plurals name="session_figure_attempts"><item quantity="one">%1$d attempt</item><item quantity="other">%1$d attempts</item></plurals>
     <!-- Last-time line above a set: %1$s is the last figure (for example "6 × 7.5 kg"). -->
     <string name="session_reference_last">Last %1$s</string>
@@ -1788,7 +1788,7 @@
     <!-- Seconds held across all hold sets; %1$s is the grouped number of seconds. -->
     <string name="workoutlog_totals_held">%1$ss held</string>
     <!-- %1$s is the distance, e.g. "12.5". -->
-    <string name="workoutlog_totals_km">%1$s km</string>
+    <string name="workoutlog_totals_km">%1$s</string>
     <!-- Minutes; %1$d is the number of minutes. -->
     <string name="workoutlog_minutes">%1$d min</string>
     <string name="workoutlog_duration_under_minute">&lt;1 min</string>
@@ -3359,7 +3359,7 @@
     <!-- %1$s the sets, %2$s the minutes. -->
     <string name="exercise_target_minutes">%1$s × %2$s min</string>
     <!-- %1$s the sets, %2$s the distance in km. -->
-    <string name="exercise_target_km">%1$s × %2$s km</string>
+    <string name="exercise_target_km">%1$s × %2$s</string>
     <!-- %1$s the sets, %2$s the attempts (the plural quantity). -->
     <plurals name="exercise_target_attempts">
         <item quantity="one">%1$s × %2$s attempt</item>
@@ -3459,7 +3459,9 @@
     <string name="share_time_seconds">%1$ds</string>
     <string name="share_time_minutes">%1$d min</string>
     <!-- A distance in kilometres, "5km"; and a distance with its time, "5km in 25:00". -->
-    <string name="share_distance_km">%1$skm</string>
+    <string name="share_distance_km">%1$s%2$s</string>
+    <string name="share_distance_unit_km">km</string>
+    <string name="share_distance_unit_mi">mi</string>
     <string name="share_distance_in_time">%1$s in %2$s</string>
     <!-- %1$d the attempts logged. -->
     <plurals name="share_attempts">
@@ -4230,7 +4232,7 @@
     <!-- Weight change next to the headline weight: %1$s signed change such as +0.4 kg, %2$s the range chip (7D, 30D). -->
     <string name="stats_delta_range" translatable="false">%1$s · %2$s</string>
     <!-- A weight with its unit: %1$s is the formatted number. -->
-    <string name="stats_weight_value">%1$s kg</string>
+    <string name="stats_weight_value">%1$s</string>
     <!-- Date and time pattern (java.time) for one row of the weight history. -->
     <string name="stats_history_date_pattern" translatable="false">d MMM yyyy · HH:mm</string>
     <!-- %1$s is a short date such as 3 Mar. -->
@@ -4375,10 +4377,10 @@
     <string name="stats_drill_from_reading">From your measurement of %1$s, the newest with body fat.</string>
     <string name="stats_drill_from_reading__t">From your reading of %1$s, the newest with body fat.</string>
     <!-- Log weight dialog. -->
-    <string name="stats_add_weight_label">Weight (kg)</string>
-    <!-- %1$d and %2$d are the lowest and highest accepted weight in kg. -->
-    <!-- %1$d and %2$d are the ends of a range in kg, not a count of a noun, so no plural. -->
-    <string name="stats_add_weight_error" tools:ignore="PluralsCandidate">Enter a weight between %1$d and %2$d kg.</string>
+    <string name="stats_add_weight_label">Weight (%1$s)</string>
+    <!-- %1$s and %2$s are the lowest and highest accepted weight in the selected unit. -->
+    <!-- The endpoints are formatted strings, so each unit and locale can use its own precision. -->
+    <string name="stats_add_weight_error" tools:ignore="PluralsCandidate">Enter a weight between %1$s and %2$s %3$s.</string>
     <string name="stats_add_body_fat_label">Body fat (%) (optional)</string>
     <!-- %1$d and %2$d are the lowest and highest accepted body fat percentage. -->
     <!-- %1$d and %2$d are the ends of a percent range, not a count of a noun, so no plural. -->
@@ -4779,7 +4781,7 @@
     <plurals name="deeds_togo_variations"><item quantity="one">%1$s variation to go</item><item quantity="other">%1$s variations to go</item></plurals>
     <plurals name="deeds_togo_modifiers"><item quantity="one">%1$s modifier to go</item><item quantity="other">%1$s modifiers to go</item></plurals>
     <string name="deeds_togo_strength">%1$s strength to go</string>
-    <string name="deeds_togo_km">%1$s km to go</string>
+    <string name="deeds_togo_km">%1$s %2$s to go</string>
     <string name="deeds_togo_kcal">%1$s kcal to go</string>
     <string name="deeds_togo_min">%1$s min to go</string>
     <string name="deeds_togo_seconds">%1$s s to go</string>
@@ -5280,7 +5282,7 @@
         <item quantity="other">ATTEMPTS</item>
     </plurals>
     <string name="setfigure_noun_minutes">MINUTES</string>
-    <string name="setfigure_noun_km_minutes">KM · MIN</string>
+    <string name="setfigure_noun_km_minutes">%1$s · MIN</string>
     <!-- Live workout screen: the heading shown for a moment behind the finish pages, once the workout is complete. -->
     <string name="session_sealed_placeholder_title">Workout finished</string>
     <string name="session_sealed_placeholder_title__t">Trial sealed</string>

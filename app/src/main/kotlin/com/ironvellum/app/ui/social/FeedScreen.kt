@@ -61,8 +61,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.ui.res.stringResource
 import com.ironvellum.app.R
+import com.ironvellum.app.ui.asString
 import com.ironvellum.app.data.Lines
 import com.ironvellum.app.data.Repository
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.data.reasonText
 import com.ironvellum.app.data.cloud.Cloud
@@ -70,9 +72,9 @@ import com.ironvellum.app.data.cloud.CloudSync
 import com.ironvellum.app.data.cloud.FeedEntry
 import com.ironvellum.app.data.cloud.FriendRow
 import com.ironvellum.app.data.cloud.Reaction
+import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.Titles
 import com.ironvellum.app.domain.UiText
-import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.InkChip
 import com.ironvellum.app.ui.components.InkDivider
 import com.ironvellum.app.ui.components.selectedUnderline
@@ -966,10 +968,9 @@ private fun MovementLine(entry: FeedEntry) {
 }
 
 
-/** 48m under the hour, "1h 12m" past it, whole hours drop the zero minutes. */
-/** Metres read as km past 1000 — "10.0 KM" beats "10000 M" on a card. */
+/** Distances use the selected unit, with metres retained below 1 km in kg mode. */
 private fun formatDistance(metres: Double): String =
-    if (metres >= 1000) "%.1f KM".fmt(metres / 1000) else "${metres.toInt()} M"
+    "${Distances.format(metres, Units.current)} ${Distances.label(metres, Units.current).uppercase(Locale.ROOT)}"
 
 private fun formatDuration(sec: Int): String {
     val h = sec / 3600

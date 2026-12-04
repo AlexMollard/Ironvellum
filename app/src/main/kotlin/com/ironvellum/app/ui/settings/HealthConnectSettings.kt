@@ -23,11 +23,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ironvellum.app.IronvellumApp
+import com.ironvellum.app.ui.asString
 import com.ironvellum.app.R
 import com.ironvellum.app.data.HealthWriteBack
+import com.ironvellum.app.data.Units
+import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.domain.fmt
-import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.InkSpinner
 import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.components.SettingsCaption
@@ -119,7 +121,7 @@ internal fun HealthConnectSettings(viewModel: SettingsViewModel, onBack: () -> U
                                 )
                             },
                         )
-                        snapshot.weightKg?.let { append(" · " + stringResource(R.string.settings_health_weight, formatBodyValue(it))) }
+                        snapshot.weightKg?.let { append(" · " + stringResource(R.string.settings_health_weight, "${formatBodyValue(Units.amount(it))} ${Units.name}")) }
                         snapshot.bodyFatPct?.let { append(" · " + stringResource(R.string.settings_health_body_fat, formatBodyValue(it))) }
                     },
                 )
@@ -130,7 +132,7 @@ internal fun HealthConnectSettings(viewModel: SettingsViewModel, onBack: () -> U
                     listOf(
                         pluralStringResource(R.plurals.settings_health_days_synced, healthDays.size, healthDays.size),
                         stringResource(R.string.settings_health_steps_total, "%,d".fmt(healthDays.sumOf { it.steps })),
-                        stringResource(R.string.settings_health_distance_total, "%.0f".fmt(healthDays.sumOf { it.distanceKm })),
+                        stringResource(R.string.settings_health_distance_total, Distances.withUnit(healthDays.sumOf { it.distanceKm } * 1000.0, Units.current, 0)),
                     ).joinToString(" · "),
                 )
             }
