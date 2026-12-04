@@ -140,7 +140,7 @@ internal fun HeroCard(recap: WeeklyRecap) {
                 } else {
                     Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_sets_label), stats.sets.toString(), null, if (delta) stringResource(R.string.recap_sets_delta, RecapText.signed(stats.sets - previous.sets)) to (stats.sets - previous.sets) else null)
                     Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_volume_label), RecapText.volume(stats.volumeKg), RecapText.unit(), recap.volumeChangePercent?.takeIf { compare }?.let { stringResource(R.string.recap_percent_delta, RecapText.signed(it)) to it })
-                    Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_time_label), SessionClock.activityDuration((stats.durationSeconds.takeIf { it > 0 } ?: stats.minutes * 60).toInt()), null, if (delta) stringResource(R.string.recap_minutes_delta, RecapText.signed((stats.minutes - previous.minutes).toInt())) to (stats.minutes - previous.minutes).toInt() else null)
+                    Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_time_label), RecapText.duration(stats.minutes), null, if (delta) stringResource(R.string.recap_minutes_delta, RecapText.signed((stats.minutes - previous.minutes).toInt())) to (stats.minutes - previous.minutes).toInt() else null)
                 }
             }
             if (!activityOnly && compare && previous.volumeKg > 0.0) {
