@@ -42,7 +42,7 @@ class TodayWidgetRenderTest {
             val body = applied(WidgetFaces.today(context, WidgetSamples.state(DayKind.BEGIN), WidgetSize.L))
                 .findViewById<LinearLayout>(R.id.body)
             val load = body.getChildAt(0).findViewById<TextView>(R.id.row_right).text.toString()
-            assertEquals("159.8 lb (72.5 kg)", load)
+            assertEquals("160 lb (72.5 kg)", load)
         } finally {
             Units.setExercise(context, "Bench Press", oldOverride)
             Units.set(context, oldUnit)

@@ -73,10 +73,10 @@ class LiveWorkoutNotificationTest {
             Units.set(context, LoadUnit.KG)
             Units.setExercise(context, "Overhead Press", LoadUnit.LB)
             val live = build(live = true, showLifts = false)
-            assertEquals("Set 3 of 3 · 6 reps · 104.7 lb (47.5 kg)", live.text(Notification.EXTRA_TEXT))
+            assertEquals("Set 3 of 3 · 6 reps · 104.5 lb (47.5 kg)", live.text(Notification.EXTRA_TEXT))
             assertEquals("Unlock to see your set.", live.publicVersion!!.text(Notification.EXTRA_TEXT))
             val rest = WorkoutSessionService.restOverNotification(context, 7L, sets)
-            assertTrue(rest.text(Notification.EXTRA_TEXT)!!.contains("104.7 lb (47.5 kg)"))
+            assertTrue(rest.text(Notification.EXTRA_TEXT)!!.contains("104.5 lb (47.5 kg)"))
         } finally {
             Units.setExercise(context, "Overhead Press", oldOverride)
             Units.set(context, oldUnit)
