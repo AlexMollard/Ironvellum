@@ -12,6 +12,12 @@ export function formatWeight(kg, unit = 'kg', defaultUnit = unit) {
   const primary = `${formatLoad(kg, unit)} ${unit}`;
   return unit === defaultUnit ? primary : `${primary} (${formatLoad(kg, defaultUnit)} ${defaultUnit})`;
 }
+export function formatBestSet(text, snapshot, exerciseName) {
+  const match = /^(\d+) x (\d+(?:\.\d+)?) kg$/.exec(String(text ?? ''));
+  if (!match) return String(text ?? '').replace(/^(\d+) x BW$/, '$1 × BW');
+  const unit = exerciseUnit(snapshot, exerciseName, snapshot?.unit ?? 'kg');
+  return `${match[1]} × ${formatWeight(Number(match[2]), unit, snapshot?.unit ?? unit)}`;
+}
 export function formatVolume(kg, unit = 'kg') {
   const amount = unit === 'lb' ? kg / 0.45359237 : kg;
   const value = Math.round(amount / 100) / 10;
@@ -63,15 +69,22 @@ export function isAssistedMachine(name) {
 }
 // Load of one set: bodyweight reads BW, an assisted set keeps its minus sign, and weight added to the body gets a plus.
 export function formatSetLoad(set, unit = 'kg', addsToBody = false, defaultUnit = unit) {
+  if (set.distanceM != null) return '—';
   if (isAssistedMachine(set.exerciseName)) return set.weightKg == null ? '—' : `${formatWeight(set.weightKg, unit, defaultUnit)} assistance`;
   if (set.weightKg == null || set.weightKg === 0) return 'BW';
   return `${addsToBody && set.weightKg > 0 ? '+' : ''}${formatWeight(set.weightKg, unit, defaultUnit)}`;
 }
+export function formatDistance(metres, unit = 'kg') {
+  if (unit === 'lb') {
+    const miles = metres / 1609.344;
+    return `${Number(miles.toFixed(miles < 1 ? 3 : 1))} mi`;
+  }
+  if (metres > 0 && metres < 1000) return `${Number(Number(metres).toFixed(1))} m`;
+  return `${Number((metres / 1000).toFixed(5))} km`;
+}
 // Reps, hold time, distance and grade of one set, as the parts the set table joins with " · ".
-export function setPerformance(set) {
-  const distance = set.distanceM == null ? null : set.distanceM >= 1000
-    ? `${Number((set.distanceM / 1000).toFixed(5))} km`
-    : `${Number(Number(set.distanceM).toFixed(2))} m`;
+export function setPerformance(set, unit = 'kg') {
+  const distance = set.distanceM == null ? null : formatDistance(set.distanceM, unit);
   return [set.reps ? `${set.reps}` : null, set.durationSec != null ? `${set.durationSec} s` : null, distance, set.grade || null].filter(Boolean);
 }
 // The effort figure to show (reps left in RIR mode, the stored RPE otherwise); null when unknown.

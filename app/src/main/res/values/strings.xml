@@ -955,7 +955,7 @@
     <string name="settings_backup_change_folder_button">Change backup folder</string>
     <string name="settings_backup_stop_button">Turn off automatic backup</string>
     <string name="settings_backup_stop_caption">Files already saved stay in the folder.</string>
-    <string name="settings_data_csv_unit_note">Weights export in kg</string>
+    <string name="settings_data_csv_unit_note">Weights export in kg and distances in km</string>
     <string name="settings_data_export_archive_label">Export archive</string>
     <string name="settings_data_export_archive_caption">A full JSON archive of everything on this device.</string>
     <!-- Title of Android's share sheet when exporting the archive. -->
@@ -2606,10 +2606,10 @@
     <string name="programpreview_gear_one_description">One dumbbell</string>
     <string name="programpreview_gear_pair">Pair</string>
     <string name="programpreview_gear_pair_description">A pair of dumbbells</string>
-    <!-- Dumbbell stepper. %1$d is the current maximum in kilograms. -->
-    <string name="programpreview_dumbbell_lower_description">Lower dumbbell max, currently up to %1$d kg</string>
-    <string name="programpreview_dumbbell_raise_description">Raise dumbbell max, currently up to %1$d kg</string>
-    <string name="programpreview_dumbbell_max">Up to %1$d kg</string>
+    <!-- Dumbbell stepper. %1$s is the current maximum with its unit. -->
+    <string name="programpreview_dumbbell_lower_description">Lower dumbbell max, currently up to %1$s</string>
+    <string name="programpreview_dumbbell_raise_description">Raise dumbbell max, currently up to %1$s</string>
+    <string name="programpreview_dumbbell_max">Up to %1$s</string>
     <!-- Gear toggle description. %1$s is the gear name. -->
     <string name="programpreview_gear_on_description">%1$s, on</string>
     <string name="programpreview_gear_off_description">%1$s, off</string>
@@ -2626,12 +2626,12 @@
     <!-- Stepper pad descriptions. %1$s is the lower-case label, %2$s the current value. -->
     <string name="programpreview_kit_lower_description">Lower %1$s, currently %2$s</string>
     <string name="programpreview_kit_raise_description">Raise %1$s, currently %2$s</string>
-    <!-- Gear caption under the picker. %1$s is the gear list, %2$d the dumbbell maximum in kilograms. -->
+    <!-- Gear caption under the picker. %1$s is the gear list, %2$s the dumbbell maximum with its unit. -->
     <string name="programpreview_gear_caption_full">Barbells, machines and cables.</string>
     <string name="programpreview_gear_caption_floor">Floor work only.</string>
     <string name="programpreview_gear_caption_plus">Floor work plus %1$s.</string>
-    <string name="programpreview_gear_caption_plus_pair">Floor work plus %1$s (pair, up to %2$d kg).</string>
-    <string name="programpreview_gear_caption_plus_one">Floor work plus %1$s (one, up to %2$d kg).</string>
+    <string name="programpreview_gear_caption_plus_pair">Floor work plus %1$s (pair, up to %2$s).</string>
+    <string name="programpreview_gear_caption_plus_one">Floor work plus %1$s (one, up to %2$s).</string>
     <!-- Worn kit, appended to the gear caption. %1$s is a load with its unit. -->
     <string name="programpreview_kit_caption_vest">Plus weighted vest up to %1$s.</string>
     <string name="programpreview_kit_caption_belt">Plus dip belt.</string>
@@ -3702,10 +3702,10 @@
     <string name="picker_confirm_add">Add</string>
 
     <!-- Why the generator and the improve pass chose what they did: one whole sentence per reason. The citation after a dash is added by the code. -->
-    <!-- The lifter's own dumbbell size; %1$s is the weight in kg. -->
+    <!-- The lifter's own dumbbell size; %1$s is the load with its unit. -->
     <plurals name="program_kit_dumbbells">
-        <item quantity="one">your %1$s kg dumbbell</item>
-        <item quantity="other">your %1$s kg dumbbells</item>
+        <item quantity="one">your %1$s dumbbell</item>
+        <item quantity="other">your %1$s dumbbells</item>
     </plurals>
     <!-- A load note. %1$s is "your 24 kg dumbbells", %2$d the reps. -->
     <string tools:ignore="PluralsCandidate" name="program_load_capped_far">capped at %1$s for %2$d reps, still short of failure - move to a harder variant of this when you can</string>
@@ -3713,8 +3713,8 @@
     <string name="program_load_capped">capped at %1$s</string>
     <!-- %1$s is the load note. -->
     <string name="program_load_from_logged">Load set from your logged sets (%1$s)</string>
-    <!-- %1$s is the lifter's best estimated 1-rep max in kg. -->
-    <string name="program_load_from_max">from your %1$s kg estimated 1-rep max</string>
+    <!-- %1$s is the lifter's best estimated 1-rep max with its unit. -->
+    <string name="program_load_from_max">from your %1$s estimated 1-rep max</string>
     <!-- %1$s is a lift the lifter has logged (a name, title case). -->
     <string name="program_load_from_related">estimate from %1$s</string>
     <string name="program_why_main_lift">Main lift: strength is specific to the lift trained</string>

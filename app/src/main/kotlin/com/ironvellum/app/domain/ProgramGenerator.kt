@@ -1,6 +1,7 @@
 package com.ironvellum.app.domain
 
 import com.ironvellum.app.R
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -630,9 +631,9 @@ object ProgramGenerator {
 
         val e1rm = impliedE1rm(exercise.name, strength, base.first, reps, rir)
         val rawReps = floor(30.0 * (e1rm / cap - 1.0)).toInt() - rir
-        // The note names the individual dumbbell the lifter owns.
+        // The note names the individual dumbbell the lifter owns, in that movement's display unit.
         val each = equipment.dumbbellMaxKg ?: cap
-        val eachLabel = if (each % 1.0 == 0.0) each.toInt().toString() else "%.1f".fmt(each)
+        val eachLabel = Units.withUnit(each, exercise.name)
         val kit = Words.text(
             UiText.plural(R.plurals.program_kit_dumbbells, if (GearRequirements.needsPair(exercise.name)) 2 else 1, eachLabel),
         )

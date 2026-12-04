@@ -943,7 +943,7 @@
     <string name="settings_backup_change_folder_button">Alterar pasta de backup</string>
     <string name="settings_backup_stop_button">Desativar backup automático</string>
     <string name="settings_backup_stop_caption">Os arquivos já salvos permanecem na pasta.</string>
-    <string name="settings_data_csv_unit_note">Pesos exportados em kg</string>
+    <string name="settings_data_csv_unit_note">Pesos exportados em kg e distâncias em km</string>
     <string name="settings_data_export_archive_label">Exportar arquivo</string>
     <string name="settings_data_export_archive_caption">Um arquivo JSON completo com tudo deste aparelho.</string>
     <string name="settings_data_export_archive_title">Exportar dados do Ironvellum</string>
@@ -2482,9 +2482,9 @@
     <string name="programpreview_gear_one_description">Um halter</string>
     <string name="programpreview_gear_pair">Par</string>
     <string name="programpreview_gear_pair_description">Um par de halteres</string>
-    <string name="programpreview_dumbbell_lower_description">Reduzir o máximo dos halteres, atualmente até %1$d kg</string>
-    <string name="programpreview_dumbbell_raise_description">Aumentar o máximo dos halteres, atualmente até %1$d kg</string>
-    <string name="programpreview_dumbbell_max">Até %1$d kg</string>
+    <string name="programpreview_dumbbell_lower_description">Reduzir o máximo dos halteres, atualmente até %1$s</string>
+    <string name="programpreview_dumbbell_raise_description">Aumentar o máximo dos halteres, atualmente até %1$s</string>
+    <string name="programpreview_dumbbell_max">Até %1$s</string>
     <string name="programpreview_gear_on_description">%1$s, ativado</string>
     <string name="programpreview_gear_off_description">%1$s, desativado</string>
     <string name="programpreview_vest_label">Colete com peso</string>
@@ -2501,8 +2501,8 @@
     <string name="programpreview_gear_caption_full">Barras, máquinas e polias.</string>
     <string name="programpreview_gear_caption_floor">Apenas exercícios no chão.</string>
     <string name="programpreview_gear_caption_plus">Exercícios no chão e %1$s.</string>
-    <string name="programpreview_gear_caption_plus_pair">Exercícios no chão e %1$s (par, até %2$d kg).</string>
-    <string name="programpreview_gear_caption_plus_one">Exercícios no chão e %1$s (um, até %2$d kg).</string>
+    <string name="programpreview_gear_caption_plus_pair">Exercícios no chão e %1$s (par, até %2$s).</string>
+    <string name="programpreview_gear_caption_plus_one">Exercícios no chão e %1$s (um, até %2$s).</string>
     <string name="programpreview_kit_caption_vest">Mais colete com peso de até %1$s.</string>
     <string name="programpreview_kit_caption_belt">Mais cinto de lastro.</string>
     <string name="programpreview_kit_caption_both">Mais colete com peso de até %1$s e cinto de lastro.</string>
@@ -3391,15 +3391,15 @@
     <string name="picker_confirm_choose">Escolher</string>
     <string name="picker_confirm_add">Adicionar</string>
     <plurals name="program_kit_dumbbells">
-        <item quantity="one">seu halter de %1$s kg</item>
-        <item quantity="many">seus halteres de %1$s kg</item>
-        <item quantity="other">seus halteres de %1$s kg</item>
+        <item quantity="one">seu halter de %1$s</item>
+        <item quantity="many">seus halteres de %1$s</item>
+        <item quantity="other">seus halteres de %1$s</item>
     </plurals>
     <string name="program_load_capped_far">limitado a %1$s por %2$d reps, ainda longe da falha - passe para uma variação mais difícil quando puder</string>
     <string name="program_load_capped_raised">limitado a %1$s; reps aumentadas para manter a proximidade da falha</string>
     <string name="program_load_capped">limitado a %1$s</string>
     <string name="program_load_from_logged">Carga definida a partir das séries registradas (%1$s)</string>
-    <string name="program_load_from_max">a partir do seu 1RM estimado de %1$s kg</string>
+    <string name="program_load_from_max">a partir do seu 1RM estimado de %1$s</string>
     <string name="program_load_from_related">estimativa a partir de %1$s</string>
     <string name="program_why_main_lift">Exercício principal: a força é específica do movimento treinado</string>
     <string name="program_why_main_standin">Alternativa ao %1$s com seu equipamento: boa para hipertrofia, menos para força máxima</string>

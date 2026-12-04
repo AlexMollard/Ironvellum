@@ -3,7 +3,7 @@ import parity from './fixtures/parity.json';
 import { renderAllies } from '../src/screens/friends/allies.js';
 import { createSupabaseSocial } from '../src/data/socialSource.js';
 import { lifterSummary } from '../src/lifterSummary.js';
-import { summaryLine } from '../src/components/folio.js';
+import { summaryLine, workoutSets } from '../src/components/folio.js';
 import { displayDate } from '../src/components/statCard.js';
 import { t, format, word, setWordsMode } from '../src/i18n.js';
 import { fakeClient } from './helpers/fakeClient.js';
@@ -167,6 +167,11 @@ describe('the folio figures', () => {
     click(root.querySelector('.folio-open')); await settle();
     expect(root.querySelector('.folio-sets').textContent).toContain('Back Squat'); expect(root.querySelector('.folio-sets').textContent).toContain('100 kg');
     expect(client.callsTo('session_sets').every(c => c.op === 'select')).toBe(true);
+  });
+  it('folioWorkoutDistancesUseTheViewersUnit', () => {
+    const body = document.createElement('div');
+    workoutSets(body, { exercises: [{ name: 'Run', sets: [{ distanceM: 5000, reps: 0, done: true }] }] }, { unit: 'lb' });
+    expect(body.textContent).toContain('3.1 mi'); expect(body.textContent).not.toContain('5 km');
   });
   it('anInvisibleWorkoutReadsPlain', async () => {
     const { root } = await mount(folio({ sessions: call => (call.single ? null : { data: [sessionRow(1)], count: 1 }) }), 'u1');

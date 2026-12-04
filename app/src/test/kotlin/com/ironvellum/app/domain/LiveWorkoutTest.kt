@@ -26,7 +26,23 @@ class LiveWorkoutTest {
     )
 
     private fun content(sets: List<SessionSet> = push, routine: String = "Push A", resting: Boolean = false) =
-        LiveWorkout.content(sets, routine, resting) { "${if (it % 1.0 == 0.0) it.toInt() else it} kg" }
+        LiveWorkout.content(sets, routine, resting) { kg, _ -> "${if (kg % 1.0 == 0.0) kg.toInt() else kg} kg" }
+
+    @Test
+    fun loadFormattingReceivesTheExercisesOwnName() {
+        for ((exercise, sets) in listOf(
+            "Overhead Press" to push.filter { it.exerciseId == 1L },
+            "Incline Press" to push.filter { it.exerciseId == 2L },
+        )) {
+            val names = mutableListOf<String>()
+            LiveWorkout.content(sets, "Push A", false) { kg, exerciseName ->
+                names += exerciseName
+                "$kg"
+            }
+            assertTrue(names.isNotEmpty())
+            assertTrue(names.all { it == exercise })
+        }
+    }
 
     @Test
     fun theSetInHandNamesItsNumberAndFigure() {

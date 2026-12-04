@@ -43,6 +43,12 @@ describe('workout text', () => {
     const out = formatWorkoutText({ workout, entry, snapshot, sets: [set('Lift', 0, 0, { kind: 'warmup', weightKg: 40 }), set('Lift', 0, 1, { kind: 'backoff' }), set('Plank', 1, 0, { reps: 0, weightKg: null, durationSec: 45 }), set('Run', 2, 0, { reps: 0, weightKg: null, distanceM: 5000 })] });
     expect(out).toContain('  1  40 kg × 6  Warm-up'); expect(out).toContain('  2  60 kg × 6  Back-off'); expect(out).toContain('  1  45 s'); expect(out).toContain('  1  5 km');
   });
+  it('copies distance sets in miles in lb mode and keeps short metric distances in metres', () => {
+    const metric = formatWorkoutText({ workout, entry: null, snapshot, sets: [set('Run', 0, 0, { reps: 0, weightKg: null, distanceM: 400 })] });
+    expect(metric).toContain('  1  400 m');
+    const imperial = formatWorkoutText({ workout, entry: null, snapshot: { ...snapshot, unit: 'lb' }, sets: [set('Run', 0, 0, { reps: 0, weightKg: null, distanceM: 5000 })] });
+    expect(imperial).toContain('  1  3.1 mi');
+  });
   it('keeps a repeated exercise as two blocks, each numbered from 1', () => {
     const repeated = [set('Row', 0, 0), set('Row', 0, 1), set('Curl', 1, 0), set('Row', 2, 0)];
     expect(groupSets(repeated).map(g => g.sets.length)).toEqual([2, 1, 1]);

@@ -468,6 +468,20 @@ class WebSnapshotBuilderTest {
         val plank = routines().presets.first { it.name == "Lower A" }.entries[1]
         assertEquals(SchemeText.figure(SetScheme(), 3, 40, null, null, hold = MovementDifficulty.isHoldByName("Plank")), plank.figure)
     }
+    @Test fun distanceRoutineTargetsStayDistanceFiguresInSnapshotAndApp() = plain {
+        val base = WebSnapshotFixtures.input()
+        val run = base.exercises.values.first { it.name == "Run" }
+        val entry = PresetEntry(run.id, run.id, run.name, targetSets = 2, targetReps = 1, targetWeightKg = 0.4)
+        val preset = WorkoutPreset(99, "Distance", entries = listOf(entry))
+        val snapshotKg = routines(base.copy(presets = listOf(preset))).presets.single().entries.single()
+        assertEquals("2 × 400 m", snapshotKg.figure)
+        assertEquals(0.4, snapshotKg.loadKg)
+        assertEquals("2 × 400 m", com.ironvellum.app.ui.train.riteEntryFigure(entry, ExerciseMetric.DISTANCE_TIME, LoadUnit.KG))
+
+        val snapshotLb = routines(base.copy(presets = listOf(preset), unit = LoadUnit.LB)).presets.single().entries.single()
+        assertEquals("2 × 0.249 mi", snapshotLb.figure)
+        assertEquals("2 × 0.249 mi", com.ironvellum.app.ui.train.riteEntryFigure(entry, ExerciseMetric.DISTANCE_TIME, LoadUnit.LB))
+    }
     @Test fun supersetGroupIsCarried() = plain {
         val upperB = routines().presets.first { it.name == "Upper B" }
         assertEquals(listOf(null, null, null, 1, 1), upperB.entries.map { it.supersetGroup })

@@ -47,7 +47,7 @@ object LiveWorkoutNotification {
         showLifts: Boolean = TrialPrefs(context).showLiftsOnLock,
     ): Notification {
         val resting = rest != null && !rest.isOver(SystemClock.elapsedRealtime())
-        val content = LiveWorkout.content(sets, routine, resting) { Units.withUnit(it) }
+        val content = LiveWorkout.content(sets, routine, resting) { kg, exerciseName -> Units.withUnit(kg, exerciseName) }
         val builder = NotificationCompat.Builder(context, Notifications.CHANNEL_TRIAL)
             .setSmallIcon(R.drawable.ic_reminder)
             .setColor(Notifications.accent(context))

@@ -3,9 +3,12 @@ package com.ironvellum.app.widget
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ironvellum.app.R
+import com.ironvellum.app.data.Units
+import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.ui.dashboard.DayKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -29,6 +32,23 @@ class TodayWidgetRenderTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { root = views.apply(context, FrameLayout(context)) }
         return root!!
     }
+    @Test
+    fun rowsUseTheExercisesOwnLoadUnit() {
+        val oldUnit = Units.current
+        val oldOverride = Units.overrideFor("Bench Press")
+        try {
+            Units.set(context, LoadUnit.KG)
+            Units.setExercise(context, "Bench Press", LoadUnit.LB)
+            val body = applied(WidgetFaces.today(context, WidgetSamples.state(DayKind.BEGIN), WidgetSize.L))
+                .findViewById<LinearLayout>(R.id.body)
+            val load = body.getChildAt(0).findViewById<TextView>(R.id.row_right).text.toString()
+            assertEquals("159.8 lb (72.5 kg)", load)
+        } finally {
+            Units.setExercise(context, "Bench Press", oldOverride)
+            Units.set(context, oldUnit)
+        }
+    }
+
 
     @Test
     fun everyFaceInflatesInEverySize() {

@@ -374,6 +374,14 @@ class CrestsTest {
     }
 
     @Test
+    fun `crest distance counts use selected units without rounding to an unearned target`() {
+        val def = Titles.byId("first_water")!!
+        val progress = Titles.progress(def.rule, Titles.Ledger(totalXp = 0, workouts = 0, sets = 0, reps = 0, bestSwimKm = 0.999))
+        assertEquals("0.56/0.62 mi", CrestCatalogue.countOf(progress, LoadUnit.LB))
+        assertEquals("0.9/1.0 km", CrestCatalogue.countOf(progress, LoadUnit.KG))
+    }
+
+    @Test
     fun `the worth note says what it can measure and no more`() {
         assertTrue(CrestCatalogue.worthNote(Crests.byId("iron")!!, 1.234).contains("+1.2"))
         assertTrue(CrestCatalogue.worthNote(Crests.byId("iron")!!, 0.0).contains("almost nothing"))

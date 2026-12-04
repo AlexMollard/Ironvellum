@@ -26,9 +26,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ironvellum.app.R
 import com.ironvellum.app.data.IncomingWorkoutShare
-import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
-import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.domain.WorkoutCsvWriter
 import com.ironvellum.app.ui.asString
@@ -77,8 +75,8 @@ internal fun DataSettings(viewModel: SettingsViewModel, onBack: () -> Unit, shar
         }
     }
     val exportArchiveTitle = stringResource(R.string.settings_data_export_archive_title)
-    // The file is always kg, which its reader assumes; say so when the screen is in lb.
-    val csvUnitNote = if (Units.current == LoadUnit.LB) stringResource(R.string.settings_data_csv_unit_note) else null
+    // CSV values stay canonical: weights in kg and distances in km.
+    val csvUnitNote = stringResource(R.string.settings_data_csv_unit_note)
     // The archive picked and read, held until the lifter confirms the restore.
     var pendingArchive by remember { mutableStateOf<String?>(null) }
     val exportTrials: (WorkoutCsvWriter.Period) -> Unit = { period ->

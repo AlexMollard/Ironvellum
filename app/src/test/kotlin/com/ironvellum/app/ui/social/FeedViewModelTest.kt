@@ -339,6 +339,19 @@ class FeedViewModelTest {
         assertEquals(refreshed, vm.ui.value.entries.single { it.sessionId == "51" })
     }
 
+    @Test fun serverKgBestSetUsesSelectedFormattingAndAReachableExerciseContext() {
+        val calls = mutableListOf<Pair<Double, String?>>()
+        val formatted = formatFeedBestSet("8 x 100.0 kg", feedBestSetExercise("Bench Press")) { kg, exercise ->
+            calls += kg to exercise
+            "220.5 lb"
+        }
+        assertEquals("8 × 220.5 lb", formatted)
+        assertEquals(listOf(100.0 to "Bench Press"), calls)
+        assertEquals("8 × BW", formatFeedBestSet("8 x BW", "Bench Press") { _, _ -> error("BW is not a load") })
+        assertNull(feedBestSetExercise("Bench Press · Squat"))
+        assertEquals("server's own text", formatFeedBestSet("server's own text", null) { _, _ -> error("not a load") })
+    }
+
     companion object {
         private fun entry(id: Int) = FeedEntry(
             sessionId = id.toString(), userId = "lifter", displayName = "Lifter", level = 1,
@@ -348,4 +361,5 @@ class FeedViewModelTest {
             hardestGrade = null, movementCount = 0, durationSec = null,
         )
     }
+
 }

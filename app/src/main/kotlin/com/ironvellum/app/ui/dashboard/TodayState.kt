@@ -6,9 +6,11 @@ import com.ironvellum.app.R
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.Exercise
+import com.ironvellum.app.domain.Idle
+import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.ExerciseMetric
 import com.ironvellum.app.domain.HouseEffects
-import com.ironvellum.app.domain.Idle
+import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.RepMax
 import com.ironvellum.app.domain.PresetEntry
 import com.ironvellum.app.domain.SchemeText
@@ -196,13 +198,19 @@ internal fun peakSetText(peak: RepMax.Recent): String {
     return if (peak.addsToBody && (set.weightKg ?: 0.0) > 0.0) "+$figure" else figure
 }
 
-/** "2.5 kg" for a heavier peak (never below 0.1), "2 reps" or "5s" for a more-reps one: how far it passed the earlier best. */
-internal fun peakGainText(peak: RepMax.Recent): String {
+/** "2.5 kg" for a heavier peak (never below the display minimum), "2 reps" or "5s" for a more-reps one. */
+internal fun peakGainText(
+    peak: RepMax.Recent,
+    displayUnit: LoadUnit = Units.forExercise(peak.name),
+    defaultUnit: LoadUnit = Units.current,
+): String {
     val hit = peak.hit
     return when (hit.kind) {
         RepMax.Kind.HEAVIER, RepMax.Kind.LESS_ASSISTANCE -> {
-            val gain = RepMax.loadGain(hit).coerceAtLeast(0.1)
-            Units.withUnit(Math.round(gain * 10) / 10.0, peak.name)
+            val minimum = if (displayUnit == LoadUnit.LB) Loads.toKg(0.5, displayUnit) else 0.1
+            val gain = RepMax.loadGain(hit).coerceAtLeast(minimum)
+            val displayed = if (displayUnit == LoadUnit.LB) gain else Math.round(gain * 10) / 10.0
+            Loads.withUnit(displayed, displayUnit, defaultUnit)
         }
         RepMax.Kind.MORE_REPS -> {
             val gain = RepMax.figureOf(hit.set, peak.isHold) - hit.was.figure

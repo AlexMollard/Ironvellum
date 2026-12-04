@@ -62,7 +62,7 @@ class WorkoutSessionService : Service() {
         /** "Set 3 · 8 reps · 60kg" for the next set to do, or null when every set is done. */
         private fun nextLine(next: SessionSet?, sets: List<SessionSet>): UiText? = next?.let {
             val number = it.workingNumber(sets)
-            val load = it.weightKg?.takeIf { kg -> kg > 0.0 }?.let(::formatLoad)
+            val load = it.weightKg?.takeIf { kg -> kg > 0.0 }?.let { kg -> formatLoad(kg, it.exerciseName) }
             // A HOLD set carries its figure in seconds; REPS sets count.
             val seconds = it.durationSec
             if (seconds != null && it.reps == 0) {
@@ -105,8 +105,8 @@ class WorkoutSessionService : Service() {
                 .build()
         }
 
-        private fun formatLoad(kg: Double): String =
-            Units.format(kg) + Units.name
+        private fun formatLoad(kg: Double, exerciseName: String): String =
+            Units.withUnit(kg, exerciseName)
 
     }
 

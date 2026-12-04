@@ -358,6 +358,17 @@ class WorkoutShareTest {
             unit = LoadUnit.LB,
         )
         assertTrue(miles, miles.contains("Run · 3.23mi in 28:10"))
+
+        val shortKm = card(listOf(set(1, "Run", 0, 0, distanceM = 400.0, durationSec = 120)), listOf(run))
+        assertTrue(shortKm, shortKm.contains("Run · 0.4km in 2:00"))
+        val shortMiles = WorkoutShare.format(
+            session(),
+            listOf(set(1, "Run", 0, 0, distanceM = 800.0, durationSec = 240)),
+            mapOf(1L to run),
+            zone,
+            unit = LoadUnit.LB,
+        )
+        assertTrue(shortMiles, shortMiles.contains("Run · 0.5mi in 4:00"))
     }
 
 

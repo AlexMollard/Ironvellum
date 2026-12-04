@@ -41,8 +41,14 @@ describe('feed card', () => {
   });
   it('cardWithoutFeedCardFallsBackToBestSet', async () => {
     const { root } = await mount({ public_feed: [row({ feed_card: null })] });
-    expect(root.textContent).toContain('Best 5 x 120.0 kg'); expect(root.textContent).toContain('Back Squat'); expect(root.textContent).toContain('Pull-up');
+    expect(root.textContent).toContain('Best 5 × 120 kg'); expect(root.textContent).toContain('Back Squat'); expect(root.textContent).toContain('Pull-up');
     expect(root.textContent).not.toContain('hard sets'); expect(root.querySelector('.body-map')).toBeNull();
+  });
+  it('feedFallbackConvertsServerKgIntoTheSnapshotUnit', async () => {
+    const client = fakeClient({ public_feed: [row({ feed_card: null, top_movements: 'Back Squat' })] });
+    const social = createSupabaseSocial(client, 'me'), root = document.createElement('main'); document.body.append(root);
+    await renderFeed(root, { social, snapshot: { ...snapshot, unit: 'lb' }, router, nowMs: NOW, source: { userId: 'me' } });
+    expect(root.textContent).toContain('Best 5 × 264.5 lb');
   });
   it('crestAndTitleComeFromTheCatalogue', async () => {
     const { root } = await mount({ public_feed: [row({ current_crest_id: 'no-such-crest', current_title_id: 'no-such-title' })] });

@@ -11,8 +11,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ironvellum.app.data.Notifications
 import com.ironvellum.app.data.TrialPrefs
-import com.ironvellum.app.domain.RestAlert
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
+import com.ironvellum.app.domain.LoadUnit
+import com.ironvellum.app.domain.RestAlert
 import com.ironvellum.app.domain.RestTimer
 import com.ironvellum.app.domain.SessionSet
 import org.junit.After
@@ -63,6 +65,24 @@ class LiveWorkoutNotificationTest {
         LiveWorkoutNotification.build(context, 7L, sets, "Push A", System.currentTimeMillis() - 60_000, rest, live = live, showLifts = showLifts)
 
     private fun Notification.text(key: String) = extras.getCharSequence(key)?.toString()
+    @Test
+    fun perExerciseLoadUnitsReachLiveAndRestNotificationsWithoutChangingPrivacy() {
+        val oldUnit = Units.current
+        val oldOverride = Units.overrideFor("Overhead Press")
+        try {
+            Units.set(context, LoadUnit.KG)
+            Units.setExercise(context, "Overhead Press", LoadUnit.LB)
+            val live = build(live = true, showLifts = false)
+            assertEquals("Set 3 of 3 · 6 reps · 104.7 lb (47.5 kg)", live.text(Notification.EXTRA_TEXT))
+            assertEquals("Unlock to see your set.", live.publicVersion!!.text(Notification.EXTRA_TEXT))
+            val rest = WorkoutSessionService.restOverNotification(context, 7L, sets)
+            assertTrue(rest.text(Notification.EXTRA_TEXT)!!.contains("104.7 lb (47.5 kg)"))
+        } finally {
+            Units.setExercise(context, "Overhead Press", oldOverride)
+            Units.set(context, oldUnit)
+        }
+    }
+
 
     @Test
     fun restFinishedRespectsTheLockScreenPrivacySettingOnEveryAlertChannel() {

@@ -36,7 +36,7 @@ object LiveWorkout {
      * The notification for [sets] (warm-ups never count). [routine] is the workout's own name, [resting] whether a rest
      * is running now, [load] formats a weight with its unit ("47.5 kg") in the lifter's unit.
      */
-    fun content(sets: List<SessionSet>, routine: String, resting: Boolean, load: (Double) -> String): Content {
+    fun content(sets: List<SessionSet>, routine: String, resting: Boolean, load: (Double, String) -> String): Content {
         val working = sets.filter { !it.warmup }
         val total = working.size
         val done = working.count { it.done }
@@ -47,7 +47,7 @@ object LiveWorkout {
         val isResting = resting && next != null
 
         fun count(set: SessionSet) = working.count { it.blockKey == set.blockKey }
-        fun loadOf(set: SessionSet) = set.weightKg?.takeIf { it > 0.0 }?.let(load)
+        fun loadOf(set: SessionSet) = set.weightKg?.takeIf { it > 0.0 }?.let { load(it, set.exerciseName) }
         fun holds(set: SessionSet) = set.durationSec != null && set.reps == 0
         fun repsText(set: SessionSet) = UiText.plural(R.plurals.live_figure_reps, set.reps)
         fun holdText(set: SessionSet) = UiText.res(R.string.live_figure_hold, set.durationSec ?: 0)

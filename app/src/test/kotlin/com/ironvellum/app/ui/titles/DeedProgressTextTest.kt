@@ -2,6 +2,7 @@ package com.ironvellum.app.ui.titles
 
 import com.ironvellum.app.domain.LoadUnit
 
+import com.ironvellum.app.domain.Sex
 import com.ironvellum.app.domain.TitleDef
 import com.ironvellum.app.domain.TitleRule
 import com.ironvellum.app.domain.Titles
@@ -97,8 +98,8 @@ class DeedProgressTextTest {
         )
 
         listOf(
-            Case("fifty_k_traveler", ledger(distanceKmLifetime = 40.0), "24.9 / 31.1", "6.2 mi to go", "mi lifetime", 40),
-            Case("road_of_shadows", ledger(activityDistanceKm = 8.0), "5.0 / 6.2", "1.2 mi to go", "activity mi lifetime", 8),
+            Case("fifty_k_traveler", ledger(distanceKmLifetime = 40.0), "24.9 / 31.1", "6.2 mi to go", "mi lifetime", 400),
+            Case("road_of_shadows", ledger(activityDistanceKm = 8.0), "5.0 / 6.2", "1.2 mi to go", "activity mi lifetime", 80),
             Case("five_k_razor", ledger(bestRunKm = 4.0), "2.5 / 3.1", "0.6 mi to go", "mi in one run", 40),
             Case("first_water", ledger(bestSwimKm = 0.8), "0.5 / 0.6", "0.1 mi to go", "mi in one swim", 8),
         ).forEach { case ->
@@ -110,6 +111,28 @@ class DeedProgressTextTest {
             assertEquals(case.id, case.caption, line.caption)
             assertEquals(case.id, case.currentKmTenths, progress.current)
         }
+    }
+
+    @Test
+    fun `a distance just short of its bar keeps distinct figures after conversion`() {
+        val def = Titles.byId("first_water")!!
+        val ledger = ledger(bestSwimKm = 0.999)
+        val line = deedProgressText(def, Titles.progress(def.rule, ledger), ledger, false, LoadUnit.LB)
+        assertEquals("0.56 / 0.62", line.counts)
+        assertNotEquals(line.counts.substringBefore(" / "), line.counts.substringAfter(" / "))
+    }
+
+    @Test
+    fun `distance descriptions use selected miles without changing title names`() {
+        Titles.ALL.filter { it.rule is TitleRule.DistanceKmLifetime ||
+            it.rule is TitleRule.ActivityDistanceKm ||
+            it.rule is TitleRule.LongestRun ||
+            it.rule is TitleRule.LongestSwim
+        }.forEach { def ->
+            assertTrue(def.id, def.describeFor(Sex.MALE, LoadUnit.LB).contains(" mi"))
+            assertFalse(def.id, def.describeFor(Sex.MALE, LoadUnit.LB).contains(" km"))
+        }
+        assertEquals("Five-K Razor", Titles.byId("five_k_razor")!!.name)
     }
 
     @Test

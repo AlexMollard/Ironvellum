@@ -51,6 +51,14 @@ describe('routines screen', () => {
   it('loadsReadInTheSnapshotUnit', () => {
     const { root } = mount({ unit: 'lb' }, String(byName('Lower B').id)); expect(root.querySelector('.routine-load').textContent).toBe('198.5 lb');
   });
+  it('renders distance routine targets as distance in kg and lb modes', () => {
+    const distance = { id: 77, name: 'Run day', note: '', day: 2, minutes: 10, hardSets: 2, levels: {}, entries: [{ position: 0, name: 'Run', art: null, label: '', sets: 2, reps: 1, loadKg: 0.4, figure: '2 × 400 m', scheme: null, modifiers: '', supersetGroup: null, warmup: false }] };
+    const lifts = [{ name: 'Run', metric: 'distance_time' }];
+    const kg = mount({ ...withRoutines({ presets: [distance] }), lifts }, '77').root.querySelector('.routine-entry');
+    expect(kg.querySelector('.routine-figure').textContent).toBe('2 × 400 m'); expect(kg.querySelector('.routine-load')).toBeNull();
+    const lb = mount({ ...withRoutines({ presets: [distance] }), unit: 'lb', lifts }, '77').root.querySelector('.routine-entry');
+    expect(lb.querySelector('.routine-figure').textContent).toBe('2 × 0.249 mi'); expect(lb.textContent).not.toContain('kg');
+  });
   it('warmupAndSupersetMarkersShown', () => {
     const { root } = mount({}, String(byName('Upper B').id)); const rows = [...root.querySelectorAll('.routine-entry')];
     expect(rows[0].querySelector('.routine-warmup').textContent).toBe('Warm-up'); expect(rows[1].querySelector('.routine-warmup')).toBeNull();

@@ -66,6 +66,11 @@ describe('set numbers', () => {
     expect(rows[0].children[0].textContent).toBe('1'); expect(rows[1].children[0].textContent).toBe('2');
     expect(rows[0].textContent).not.toContain('61 kg'); expect(rows[1].textContent).toContain('61 kg'); expect(rows[1].textContent).toContain('PR');
   });
+  it('shows distance in metres below a kilometre and miles in lb mode', () => {
+    const distance = { exerciseName: 'Run', setIndex: 0, reps: 0, weightKg: null, distanceM: 400 };
+    expect(setTable([distance], null, { unit: 'kg' }).textContent).toContain('400 m');
+    expect(setTable([{ ...distance, distanceM: 5000 }], null, { unit: 'lb' }).textContent).toContain('3.1 mi');
+  });
 });
 describe('low fixes', () => {
   it('separates the muscle from its level', () => {

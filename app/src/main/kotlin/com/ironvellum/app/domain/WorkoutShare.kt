@@ -215,10 +215,11 @@ object WorkoutShare {
                     val unitText = Words.text(UiText.res(if (defaultUnit == LoadUnit.LB) R.string.share_distance_unit_mi else R.string.share_distance_unit_km))
                     Words.text(UiText.res(
                         R.string.share_distance_km,
-                        Distances.trimmed(metres, defaultUnit, 2, locale),
+                        NumberText.trimmed(Distances.toUnit(metres, defaultUnit), 2, locale),
                         unitText,
                     ))
                 } else ""
+
                 val time = if (secs > 0) ClockText.elapsed(secs.toLong()) else ""
                 val figure = when {
                     distance.isNotEmpty() && time.isNotEmpty() -> Words.text(UiText.res(R.string.share_distance_in_time, distance, time))

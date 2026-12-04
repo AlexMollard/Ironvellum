@@ -859,7 +859,7 @@
     <string name="settings_backup_change_folder_button">更改备份文件夹</string>
     <string name="settings_backup_stop_button">关闭自动备份</string>
     <string name="settings_backup_stop_caption">已保存的文件会保留在文件夹中。</string>
-    <string name="settings_data_csv_unit_note">重量以 kg 导出</string>
+    <string name="settings_data_csv_unit_note">重量以 kg 导出，距离以 km 导出</string>
     <string name="settings_data_export_archive_label">导出存档</string>
     <string name="settings_data_export_archive_caption">此设备上所有数据的完整 JSON 存档。</string>
     <string name="settings_data_export_archive_title">导出 Ironvellum 数据</string>
@@ -2244,9 +2244,9 @@
     <string name="programpreview_gear_one_description">一只哑铃</string>
     <string name="programpreview_gear_pair">一对</string>
     <string name="programpreview_gear_pair_description">一对哑铃</string>
-    <string name="programpreview_dumbbell_lower_description">降低哑铃最大重量，目前上限为 %1$d kg</string>
-    <string name="programpreview_dumbbell_raise_description">提高哑铃最大重量，目前上限为 %1$d kg</string>
-    <string name="programpreview_dumbbell_max">最高 %1$d kg</string>
+    <string name="programpreview_dumbbell_lower_description">降低哑铃最大重量，目前上限为 %1$s</string>
+    <string name="programpreview_dumbbell_raise_description">提高哑铃最大重量，目前上限为 %1$s</string>
+    <string name="programpreview_dumbbell_max">最高 %1$s</string>
     <string name="programpreview_gear_on_description">%1$s，已启用</string>
     <string name="programpreview_gear_off_description">%1$s，已关闭</string>
     <string name="programpreview_vest_label">负重背心</string>
@@ -2263,8 +2263,8 @@
     <string name="programpreview_gear_caption_full">杠铃、固定器械和绳索器械。</string>
     <string name="programpreview_gear_caption_floor">仅做地面动作。</string>
     <string name="programpreview_gear_caption_plus">地面动作加 %1$s。</string>
-    <string name="programpreview_gear_caption_plus_pair">地面动作加 %1$s（一对，最高 %2$d kg）。</string>
-    <string name="programpreview_gear_caption_plus_one">地面动作加 %1$s（单只，最高 %2$d kg）。</string>
+    <string name="programpreview_gear_caption_plus_pair">地面动作加 %1$s（一对，最高 %2$s）。</string>
+    <string name="programpreview_gear_caption_plus_one">地面动作加 %1$s（单只，最高 %2$s）。</string>
     <string name="programpreview_kit_caption_vest">另有负重背心，最高 %1$s。</string>
     <string name="programpreview_kit_caption_belt">另有负重腰带。</string>
     <string name="programpreview_kit_caption_both">另有负重腰带和负重背心，背心最高 %1$s。</string>
@@ -3043,13 +3043,13 @@
     <string name="picker_confirm_choose">选择</string>
     <string name="picker_confirm_add">添加</string>
     <plurals name="program_kit_dumbbells">
-        <item quantity="other">你的 %1$s kg 哑铃</item>
+        <item quantity="other">你的 %1$s 哑铃</item>
     </plurals>
     <string name="program_load_capped_far">负重受限于 %1$s，做 %2$d 次仍远未力竭——可以时换成更难的变式</string>
     <string name="program_load_capped_raised">负重受限于 %1$s；已增加次数以接近力竭</string>
     <string name="program_load_capped">负重上限为 %1$s</string>
     <string name="program_load_from_logged">根据你的训练记录设定负重（%1$s）</string>
-    <string name="program_load_from_max">根据你的估计 1RM %1$s kg</string>
+    <string name="program_load_from_max">根据你的估计 1RM %1$s</string>
     <string name="program_load_from_related">根据 %1$s 估算</string>
     <string name="program_why_main_lift">主要动作：力量提升具有动作特异性</string>
     <string name="program_why_main_standin">根据你的器械替代 %1$s：适合增肌，但对最大力量帮助较小</string>

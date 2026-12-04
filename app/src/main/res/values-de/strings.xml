@@ -901,7 +901,7 @@
     <string name="settings_backup_change_folder_button">Backup-Ordner ändern</string>
     <string name="settings_backup_stop_button">Automatisches Backup ausschalten</string>
     <string name="settings_backup_stop_caption">Bereits gespeicherte Dateien bleiben im Ordner.</string>
-    <string name="settings_data_csv_unit_note">Gewichte werden in kg exportiert</string>
+    <string name="settings_data_csv_unit_note">Gewichte werden in kg und Entfernungen in km exportiert</string>
     <string name="settings_data_export_archive_label">Archiv exportieren</string>
     <string name="settings_data_export_archive_caption">Ein vollständiges JSON-Archiv aller Daten auf diesem Gerät.</string>
     <string name="settings_data_export_archive_title">Ironvellum-Daten exportieren</string>
@@ -2363,9 +2363,9 @@
     <string name="programpreview_gear_one_description">Eine Kurzhantel</string>
     <string name="programpreview_gear_pair">Paar</string>
     <string name="programpreview_gear_pair_description">Ein Paar Kurzhanteln</string>
-    <string name="programpreview_dumbbell_lower_description">Kurzhantelmaximum senken, derzeit bis %1$d kg</string>
-    <string name="programpreview_dumbbell_raise_description">Kurzhantelmaximum erhöhen, derzeit bis %1$d kg</string>
-    <string name="programpreview_dumbbell_max">Bis %1$d kg</string>
+    <string name="programpreview_dumbbell_lower_description">Kurzhantelmaximum senken, derzeit bis %1$s</string>
+    <string name="programpreview_dumbbell_raise_description">Kurzhantelmaximum erhöhen, derzeit bis %1$s</string>
+    <string name="programpreview_dumbbell_max">Bis %1$s</string>
     <string name="programpreview_gear_on_description">%1$s, an</string>
     <string name="programpreview_gear_off_description">%1$s, aus</string>
     <string name="programpreview_vest_label">Gewichtsweste</string>
@@ -2382,8 +2382,8 @@
     <string name="programpreview_gear_caption_full">Langhanteln, Geräte und Kabelzüge.</string>
     <string name="programpreview_gear_caption_floor">Nur Bodenübungen.</string>
     <string name="programpreview_gear_caption_plus">Bodenübungen plus %1$s.</string>
-    <string name="programpreview_gear_caption_plus_pair">Bodenübungen plus %1$s (Paar, bis %2$d kg).</string>
-    <string name="programpreview_gear_caption_plus_one">Bodenübungen plus %1$s (eine, bis %2$d kg).</string>
+    <string name="programpreview_gear_caption_plus_pair">Bodenübungen plus %1$s (Paar, bis %2$s).</string>
+    <string name="programpreview_gear_caption_plus_one">Bodenübungen plus %1$s (eine, bis %2$s).</string>
     <string name="programpreview_kit_caption_vest">Dazu Gewichtsweste bis %1$s.</string>
     <string name="programpreview_kit_caption_belt">Dazu Dipgürtel.</string>
     <string name="programpreview_kit_caption_both">Dazu Gewichtsweste bis %1$s und Dipgürtel.</string>
@@ -3217,14 +3217,14 @@
     <string name="picker_confirm_choose">Auswählen</string>
     <string name="picker_confirm_add">Hinzufügen</string>
     <plurals name="program_kit_dumbbells">
-        <item quantity="one">deine %1$s-kg-Kurzhantel</item>
-        <item quantity="other">deine %1$s-kg-Kurzhanteln</item>
+        <item quantity="one">deine %1$s-Kurzhantel</item>
+        <item quantity="other">deine %1$s-Kurzhanteln</item>
     </plurals>
     <string name="program_load_capped_far">Auf %1$s für %2$d Wdh. begrenzt, noch vor dem Versagen – wechsle möglichst zu einer schwereren Variante.</string>
     <string name="program_load_capped_raised">Auf %1$s begrenzt; Wdh. erhöht, um nahe am Versagen zu bleiben</string>
     <string name="program_load_capped">Auf %1$s begrenzt</string>
     <string name="program_load_from_logged">Gewicht anhand deiner erfassten Sätze festgelegt (%1$s)</string>
-    <string name="program_load_from_max">aus deinem geschätzten 1RM von %1$s kg</string>
+    <string name="program_load_from_max">aus deinem geschätzten 1RM von %1$s</string>
     <string name="program_load_from_related">Schätzung anhand von %1$s</string>
     <string name="program_why_main_lift">Hauptübung: Kraft entwickelt sich spezifisch für die trainierte Übung</string>
     <string name="program_why_main_standin">Ersatz für %1$s mit deiner Ausrüstung: gut für Muskelaufbau, weniger für Maximalkraft</string>

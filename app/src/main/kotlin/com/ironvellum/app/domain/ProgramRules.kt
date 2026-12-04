@@ -1,6 +1,7 @@
 package com.ironvellum.app.domain
 
 import com.ironvellum.app.R
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import kotlin.math.floor
 
@@ -242,7 +243,7 @@ object ProgramRules {
         if (BodyShare.isAssisted(exerciseName)) return null
         val e1rm = strength.bestE1rmKg[exerciseName.trim().lowercase()] ?: return null
         return loadFromE1rm(exerciseName, muscleGroup, e1rm, reps, rir, worn) to
-            Words.text(UiText.res(R.string.program_load_from_max, maxE1rmLabel(e1rm)))
+            Words.text(UiText.res(R.string.program_load_from_max, maxE1rmLabel(exerciseName, e1rm)))
     }
 
     /**
@@ -256,8 +257,8 @@ object ProgramRules {
 
     private const val MAX_NOTE_MARK = "\u0001"
 
-    private fun maxE1rmLabel(e1rm: Double): String =
-        if (e1rm % 1.0 == 0.0) e1rm.toInt().toString() else "%.1f".fmt(e1rm)
+    private fun maxE1rmLabel(exerciseName: String, e1rm: Double): String =
+        Units.withUnit(e1rm, exerciseName)
 
     internal fun loadFromE1rm(
         exerciseName: String,

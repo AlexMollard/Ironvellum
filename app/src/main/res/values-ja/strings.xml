@@ -859,7 +859,7 @@
     <string name="settings_backup_change_folder_button">保存先を変更</string>
     <string name="settings_backup_stop_button">自動バックアップをオフ</string>
     <string name="settings_backup_stop_caption">保存済みのファイルはフォルダーに残ります。</string>
-    <string name="settings_data_csv_unit_note">重量はkgで出力されます</string>
+    <string name="settings_data_csv_unit_note">重量はkg、距離はkmで出力されます</string>
     <string name="settings_data_export_archive_label">アーカイブを出力</string>
     <string name="settings_data_export_archive_caption">この端末の全データをJSONアーカイブにします。</string>
     <string name="settings_data_export_archive_title">Ironvellumデータを出力</string>
@@ -2244,9 +2244,9 @@
     <string name="programpreview_gear_one_description">ダンベル 1 つ</string>
     <string name="programpreview_gear_pair">ペア</string>
     <string name="programpreview_gear_pair_description">ダンベルのペア</string>
-    <string name="programpreview_dumbbell_lower_description">ダンベルの最大重量を下げる、現在%1$d kgまで</string>
-    <string name="programpreview_dumbbell_raise_description">ダンベルの最大重量を上げる、現在%1$d kgまで</string>
-    <string name="programpreview_dumbbell_max">最大%1$d kg</string>
+    <string name="programpreview_dumbbell_lower_description">ダンベルの最大重量を下げる、現在%1$sまで</string>
+    <string name="programpreview_dumbbell_raise_description">ダンベルの最大重量を上げる、現在%1$sまで</string>
+    <string name="programpreview_dumbbell_max">最大%1$s</string>
     <string name="programpreview_gear_on_description">%1$s、オン</string>
     <string name="programpreview_gear_off_description">%1$s、オフ</string>
     <string name="programpreview_vest_label">加重ベスト</string>
@@ -2263,8 +2263,8 @@
     <string name="programpreview_gear_caption_full">バーベル、マシン、ケーブル。</string>
     <string name="programpreview_gear_caption_floor">床での自重種目のみ。</string>
     <string name="programpreview_gear_caption_plus">床での自重種目と%1$s。</string>
-    <string name="programpreview_gear_caption_plus_pair">床での自重種目と%1$s（2個、最大%2$d kg）。</string>
-    <string name="programpreview_gear_caption_plus_one">床での自重種目と%1$s（1個、最大%2$d kg）。</string>
+    <string name="programpreview_gear_caption_plus_pair">床での自重種目と%1$s（2個、最大%2$s）。</string>
+    <string name="programpreview_gear_caption_plus_one">床での自重種目と%1$s（1個、最大%2$s）。</string>
     <string name="programpreview_kit_caption_vest">さらに最大%1$sの加重ベスト。</string>
     <string name="programpreview_kit_caption_belt">さらにディップベルト。</string>
     <string name="programpreview_kit_caption_both">さらに最大%1$sの加重ベストとディップベルト。</string>
@@ -3043,13 +3043,13 @@
     <string name="picker_confirm_choose">選択</string>
     <string name="picker_confirm_add">追加</string>
     <plurals name="program_kit_dumbbells">
-        <item quantity="other">お持ちの%1$s kgダンベル</item>
+        <item quantity="other">お持ちの%1$sダンベル</item>
     </plurals>
     <string name="program_load_capped_far">%1$sが上限で%2$dレップでも限界に遠いため、可能になったら難しいバリエーションに移行</string>
     <string name="program_load_capped_raised">%1$sが上限のため、限界に近づくようレップ数を増加</string>
     <string name="program_load_capped">%1$sが上限</string>
     <string name="program_load_from_logged">記録済みセットから重量を設定（%1$s）</string>
-    <string name="program_load_from_max">推定1RM %1$s kgから算出</string>
+    <string name="program_load_from_max">推定1RM %1$sから算出</string>
     <string name="program_load_from_related">%1$sから推定</string>
     <string name="program_why_main_lift">メイン種目：筋力は練習した種目に特化して伸びます</string>
     <string name="program_why_main_standin">手持ちの器具で%1$sの代わりに実施：筋肥大には有効ですが最大筋力には効果が低めです</string>

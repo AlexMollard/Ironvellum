@@ -49,6 +49,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ironvellum.app.domain.Evidence
 import com.ironvellum.app.domain.MovementDifficulty
 import com.ironvellum.app.domain.SessionClock
+import com.ironvellum.app.data.Units
+import com.ironvellum.app.domain.Distances
+import com.ironvellum.app.domain.ExerciseMetric
+import com.ironvellum.app.domain.LoadUnit
+import com.ironvellum.app.domain.PresetEntry
 import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.program.ExerciseInspection
@@ -78,7 +83,7 @@ fun RiteDetailScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
-    // The movement the lifter tapped, as (name, modifiers): its exercise sheet opens over the page.
+    val metrics = remember(exercises) { exercises.associate { it.name to it.metric } }
     var inspected by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     val preset = ui.presets.firstOrNull { it.id == presetId }
     var showMuscles by rememberSaveable { mutableStateOf(false) }
@@ -142,11 +147,11 @@ fun RiteDetailScreen(
                 Spacer(Modifier.height(SECTION_GAP))
                 if (preset.warmups.isNotEmpty()) {
                     SectionHeader(stringResource(R.string.ritedetail_warmup_header))
-                    EntryRows(preset.warmups) { inspected = it.exerciseName to it.modifiers }
+                    EntryRows(preset.warmups, metrics) { inspected = it.exerciseName to it.modifiers }
                     Spacer(Modifier.height(SECTION_GAP))
                 }
                 SectionHeader(stringResource(R.string.ritedetail_movements_header))
-                EntryRows(preset.working) { inspected = it.exerciseName to it.modifiers }
+                EntryRows(preset.working, metrics) { inspected = it.exerciseName to it.modifiers }
                 // Where the rite lands, drawn on the page rather than behind a
                 // button; each muscle's exact set count is one tap further.
                 val sets = remember(preset) {
@@ -186,16 +191,13 @@ fun RiteDetailScreen(
 
 /** One panel of a rite's entries, each with its figure and the scheme and modifiers under it. */
 @Composable
-private fun EntryRows(entries: List<com.ironvellum.app.domain.PresetEntry>, onOpen: (com.ironvellum.app.domain.PresetEntry) -> Unit) {
+private fun EntryRows(entries: List<PresetEntry>, metrics: Map<String, ExerciseMetric>, onOpen: (PresetEntry) -> Unit) {
     InkRowPanel(Modifier.fillMaxWidth()) {
         entries.forEachIndexed { index, entry ->
             if (index > 0) InkDivider()
             ListRow(
                 entry.exerciseName,
-                value = com.ironvellum.app.domain.SchemeText.figure(
-                    entry.scheme, entry.targetSets, entry.targetReps, entry.targetWeightKg, { formatKg(it, entry.exerciseName) },
-                    hold = MovementDifficulty.isHoldByName(entry.exerciseName),
-                ),
+                value = riteEntryFigure(entry, metrics[entry.exerciseName]),
                 wrapValue = true,
                 onClickLabel = stringResource(R.string.session_info_description, entry.exerciseName),
                 onClick = { onOpen(entry) },
@@ -207,6 +209,16 @@ private fun EntryRows(entries: List<com.ironvellum.app.domain.PresetEntry>, onOp
         }
     }
 }
+
+internal fun riteEntryFigure(entry: PresetEntry, metric: ExerciseMetric?, unit: LoadUnit = Units.current): String =
+    if (metric == ExerciseMetric.DISTANCE_TIME) {
+        "${entry.targetSets} × ${entry.targetWeightKg?.let { Distances.withUnit(Distances.fromKilometres(it), unit) } ?: "—"}"
+    } else {
+        com.ironvellum.app.domain.SchemeText.figure(
+            entry.scheme, entry.targetSets, entry.targetReps, entry.targetWeightKg, { formatKg(it, entry.exerciseName) },
+            hold = MovementDifficulty.isHoldByName(entry.exerciseName),
+        )
+    }
 
 /** A section's label, with the one action that belongs to it, if any, as an InkChip on the right. */
 @Composable
