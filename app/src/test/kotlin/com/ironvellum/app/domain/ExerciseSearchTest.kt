@@ -80,4 +80,13 @@ class ExerciseSearchTest {
     @Test fun nonMatchReturnsNull() {
         assertNull(ExerciseSearch.rank("Bench Press", "zzzz"))
     }
+    @Test fun activityNomenclatureFindsExistingCatalogueEntries() {
+        assertNotNull(ExerciseSearch.rank("Football (Soccer)", "soccer"))
+        assertNotNull(ExerciseSearch.rank("Table Tennis", "ping pong"))
+        assertNotNull(ExerciseSearch.rank("Brazilian Jiu-Jitsu", "bjj"))
+        assertNotNull(ExerciseSearch.rank("Trail Running", "jogging"))
+        assertNotNull(ExerciseSearch.rank("Indoor Cycling", "bike"))
+        assertNotNull(ExerciseSearch.rank("Sport Climbing", "rock climbing"))
+    }
+
 }

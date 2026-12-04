@@ -12,6 +12,7 @@ const file = (path) => readFile(new URL('../../../../' + path, import.meta.url),
 const upgrade = 'supabase/hosted/2026-11-22-production-mcp.sql'
 const readUpgrade = 'supabase/hosted/2026-12-02-query-performance.sql'
 const baseline = await file('supabase/migrations/0001_baseline.sql')
+const activityUpgrade = 'supabase/hosted/2026-12-04-activity-feed.sql'
 const user = randomUUID(),
   other = randomUUID()
 const resourceUrl = 'https://ironvellum.example/mcp',
@@ -432,7 +433,7 @@ test('history orders ties, excludes incomplete/foreign rows, strips free text', 
     [imported, user],
   )
   await admin(
-    "insert into session_sets(session_id,exercise_name,set_index,reps,modifiers,done) values($1,'Bench Press',0,8,'CANARY',true)",
+    "insert into session_sets(session_id,exercise_name,set_index,metric,reps,weight_kg,modifiers,duration_sec,distance_m,grade,done) values($1,'Bench Press',0,'REPS',8,40,'CANARY',null,null,null,true)",
     [synced],
   )
   const p = ok(await call(a, 'list_workouts', { limit: 1 })),
@@ -446,7 +447,9 @@ test('history orders ties, excludes incomplete/foreign rows, strips free text', 
   err(await call(a, 'list_workouts', { cursor: 'synced:' + foreign }), 'invalid_cursor')
   err(await call(a, 'get_workout', { id: 'synced:' + foreign }), 'not_found')
   const w = ok(await call(a, 'get_workout', { id: 'synced:' + synced }))
+  assert.equal(w.sets[0].metric, 'REPS')
   assert.equal(w.sets[0].reps, 8)
+  assert.equal(w.sets[0].grade, null)
   assert.ok(!JSON.stringify(w).includes('CANARY'))
   err(await call(a, 'list_workouts', { userId: other }), 'invalid_arguments')
   const foreignGrant = await issue(scopes, a.clientId, other)
@@ -1081,6 +1084,7 @@ test('replays baseline and hosted patches, runs schema and social assertions', a
   await db.exec(baseline)
   const patch = await file(upgrade)
   const performance = await file(readUpgrade)
+  const activity = await file(activityUpgrade)
   const definitions = async () => (await db.query(`
     select p.oid::regprocedure::text as signature, replace(pg_get_functiondef(p.oid),chr(13),'') as definition
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
@@ -1098,11 +1102,13 @@ test('replays baseline and hosted patches, runs schema and social assertions', a
   await db.exec(patch)
   await db.exec(performance)
   await db.exec(performance)
+  await db.exec(activity)
+  await db.exec(activity)
   assert.deepEqual(await definitions(), freshDefinitions)
   assert.deepEqual(await indexes(), freshIndexes)
   const assertions = await file('supabase/test/assert_all.sql')
   await db.exec(assertions.replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))
-  assert.equal(await sql('select public.schema_version() v'), 37)
+  assert.equal(await sql('select public.schema_version() v'), 38)
   for (const path of [
     'supabase/test/reset_seed.sql',
     'supabase/reset.sql',
@@ -1120,6 +1126,8 @@ test('replays baseline and hosted patches, runs schema and social assertions', a
   assert.deepEqual(await indexes(), [])
   await db.exec(performance)
   assert.equal(await sql('select public.schema_version() v'), 37)
+  await db.exec(activity)
+  assert.equal(await sql('select public.schema_version() v'), 38)
   assert.deepEqual(await definitions(), freshDefinitions)
   assert.deepEqual(await indexes(), freshIndexes)
   await db.exec(assertions.replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))

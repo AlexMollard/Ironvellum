@@ -556,7 +556,7 @@ class Repository(
             val catalogue = exerciseDao.observeAll().first()
             CustomExercises.nameProblem(spec.name, catalogue.map { it.name }, own = before.name)
                 ?.let { return@withTransaction CustomSave.Rejected(it) }
-            if (spec.logged.metric.name != before.metric && exerciseDao.loggedSets(id) > 0) {
+            if (spec.logged.metric.name != before.metric) {
                 return@withTransaction CustomSave.Rejected(Words.text(UiText.res(R.string.custom_metric_locked)))
             }
             val row = customRow(spec, id)
@@ -1928,6 +1928,8 @@ class Repository(
         /** Seconds, when the movement is a static hold. */
         durationSec: Int? = null,
         atPosition: Int? = null,
+        distanceM: Double? = null,
+        grade: String? = null,
     ): Long = db.withTransaction {
         val rows = sessionDao.setsFor(sessionId)
         val ofMovement = rows.filter { it.exerciseId == exerciseId }
@@ -1945,6 +1947,8 @@ class Repository(
                     setIndex = mine.size,
                     reps = reps,
                     durationSec = durationSec,
+                    distanceM = distanceM,
+                    grade = grade?.take(WireLimits.GRADE_MAX)?.ifBlank { null },
                     weightKg = weightKg,
                     modifiers = existing?.modifiers ?: modifiers,
                     done = false,
@@ -2153,6 +2157,7 @@ class Repository(
         val strengthScore: Int,
         val questBonus: Boolean,
         val durationMinutes: Long,
+        val durationSeconds: Int = (durationMinutes * 60L).toInt(),
         val rankUp: String? = null,
         /** Inscriptions this seal's level-up banked ([Xp.rollsDue]); 0 when it did not level up or the levels had paid. */
         val inscriptionsBanked: Int = 0,
@@ -2226,6 +2231,7 @@ class Repository(
 
         val finishedAt = System.currentTimeMillis()
         val durationMinutes = ((finishedAt - session.startedAtMs) / 60000L).coerceAtLeast(1)
+        val durationSeconds = ((finishedAt - session.startedAtMs) / 1000L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
         // Before the seal: observeHistory holds sealed trials only, so this one is not in it yet.
         val rankBefore = if (highestBand != null) rankNow() else null
         sessionDao.updateSession(
@@ -2270,6 +2276,7 @@ class Repository(
             strengthScore = sessionStrength,
             questBonus = questBonus,
             durationMinutes = durationMinutes,
+            durationSeconds = durationSeconds,
             rankUp = rankUp,
             inscriptionsBanked = inscriptionsBanked,
             breakdown = breakdown,
@@ -2711,6 +2718,11 @@ class Repository(
     suspend fun setSessionAudience(sessionId: Long, audience: SessionAudience) {
         sessionDao.setAudience(sessionId, audience.wire)
     }
+    suspend fun setSessionDurationOverride(sessionId: Long, durationSec: Int?) {
+        val value = durationSec?.takeIf { it > 0 }?.coerceAtMost(7 * 24 * 60 * 60)
+        sessionDao.setDurationOverride(sessionId, value)
+    }
+
 
     private fun SessionEntity.toDomain() = WorkoutSession(
         id = id,
@@ -2718,6 +2730,7 @@ class Repository(
         label = label,
         startedAtMs = startedAtMs,
         completedAtMs = completedAtMs,
+        durationOverrideSec = durationOverrideSec,
         xpAwarded = xpAwarded,
         strengthScore = strengthScore,
         title = title,
@@ -4133,6 +4146,7 @@ class Repository(
                             label = session.label,
                             startedAtMs = session.startedAtMs,
                             completedAtMs = session.completedAtMs,
+                            durationOverrideSec = session.durationOverrideSec,
                             xpAwarded = session.xpAwarded,
                             strengthScore = session.strengthScore,
                             title = session.title,

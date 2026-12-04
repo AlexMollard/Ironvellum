@@ -1346,6 +1346,9 @@
     <string name="session_stepper_attempts_increase">Versuche erhöhen</string>
     <string name="session_stepper_attempts_type">Versuche eingeben</string>
     <string name="session_grade_description">Schwierigkeitsgrad</string>
+    <string name="session_grade_gym_label">Grad / Hallenbezeichnung</string>
+    <string name="session_grade_gym_hint">z. B. V5, blau, 6B, Projekt</string>
+    <string name="session_grade_block_hint">Pro Grad oder Problem einen Block verwenden. Versuche und Hallengrad bleiben zusammen.</string>
     <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">%1$s öffnen</string>
     <string name="session_folded_open_note_description">%1$s öffnen. Enthält eine Notiz.</string>
@@ -1545,14 +1548,14 @@
     <string name="victory_row_rank_up">Kraftrang gestiegen</string>
     <string name="victory_xp_caption">%1$s · abgeschlossen</string>
     <string name="victory_xp_caption__t">%1$s · besiegelt</string>
-    <plurals name="victory_summary">
-        <item quantity="one">Abgeschlossen · %1$d min · %2$d Satz</item>
-        <item quantity="other">Abgeschlossen · %1$d min · %2$d Sätze</item>
-    </plurals>
-    <plurals name="victory_summary__t">
-        <item quantity="one">Besiegelt · %1$d min · %2$d Satz</item>
-        <item quantity="other">Besiegelt · %1$d min · %2$d Sätze</item>
-    </plurals>
+    <string name="workoutdetail_duration_label">Trainingsdauer</string>
+    <string name="workoutdetail_duration_edit">Trainingsdauer bearbeiten</string>
+    <string name="workoutdetail_duration_title">Trainingsdauer</string>
+    <string name="workoutdetail_duration_field">Zeit</string>
+    <string name="workoutdetail_duration_hint">Minuten, m:ss oder h:mm:ss verwenden, z. B. 120 oder 2:00:00.</string>
+    <string name="workoutdetail_duration_recorded">Aufgezeichnete Zeit verwenden</string>
+    <plurals name="victory_summary"><item quantity="one">Abgeschlossen · %1$s · %2$d Satz</item><item quantity="other">Abgeschlossen · %1$s · %2$d Sätze</item></plurals>
+    <plurals name="victory_summary__t"><item quantity="one">Besiegelt · %1$s · %2$d Satz</item><item quantity="other">Besiegelt · %1$s · %2$d Sätze</item></plurals>
     <string name="victory_reopen_offer">Zu früh abgeschlossen? Mach weiter</string>
     <string name="victory_reopen_offer__t">Zu früh besiegelt? Setze fort</string>
     <string name="victory_share_button">Training teilen</string>
@@ -5332,7 +5335,7 @@
     <string name="feed_stat_held">%1$ds gehalten</string>
     <string name="feed_stat_covered">%1$s zurückgelegt</string>
     <string name="feed_best_set">Beste %1$s</string>
-    <string name="feed_hardest_grade">Schwerste %1$s</string>
+    <string name="feed_latest_grade">Zuletzt %1$s</string>
     <string name="feed_time_just_now">gerade eben</string>
     <string name="feed_time_minutes_ago">vor %1$d Min.</string>
     <string name="feed_time_hours_ago">vor %1$d Std.</string>

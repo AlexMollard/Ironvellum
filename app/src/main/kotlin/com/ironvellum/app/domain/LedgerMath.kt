@@ -178,6 +178,7 @@ object Ledger {
         exercises: Map<Long, Exercise>,
         weightKg: Double?,
         heightCm: Double?,
+        bodyweightAt: (Long) -> Double? = { weightKg },
     ): EnergyEstimate? {
         if (row == null && sessionsThatDay.isEmpty()) return null
         val steps = row?.steps ?: 0
@@ -187,8 +188,8 @@ object Ledger {
             null
         }
         val sessionEsts = sessionsThatDay.mapNotNull { (session, sets) ->
-            val minutes = session.completedAtMs?.let { ((it - session.startedAtMs) / 60_000L).toInt().coerceAtLeast(0) }
-            Energy.sessionKcal(sets, exercises, weightKg, minutes)
+            val minutes = session.elapsedSeconds()?.div(60)?.coerceAtLeast(0)
+            Energy.sessionKcal(sets, exercises, bodyweightAt(session.startedAtMs) ?: weightKg, minutes)
         }
         return Energy.dayKcal(row?.activeKcal?.takeIf { it > 0 }, stepsEst, sessionEsts)
     }
@@ -204,10 +205,11 @@ object Ledger {
         weightKg: Double?,
         heightCm: Double?,
         zone: ZoneId,
+        bodyweightAt: (Long) -> Double? = { weightKg },
     ): List<EnergyEstimate?> {
         val byDate = rows.associateBy { it.date }
         return window(today, days).map { date ->
-            dayBurn(byDate[date], sessionsOn(date, sessions, sessionSets, zone), exercises, weightKg, heightCm)
+            dayBurn(byDate[date], sessionsOn(date, sessions, sessionSets, zone), exercises, weightKg, heightCm, bodyweightAt)
         }
     }
 

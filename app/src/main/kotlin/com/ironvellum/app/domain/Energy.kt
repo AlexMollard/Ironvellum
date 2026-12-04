@@ -199,16 +199,21 @@ object Energy {
         sessionMinutes: Int?,
     ): EnergyEstimate? {
         if (bodyKg == null || bodyKg <= 0.0) return null
-        if (sets.isEmpty()) return null
+        val completed = sets.filter { it.done }
+        if (completed.isEmpty()) return null
+        // A grade records an attempt, not a send or duration. Any such work makes the session total unknowable.
+        if (completed.any { exercises[it.exerciseId]?.metric == ExerciseMetric.ATTEMPTS_GRADE }) return null
         var timedKcal = 0
         var timedMinutes = 0.0
         val untimedSets = mutableListOf<SessionSet>()
-        for (set in sets) {
+        for (set in completed) {
             val ex = exercises[set.exerciseId]
             val name = set.exerciseName.ifEmpty { ex?.name ?: "" }
             val category = ex?.category ?: ""
             val metric = ex?.metric ?: (if (set.durationSec != null || set.distanceM != null) ExerciseMetric.DISTANCE_TIME else ExerciseMetric.REPS)
-            if (metric == ExerciseMetric.REPS || metric == ExerciseMetric.ATTEMPTS_GRADE || set.durationSec == null || set.durationSec <= 0) {
+            // Attempts+grade has no send/outcome or repeatable energy duration, so an estimate would be invented.
+            if (metric == ExerciseMetric.ATTEMPTS_GRADE) continue
+            if (metric == ExerciseMetric.REPS || set.durationSec == null || set.durationSec <= 0) {
                 untimedSets += set
             } else {
                 val met = metFor(name, category, metric, set.distanceM, set.durationSec)

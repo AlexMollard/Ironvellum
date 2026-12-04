@@ -198,7 +198,7 @@ class WorkoutShareTest {
                 "Plank\n" +
                 "$g$y$g 60/45/60s\n" +
                 "\n" +
-                "52 min · 17 sets · +214 XP · 380 STR",
+                "52:00 · 17 sets · +214 XP · 380 STR",
             text,
         )
     }
@@ -347,7 +347,7 @@ class WorkoutShareTest {
             ),
             listOf(run, climb),
         )
-        assertTrue(text, text.contains("Run · 5.2km in 28:10"))
+        assertTrue(text, text.contains("Run · 5.2km in 28:10 · 5:25/km"))
         assertTrue(text, text.contains("Climb · 6 attempts · V4"))
         assertFalse(text, text.contains(g))
         val miles = WorkoutShare.format(
@@ -357,10 +357,10 @@ class WorkoutShareTest {
             zone,
             unit = LoadUnit.LB,
         )
-        assertTrue(miles, miles.contains("Run · 3.23mi in 28:10"))
+        assertTrue(miles, miles.contains("Run · 3.23mi in 28:10 · 8:43/mi"))
 
         val shortKm = card(listOf(set(1, "Run", 0, 0, distanceM = 400.0, durationSec = 120)), listOf(run))
-        assertTrue(shortKm, shortKm.contains("Run · 0.4km in 2:00"))
+        assertTrue(shortKm, shortKm.contains("Run · 0.4km in 2:00 · 5:00/km"))
         val shortMiles = WorkoutShare.format(
             session(),
             listOf(set(1, "Run", 0, 0, distanceM = 800.0, durationSec = 240)),
@@ -368,20 +368,20 @@ class WorkoutShareTest {
             zone,
             unit = LoadUnit.LB,
         )
-        assertTrue(shortMiles, shortMiles.contains("Run · 0.5mi in 4:00"))
+        assertTrue(shortMiles, shortMiles.contains("Run · 0.5mi in 4:00 · 8:03/mi"))
     }
 
 
     @Test
-    fun `a short timed activity keeps its seconds and a long one rounds to minutes`() {
+    fun `a timed activity keeps exact seconds`() {
         val sprint = exercise(1, "Sprint", ExerciseMetric.DURATION)
         val swim = exercise(2, "Swim", ExerciseMetric.DURATION)
         val text = card(
             listOf(set(1, "Sprint", 0, 0, durationSec = 45), set(2, "Swim", 0, 0, durationSec = 1800, position = 1)),
             listOf(sprint, swim),
         )
-        assertTrue(text, text.contains("Sprint · 45s"))
-        assertTrue(text, text.contains("Swim · 30 min"))
+        assertTrue(text, text.contains("Sprint · 0:45"))
+        assertTrue(text, text.contains("Swim · 30:00"))
     }
 
     @Test
@@ -524,7 +524,7 @@ class WorkoutShareTest {
                 "Hanging Knee Raise\n" +
                 "$p$g$g 3 × 10\n" +
                 "\n" +
-                "49 min · 16 sets · +353 XP · 602 STR",
+                "49:00 · 16 sets · +353 XP · 602 STR",
             text,
         )
     }
@@ -543,9 +543,9 @@ class WorkoutShareTest {
     fun `the footer drops its zero parts`() {
         val sets = listOf(set(1, "Push-up", 0, 12))
         val catalogue = listOf(exercise(1, "Push-up"))
-        assertTrue(card(sets, catalogue, session(xp = 0, strength = 0)).endsWith("\n\n47 min · 1 set"))
-        assertTrue(card(sets, catalogue, session(xp = 120, strength = 0)).endsWith("47 min · 1 set · +120 XP"))
-        assertTrue(card(sets, catalogue, session(xp = 0, strength = 910)).endsWith("47 min · 1 set · 910 STR"))
+        assertTrue(card(sets, catalogue, session(xp = 0, strength = 0)).endsWith("\n\n47:00 · 1 set"))
+        assertTrue(card(sets, catalogue, session(xp = 120, strength = 0)).endsWith("47:00 · 1 set · +120 XP"))
+        assertTrue(card(sets, catalogue, session(xp = 0, strength = 910)).endsWith("47:00 · 1 set · 910 STR"))
         assertTrue(card(sets, catalogue, session(xp = 248, strength = 1204, minutes = null)).endsWith("1 set · +248 XP · 1,204 STR"))
         val bare = card(sets, catalogue, session(xp = 0, strength = 0, minutes = null))
         assertFalse(bare, bare.contains("min"))
@@ -634,7 +634,7 @@ class WorkoutShareTest {
             targets = mapOf(1L to 12),
         )
         assertTrue(text, text.contains("Push-up\n$g$p 15/12"))
-        assertTrue(text, text.endsWith("47 min · 2 sets · +248 XP · 1,204 STR"))
+        assertTrue(text, text.endsWith("47:00 · 2 sets · +248 XP · 1,204 STR"))
         assertFalse(text, text.contains("★") || text.contains("peak") || text.contains("rite"))
     }
 
@@ -649,7 +649,7 @@ class WorkoutShareTest {
             ),
             listOf(exercise(1, "Bench Press", weighted = true)),
         )
-        assertTrue(text, text.endsWith("47 min · 2 sets · +248 XP · 1,204 STR"))
+        assertTrue(text, text.endsWith("47:00 · 2 sets · +248 XP · 1,204 STR"))
     }
 
     /**
@@ -749,5 +749,11 @@ class WorkoutShareTest {
             mapOf(1L to exercise(1, "Push-up"), 2L to exercise(2, "Running", ExerciseMetric.DISTANCE_TIME)),
         )
         assertEquals(12, totals.reps)
+    }
+    @Test
+    fun `an explicit sealed duration wins over timestamp span`() {
+        val workout = session(minutes = 47).copy(durationOverrideSec = 125)
+        val text = card(listOf(set(1, "Push-up", 0, 12)), listOf(exercise(1, "Push-up")), session = workout)
+        assertTrue(text.endsWith("2:05 · 1 set · +248 XP · 1,204 STR"))
     }
 }

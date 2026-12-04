@@ -148,6 +148,9 @@ data class WorkoutSession(
     val label: String,
     val startedAtMs: Long,
     val completedAtMs: Long? = null,
+    /** User-set elapsed duration for a completed workout logged after the fact; null keeps timestamp duration. */
+    val durationOverrideSec: Int? = null,
+
     val xpAwarded: Int = 0,
     val strengthScore: Int = 0,
     /** User-authored title; syncs. "" when unset. */
@@ -168,6 +171,13 @@ data class WorkoutSession(
     val exerciseNotes: List<ExerciseNote> = emptyList(),
 )
 
+
+/** Canonical elapsed workout time; null until a live workout is complete. */
+fun WorkoutSession.elapsedSeconds(): Int? {
+    durationOverrideSec?.takeIf { it > 0 }?.let { return it }
+    val completed = completedAtMs ?: return null
+    return ((completed - startedAtMs).coerceAtLeast(0L) / 1000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+}
 /** What was written about one exercise in one trial; matched to the exercise by name on import. */
 data class ExerciseNote(val exerciseName: String, val note: String)
 

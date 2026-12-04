@@ -119,7 +119,7 @@ describe('inbox screen', () => {
 });
 
 describe('badge and refresh', () => {
-  const snapshot = null, base = { source: { userId: 'me', schemaVersion: async () => 32, listWorkouts: async () => [] }, snapshot, onSignOut() {} };
+  const snapshot = null, base = { source: { userId: 'me', schemaVersion: async () => 38, listWorkouts: async () => [] }, snapshot, onSignOut() {} };
   it('badgeShowsUnreadAndClearsAfterOpen', async () => {
     const items = [{ kind: 'request', occurredAtMs: 5 }, { kind: 'request', occurredAtMs: 6 }, { kind: 'accepted', occurredAtMs: 7 }];
     const social = createFakeSocial({ inbox: async () => ({ items, seenAtMs: null }), markInboxSeen: async () => {} });

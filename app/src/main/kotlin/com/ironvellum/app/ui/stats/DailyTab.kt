@@ -129,6 +129,7 @@ internal fun ActivityTab(
 
         val zone = rememberZoneId()
         val latest = stats.firstOrNull()
+        val bodyweightAt = remember(stats) { com.ironvellum.app.domain.SetRecords.bodyweightLookup(stats) }
         val weightKg = latest?.weightKg
         val heightCm = latest?.let { Ledger.heightFor(it, profileHeight) } ?: profileHeight?.takeIf { it > 0.0 }
         val n = range.days
@@ -136,11 +137,11 @@ internal fun ActivityTab(
         val todayRow = Ledger.todayRow(days, today)
         val steps = remember(days, today, n) { Ledger.slots(days, today, n) { it.steps.toDouble() } }
         val sleep = remember(days, today, n) { Ledger.slots(days, today, n) { it.sleepMinutes.toDouble() } }
-        val burns = remember(days, today, n, sessions, sessionSets, exercises, weightKg, heightCm) {
-            Ledger.burnSlots(days, today, n, sessions, sessionSets, exercises, weightKg, heightCm, zone)
+        val burns = remember(days, today, n, sessions, sessionSets, exercises, stats, heightCm) {
+            Ledger.burnSlots(days, today, n, sessions, sessionSets, exercises, weightKg, heightCm, zone, bodyweightAt)
         }
-        val todayBurn = remember(days, today, sessions, sessionSets, exercises, weightKg, heightCm) {
-            Ledger.burnSlots(days, today, 1, sessions, sessionSets, exercises, weightKg, heightCm, zone).single()
+        val todayBurn = remember(days, today, sessions, sessionSets, exercises, stats, heightCm) {
+            Ledger.burnSlots(days, today, 1, sessions, sessionSets, exercises, weightKg, heightCm, zone, bodyweightAt).single()
         }
         val avgSteps = remember(days, today, n) { Ledger.average(days, today, n, includeToday = false) { it.steps.toDouble() } }
         val avgSleep = remember(days, today, n) { Ledger.average(days, today, n, includeToday = true) { it.sleepMinutes.toDouble() } }

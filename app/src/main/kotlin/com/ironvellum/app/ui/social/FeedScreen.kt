@@ -885,19 +885,17 @@ private fun FeedEntry.withReaction(next: Reaction?): FeedEntry {
  */
 @Composable
 private fun StatLine(entry: FeedEntry) {
-    // `reps_done` arrives as one number with no metric split, so a climb's attempts are only
-    // identifiable when the hunt has a hardest grade and no load-bearing set at all.
-    val climbOnly = entry.bestSet.isNullOrBlank() && !entry.hardestGrade.isNullOrBlank()
-    val timed = !climbOnly && entry.repsDone == 0 && entry.heldSeconds > 0
-    val middle = when {
-        climbOnly && entry.repsDone > 0 -> UiText.plural(R.plurals.feed_stat_attempts, entry.repsDone).asString()
-        timed -> stringResource(R.string.feed_stat_held, entry.heldSeconds)
-        entry.repsDone == 0 && (entry.distanceM ?: 0.0) > 0 -> stringResource(R.string.feed_stat_covered, formatDistance(entry.distanceM ?: 0.0))
-        entry.repsDone == 0 && (entry.durationSec ?: 0) >= 60 -> formatDuration(entry.durationSec ?: 0)
-        entry.repsDone == 0 && entry.setsDone > 0 -> null
-        else -> UiText.plural(R.plurals.common_reps_count, entry.repsDone).asString()
+    val measures = buildList {
+        if (entry.repsDone > 0) add(UiText.plural(R.plurals.common_reps_count, entry.repsDone).asString())
+        if (entry.attemptsDone > 0) add(UiText.plural(R.plurals.feed_stat_attempts, entry.attemptsDone).asString())
+        if (entry.heldSeconds > 0) add(stringResource(R.string.feed_stat_held, entry.heldSeconds))
+        if ((entry.distanceM ?: 0.0) > 0) add(stringResource(R.string.feed_stat_covered, formatDistance(entry.distanceM ?: 0.0)))
+        if (isEmpty() && (entry.durationSec ?: 0) >= 60) add(formatDuration(entry.durationSec ?: 0))
     }
-    val plain = listOfNotNull(UiText.plural(R.plurals.common_sets_count, entry.setsDone).asString(), middle).joinToString(" · ")
+    val plain = listOfNotNull(
+        UiText.plural(R.plurals.common_sets_count, entry.setsDone).asString(),
+        measures.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+    ).joinToString(" · ")
     val xp = stringResource(R.string.session_xp_gain, entry.xpAwarded)
     Text(
         buildAnnotatedString {
@@ -916,32 +914,24 @@ private fun StatLine(entry: FeedEntry) {
     )
 }
 
-/**
- * What was trained: the heaviest-volume movement line plus a headline chip for
- * the best set. Both fields are null for pre-migration sessions, so the whole
- * block vanishes cleanly instead of rendering empty chips.
- */
+/** What was trained: movements in recorded order plus each meaningful figure. */
 @Composable
 private fun MovementLine(entry: FeedEntry) {
     val movements = entry.topMovements?.takeIf { it.isNotBlank() }
-    // The view decides a hunt's shape: `best_set` is null unless a genuinely
-    // load-bearing set exists, so a run no longer reports "1 x BW" and this
-    // screen needs no cardio special-case of its own. A run's substance is its
-    // distance, a climb's is its grade — headline whichever the hunt has.
-    // The view writes "8 x 100.0 kg"; the card shows the app's own "8 × 100.0 kg".
+    // Rep/load is a headline only for rep-scored sets. Other metrics carry their own truth.
     val headline = entry.bestSet?.takeIf { it.isNotBlank() }?.let { bestSet ->
         val exerciseName = feedBestSetExercise(entry.topMovements)
         stringResource(R.string.feed_best_set, formatFeedBestSet(bestSet, exerciseName, Units::withUnit))
     }
-        ?: entry.hardestGrade?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.feed_hardest_grade, it) }
-        ?: entry.distanceM?.takeIf { it > 0 }?.let { stringResource(R.string.feed_stat_covered, formatDistance(it)) }
+    val latestGrade = entry.hardestGrade?.takeIf { it.isNotBlank() }
+        ?.let { stringResource(R.string.feed_latest_grade, it) }
 
-    // One muted line: the best set leads, then the exercise count and duration.
+
+    // One muted line: best rep set, latest grade, depth and duration. Distance already lives in the stat line.
     val meta = buildList {
         headline?.let { add(it) }
-        if (entry.movementCount > 0) {
-            add(UiText.plural(R.plurals.common_exercises_count, entry.movementCount).asString())
-        }
+        latestGrade?.let { add(it) }
+        if (entry.movementCount > 0) add(UiText.plural(R.plurals.common_exercises_count, entry.movementCount).asString())
         entry.durationSec?.takeIf { it >= 60 }?.let { add(formatDuration(it)) }
     }
     // Bail only when there is NOTHING to show.

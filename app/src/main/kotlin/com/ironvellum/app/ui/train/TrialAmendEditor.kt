@@ -112,7 +112,7 @@ internal fun TrialAmendEditor(
                 block = shown,
                 metric = metric,
                 weighted = weighted,
-                // Neither a reference line nor a PEAK tag: the records include
+                gradeSuggestions = block.sets.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct(),
                 // this very trial, so each would compare it to itself.
                 reference = null,
                 suggestion = null,

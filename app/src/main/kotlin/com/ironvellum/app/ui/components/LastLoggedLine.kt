@@ -44,7 +44,7 @@ internal fun lastLoggedFigure(last: LastLogged, exercise: Exercise): String {
             val seconds = setFigure(exercise.metric, last.reps, last.durationSec, last.distanceM).figure
             if (load == null) lastLoggedSeconds(seconds) else "${lastLoggedSeconds(seconds)} × $load"
         }
-        ExerciseMetric.DURATION -> Words.text(UiText.res(R.string.lastlogged_minutes, setFigure(exercise.metric, last.reps, last.durationSec, last.distanceM).figure))
+        ExerciseMetric.DURATION -> setFigure(exercise.metric, last.reps, last.durationSec, last.distanceM).figure
         ExerciseMetric.DISTANCE_TIME -> setFigure(exercise.metric, last.reps, last.durationSec, last.distanceM).figure
         ExerciseMetric.ATTEMPTS_GRADE -> buildString {
             append(Words.text(UiText.plural(R.plurals.session_figure_attempts, last.reps)))

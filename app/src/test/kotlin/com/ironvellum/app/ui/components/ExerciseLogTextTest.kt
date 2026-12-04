@@ -71,4 +71,10 @@ class ExerciseLogTextTest {
         assertEquals("weighted · incline", modifierText("weighted, incline"))
         assertEquals("", modifierText(""))
     }
+    @Test
+    fun `activity figures keep exact seconds and attempts stay separate`() {
+        assertEquals("0:45", setFigure(ExerciseMetric.DURATION, 0, 45, null).figure)
+        assertEquals("5.0 km · 28:10", setFigure(ExerciseMetric.DISTANCE_TIME, 0, 1690, 5000.0).figure)
+        assertEquals("6", setFigure(ExerciseMetric.ATTEMPTS_GRADE, 6, null, null).figure)
+    }
 }

@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.ironvellum.app.R
 import com.ironvellum.app.domain.CsvWorkoutReader
 import com.ironvellum.app.domain.Exercise
+import com.ironvellum.app.domain.ExerciseMetric
+import com.ironvellum.app.domain.ImportAliases
 import com.ironvellum.app.domain.ImportedWorkouts
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.asString
@@ -254,7 +256,7 @@ fun ImportReviewOverlay(
                 else -> UiText.themedPlural(R.plurals.settings_import_review_button, R.plurals.settings_import_review_button__t, trials).asString()
             },
             onPrimary = if (ui.result == null) onImport else onDismiss,
-            primaryEnabled = !ui.importing && !ui.parsing && (ui.result != null || trials > 0),
+            primaryEnabled = !ui.importing && !ui.parsing && (ui.result != null || trials > 0) && ui.unmatched.none { ImportAliases.requiresActivityMapping(ExerciseMetric.valueOf(it.inferredMetric)) && !ui.choices.containsKey(it.rawName) },
             reserveLink = false,
         )
     }
@@ -268,7 +270,7 @@ private fun UnmatchedRow(
     onPick: (String, String?) -> Unit,
 ) {
     var picking by remember { mutableStateOf(false) }
-    val action = stringResource(if (chosen == null) R.string.settings_import_review_choose else R.string.settings_import_review_change)
+    val requiresMapping = ImportAliases.requiresActivityMapping(ExerciseMetric.valueOf(name.inferredMetric))
     val actionLabel = stringResource(
         if (chosen == null) R.string.settings_import_review_choose_label else R.string.settings_import_review_change_label,
         name.rawName,
@@ -284,7 +286,8 @@ private fun UnmatchedRow(
             )
             Text(
                 if (chosen == null) {
-                    stringResource(R.string.settings_import_review_keep_new_measured, name.inferredMetric.lowercase())
+                    if (requiresMapping) stringResource(R.string.settings_import_review_choose)
+                    else stringResource(R.string.settings_import_review_keep_new_measured, name.inferredMetric.lowercase())
                 } else {
                     stringResource(R.string.settings_import_review_maps_to, chosen)
                 },
@@ -293,7 +296,7 @@ private fun UnmatchedRow(
             )
         }
         Text(
-            action,
+            stringResource(if (chosen == null) R.string.settings_import_review_choose else R.string.settings_import_review_change),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = IronvellumColors.SystemGreen,
@@ -311,7 +314,8 @@ private fun UnmatchedRow(
                 onPick(name.rawName, exercise.name)
             },
             onDismiss = { picking = false },
-            topContent = {
+            topContent = if (requiresMapping) null else {
+                {
                 item(key = "keep_new") {
                     Column(
                         Modifier
@@ -336,7 +340,9 @@ private fun UnmatchedRow(
                         )
                     }
                 }
+                }
             },
         )
     }
+
 }

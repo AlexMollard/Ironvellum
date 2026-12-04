@@ -11,6 +11,9 @@ enum class CustomType(@StringRes private val labelRes: Int, val group: MuscleGro
     PUSH(R.string.customex_type_push, MuscleGroup.PUSH, ""),
     LEGS(R.string.customex_type_legs, MuscleGroup.LEGS, ""),
     CORE(R.string.customex_type_core, MuscleGroup.CORE, ""),
+    SPORT(R.string.musclegroup_sport, MuscleGroup.SPORT, "Sport"),
+    CLIMBING(R.string.musclegroup_climbing, MuscleGroup.CLIMBING, "Climbing"),
+    WATER(R.string.musclegroup_water, MuscleGroup.WATER, "Water"),
     CARDIO(R.string.customex_type_cardio, MuscleGroup.CARDIO, "Cardio"),
     MOBILITY(R.string.customex_type_mobility, MuscleGroup.MOBILITY, "Mobility"),
     ;
@@ -31,6 +34,7 @@ enum class CustomLogged(@StringRes private val labelRes: Int, val metric: Exerci
     REPS(R.string.customex_logged_reps, ExerciseMetric.REPS, R.string.customex_logged_reps_hint),
     HOLD(R.string.customex_logged_hold, ExerciseMetric.HOLD, R.string.customex_logged_hold_hint),
     TIME(R.string.customex_logged_time, ExerciseMetric.DURATION, R.string.customex_logged_time_hint),
+    ATTEMPTS_GRADE(R.string.session_figure_label_attempts, ExerciseMetric.ATTEMPTS_GRADE, R.string.session_grade_description),
     DISTANCE(R.string.customex_logged_distance, ExerciseMetric.DISTANCE_TIME, R.string.customex_logged_distance_hint),
     ;
 
@@ -175,6 +179,7 @@ object CustomExercises {
         val key = name.lowercase()
         if (own != null && key == cleanName(own).lowercase()) return null
         val hit = existing.firstOrNull { cleanName(it).lowercase() == key }
+            ?: ImportAliases.resolve(name, existing)?.let { alias -> existing.firstOrNull { it.equals(alias, ignoreCase = true) } }
             ?: Skills.forName(name)?.name
             ?: MuscleMap.keys.firstOrNull { it == key }?.let { name }
             ?: ExerciseLibrary.names.firstOrNull { it == key }?.let { name }

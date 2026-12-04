@@ -1619,13 +1619,13 @@
         "plain": "You've reached the first page of the feed.",
         "themed": "You've reached the first page of the tidings."
     },
-    "feed_hardest_grade": {
-        "plain": "Hardest %1$s",
-        "themed": "Hardest %1$s"
-    },
     "feed_header": {
         "plain": "Every lifter's public workouts, newest first",
         "themed": "Every Ironbound's public trials, newest first"
+    },
+    "feed_latest_grade": {
+        "plain": "Latest grade: %1$s",
+        "themed": "Latest grade: %1$s"
     },
     "feed_loading": {
         "plain": "Loading the feed…",

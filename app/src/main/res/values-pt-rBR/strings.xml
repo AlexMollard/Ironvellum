@@ -1404,6 +1404,9 @@
     <string name="session_stepper_attempts_increase">Aumentar tentativas</string>
     <string name="session_stepper_attempts_type">Digitar tentativas</string>
     <string name="session_grade_description">Graduação</string>
+    <string name="session_grade_gym_label">Grau / etiqueta da academia</string>
+    <string name="session_grade_gym_hint">ex.: V5, azul, 6B, projeto</string>
+    <string name="session_grade_block_hint">Use um bloco por grau ou problema. As tentativas ficam com o grau da academia.</string>
     <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">Abrir %1$s</string>
     <string name="session_folded_open_note_description">Abrir %1$s. Tem uma nota.</string>
@@ -1613,16 +1616,14 @@
     <string name="victory_row_rank_up">Rank de força subiu</string>
     <string name="victory_xp_caption">%1$s · finalizado</string>
     <string name="victory_xp_caption__t">%1$s · selado</string>
-    <plurals name="victory_summary">
-        <item quantity="one">Finalizado · %1$d min · %2$d série</item>
-        <item quantity="many">Finalizado · %1$d min · %2$d séries</item>
-        <item quantity="other">Finalizado · %1$d min · %2$d séries</item>
-    </plurals>
-    <plurals name="victory_summary__t">
-        <item quantity="one">Selado · %1$d min · %2$d série</item>
-        <item quantity="many">Selado · %1$d min · %2$d séries</item>
-        <item quantity="other">Selado · %1$d min · %2$d séries</item>
-    </plurals>
+    <string name="workoutdetail_duration_label">Duração do treino</string>
+    <string name="workoutdetail_duration_edit">Editar duração do treino</string>
+    <string name="workoutdetail_duration_title">Duração do treino</string>
+    <string name="workoutdetail_duration_field">Tempo</string>
+    <string name="workoutdetail_duration_hint">Use minutos, m:ss ou h:mm:ss. Por exemplo, 120 ou 2:00:00.</string>
+    <string name="workoutdetail_duration_recorded">Usar tempo registrado</string>
+    <plurals name="victory_summary"><item quantity="one">Finalizado · %1$s · %2$d série</item><item quantity="many">Finalizado · %1$s · %2$d séries</item><item quantity="other">Finalizado · %1$s · %2$d séries</item></plurals>
+    <plurals name="victory_summary__t"><item quantity="one">Selado · %1$s · %2$d série</item><item quantity="many">Selado · %1$s · %2$d séries</item><item quantity="other">Selado · %1$s · %2$d séries</item></plurals>
     <string name="victory_reopen_offer">Finalizou cedo demais? Continue</string>
     <string name="victory_reopen_offer__t">Selou cedo demais? Continue</string>
     <string name="victory_share_button">Compartilhar treino</string>
@@ -5648,7 +5649,7 @@
     <string name="feed_stat_held">%1$ds sustentados</string>
     <string name="feed_stat_covered">%1$s percorridos</string>
     <string name="feed_best_set">Melhor %1$s</string>
-    <string name="feed_hardest_grade">Maior dificuldade: %1$s</string>
+    <string name="feed_latest_grade">Último grau %1$s</string>
     <string name="feed_time_just_now">agora mesmo</string>
     <string name="feed_time_minutes_ago">há %1$dmin</string>
     <string name="feed_time_hours_ago">há %1$dh</string>

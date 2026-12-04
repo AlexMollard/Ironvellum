@@ -61,6 +61,10 @@ import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.Exercise
 import com.ironvellum.app.domain.ExerciseMetric
 import com.ironvellum.app.domain.MovementDifficulty
+import com.ironvellum.app.domain.SessionClock
+
+import com.ironvellum.app.domain.elapsedSeconds
+import com.ironvellum.app.domain.isStrength
 import com.ironvellum.app.domain.SessionSet
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.domain.WorkoutSession
@@ -282,7 +286,7 @@ private fun WorkoutLogList(
                 InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     entries.forEachIndexed { index, (session, sets) ->
                         if (index > 0) InkDivider()
-                        LogRow(session, sets, onClick = { onOpenWorkout(session.id) })
+                        LogRow(session, sets, ui.exercises, onClick = { onOpenWorkout(session.id) })
                     }
                 }
             }
@@ -307,31 +311,26 @@ private fun totalsLine(
     exercises: Map<Long, Exercise>,
 ): String {
     val doneSets = history.flatMap { it.second }.filter { it.done }
+    val strengthSets = doneSets.filter { figureMetric(it, exercises).isStrength }
     val totals = metricTotals(doneSets) { set -> figureMetric(set, exercises) }
-    val trials = history.size
     return buildList {
-        add(UiText.themedPlural(R.plurals.workoutlog_totals_trials, R.plurals.workoutlog_totals_trials__t, trials).asString())
-        add(UiText.plural(R.plurals.common_sets_count, doneSets.size).asString())
-        add(UiText.plural(R.plurals.workoutlog_totals_reps, totals.reps, "%,d".fmt(totals.reps)).asString())
+        add(UiText.themedPlural(R.plurals.workoutlog_totals_trials, R.plurals.workoutlog_totals_trials__t, history.size).asString())
+        if (strengthSets.isNotEmpty()) add(UiText.plural(R.plurals.common_sets_count, strengthSets.size).asString())
+        if (totals.reps > 0) add(UiText.plural(R.plurals.workoutlog_totals_reps, totals.reps, "%,d".fmt(totals.reps)).asString())
         if (totals.heldSeconds > 0) add(UiText.res(R.string.workoutlog_totals_held, "%,d".fmt(totals.heldSeconds)).asString())
-        if (totals.attempts > 0) add(UiText.plural(R.plurals.workoutlog_totals_attempts, totals.attempts, "%,d".fmt(totals.attempts)).asString())
         if (totals.km > 0) add(UiText.res(R.string.workoutlog_totals_km, Distances.withUnit(totals.km * 1000.0, Units.current)).asString())
-        if (totals.secondsWorked > 0) add(UiText.res(R.string.workoutlog_minutes, (totals.secondsWorked + 59) / 60).asString())
+        if (totals.secondsWorked > 0) add(SessionClock.activityDuration(totals.secondsWorked))
+        if (totals.attempts > 0) add(UiText.plural(R.plurals.workoutlog_totals_attempts, totals.attempts, "%,d".fmt(totals.attempts)).asString())
+        doneSets.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct().takeIf { it.isNotEmpty() }?.let { add(it.joinToString(" · ")) }
     }.joinToString(" · ")
 }
 
-/** "52 min", or "1 h 5 min"; null while a trial is unsealed. */
-internal fun trialDuration(session: WorkoutSession): UiText? {
-    val minutes = session.completedAtMs?.let { ((it - session.startedAtMs) / 60_000L).coerceAtLeast(0) } ?: return null
-    return when {
-        minutes < 1L -> UiText.res(R.string.workoutlog_duration_under_minute)
-        minutes < 60L -> UiText.res(R.string.workoutlog_minutes, minutes)
-        else -> UiText.res(R.string.workoutlog_duration_hours_minutes, minutes / 60, minutes % 60)
-    }
-}
+/** Exact sealed or overridden duration; null while a trial is unsealed. */
+internal fun trialDuration(session: WorkoutSession): UiText? =
+    session.elapsedSeconds()?.let { UiText.Raw(SessionClock.activityDuration(it)) }
 
 @Composable
-private fun LogRow(session: WorkoutSession, sets: List<SessionSet>, onClick: () -> Unit) {
+private fun LogRow(session: WorkoutSession, sets: List<SessionSet>, exercises: Map<Long, Exercise>, onClick: () -> Unit) {
     val doneCount = sets.count { it.done }
     Row(
         Modifier
@@ -357,8 +356,10 @@ private fun LogRow(session: WorkoutSession, sets: List<SessionSet>, onClick: () 
                 listOfNotNull(
                     formatDate(session.completedAtMs ?: session.startedAtMs, stringResource(R.string.workoutlog_date_pattern)),
                     trialDuration(session)?.asString(),
-                    UiText.plural(R.plurals.common_sets_count, doneCount).asString(),
-                    // A zero strength score is no score (no bodyweight logged, or an activity-only trial).
+                    if (sets.any { it.done && figureMetric(it, exercises).isStrength })
+                        UiText.plural(R.plurals.common_sets_count, doneCount).asString()
+                    else null,
+                    if (sets.none { it.done && figureMetric(it, exercises).isStrength }) activitySummary(sets, exercises) else null,
                     session.strengthScore.takeIf { it > 0 }?.let { UiText.res(R.string.workoutlog_strength_score, "%,d".fmt(it)).asString() },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -401,11 +402,33 @@ private fun LogRow(session: WorkoutSession, sets: List<SessionSet>, onClick: () 
 private fun isHoldSet(set: SessionSet, exercises: Map<Long, Exercise>): Boolean =
     MovementDifficulty.isHoldSet(exercises[set.exerciseId]?.metric, set.exerciseName, set.modifiers)
 
-/**
- * Which unit a set's figure is counted in. A legacy hold row catalogued as
- * REPS still holds seconds, so the name/modifier hold detection overrides the
- * catalogue before anything sums its `reps` as repetitions.
- */
+/** Summary for an activity-only history row: never disguises attempts as repetitions. */
+@Composable
+private fun activitySummary(sets: List<SessionSet>, exercises: Map<Long, Exercise>): String? {
+    val rows = sets.filter { it.done }.groupBy { it.exerciseId }
+    return rows.mapNotNull { (id, group) ->
+        when (exercises[id]?.metric) {
+            ExerciseMetric.DISTANCE_TIME -> {
+                val distance = group.sumOf { it.distanceM ?: 0.0 }
+                val seconds = group.sumOf { it.durationSec ?: 0 }
+                val name = group.first().exerciseName.ifBlank { exercises[id]?.name.orEmpty() }
+                buildList {
+                    if (distance > 0.0) add(Distances.withUnit(distance, Units.current))
+                    if (seconds > 0) add(SessionClock.activityDuration(seconds))
+                    SessionClock.activityPace(name, distance, seconds, Units.current == com.ironvellum.app.domain.LoadUnit.LB)?.let(::add)
+                }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+            }
+            ExerciseMetric.DURATION -> group.sumOf { it.durationSec ?: 0 }.takeIf { it > 0 }?.let(SessionClock::activityDuration)
+            ExerciseMetric.ATTEMPTS_GRADE -> buildList {
+                val attempts = group.sumOf { it.reps }
+                if (attempts > 0) add(UiText.plural(R.plurals.workoutdetail_attempts_count, attempts).asString())
+                group.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct().takeIf { it.isNotEmpty() }?.let { add(it.joinToString(" · ")) }
+            }.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+            else -> null
+        }
+    }.takeIf { it.isNotEmpty() }?.joinToString(" / ")
+}
+
 private fun figureMetric(set: SessionSet, exercises: Map<Long, Exercise>): ExerciseMetric =
     if (isHoldSet(set, exercises)) ExerciseMetric.HOLD
     else exercises[set.exerciseId]?.metric ?: ExerciseMetric.REPS

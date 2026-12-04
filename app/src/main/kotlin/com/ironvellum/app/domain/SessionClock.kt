@@ -1,5 +1,7 @@
 package com.ironvellum.app.domain
 
+import kotlin.math.roundToInt
+
 import com.ironvellum.app.R
 import com.ironvellum.app.data.Words
 
@@ -60,16 +62,19 @@ object SessionClock {
     val PLAUSIBLE_SET_SECONDS = 60..600
 
     /**
-     * One completed session's seconds per done set, or null when it says
-     * nothing about pace: live, imported (its clock is the source app's), no
-     * done sets, or outside [PLAUSIBLE_SET_SECONDS].
+     * One completed session's exact seconds per done set, or null for live,
+     * imported, activity-bearing, empty or implausible sessions.
      */
-    fun sessionPace(session: WorkoutSession, sets: List<SessionSet>): Int? {
-        val completed = session.completedAtMs ?: return null
-        if (session.imported) return null
+    fun sessionPace(
+        session: WorkoutSession,
+        sets: List<SessionSet>,
+        metricOf: (SessionSet) -> ExerciseMetric? = { null },
+    ): Int? {
+        val seconds = session.elapsedSeconds() ?: return null
+        if (session.imported || sets.any { set -> metricOf(set)?.isStrength == false }) return null
         val done = sets.count { it.done }
         if (done == 0) return null
-        val perSet = ((completed - session.startedAtMs) / 1000 / done).toInt()
+        val perSet = seconds / done
         return perSet.takeIf { it in PLAUSIBLE_SET_SECONDS }
     }
 
@@ -78,10 +83,13 @@ object SessionClock {
      * null below [PACE_MIN_SESSIONS]. The median, so one slow day (a long
      * chat between sets) does not drag every estimate.
      */
-    fun medianPace(history: List<Pair<WorkoutSession, List<SessionSet>>>): Int? {
+    fun medianPace(
+        history: List<Pair<WorkoutSession, List<SessionSet>>>,
+        metricOf: (SessionSet) -> ExerciseMetric? = { null },
+    ): Int? {
         val paces = history
             .sortedByDescending { it.first.startedAtMs }
-            .mapNotNull { (session, sets) -> sessionPace(session, sets) }
+            .mapNotNull { (session, sets) -> sessionPace(session, sets, metricOf) }
             .take(PACE_WINDOW)
         if (paces.size < PACE_MIN_SESSIONS) return null
         val sorted = paces.sorted()
@@ -124,12 +132,18 @@ object SessionClock {
             secondsPerSet(preset?.id, preset?.working.orEmpty().mapTo(HashSet()) { it.exerciseId })
     }
 
-    fun pace(history: List<Pair<WorkoutSession, List<SessionSet>>>): Pace = Pace(
-        overall = medianPace(history),
-        byPreset = history
-            .filter { it.first.presetId != null }
-            .groupBy { it.first.presetId!! },
-    )
+    fun pace(
+        history: List<Pair<WorkoutSession, List<SessionSet>>>,
+        metricOf: (SessionSet) -> ExerciseMetric? = { null },
+    ): Pace {
+        val strengthOnly = history.filterNot { (_, sets) -> sets.any { metricOf(it)?.isStrength == false } }
+        return Pace(
+            overall = medianPace(strengthOnly, metricOf),
+            byPreset = strengthOnly
+                .filter { it.first.presetId != null }
+                .groupBy { it.first.presetId!! },
+        )
+    }
 
     /**
      * Clock time one session set costs. With a measured [paceSeconds] a
@@ -248,8 +262,24 @@ object SessionClock {
         ),
     )
 
-    /** "4:07" under an hour, "1:04:07" past it. A clock set backwards reads 0:00. */
-    fun elapsedLabel(elapsedMs: Long): String {
-        return ClockText.elapsed(elapsedMs.coerceAtLeast(0) / 1000)
+    /** Average pace for distance work, at the unit the result is displayed in. */
+    fun activityPace(exerciseName: String, distanceM: Double?, durationSec: Int?, imperial: Boolean = false): String? {
+        val distance = distanceM?.takeIf { it > 0.0 } ?: return null
+        val seconds = durationSec?.takeIf { it > 0 } ?: return null
+        val name = exerciseName.lowercase()
+        val (unitM, suffix) = when {
+            "swim" in name -> 100.0 to "/100m"
+            "run" in name || "jog" in name || "sprint" in name || "cycl" in name || "bike" in name ->
+                (if (imperial) 1609.344 else 1000.0) to if (imperial) "/mi" else "/km"
+            else -> return null
+        }
+        return ClockText.minutesSeconds((seconds * unitM / distance).roundToInt().toLong()) + suffix
     }
+
+    /** Exact elapsed activity time, without dropping seconds. */
+    fun activityDuration(durationSec: Int): String = ClockText.elapsed(durationSec.coerceAtLeast(0).toLong())
+
+    /** "4:07" under an hour, "1:04:07" past it. A clock set backwards reads 0:00. */
+    fun elapsedLabel(elapsedMs: Long): String =
+        ClockText.elapsed(elapsedMs.coerceAtLeast(0) / 1000)
 }

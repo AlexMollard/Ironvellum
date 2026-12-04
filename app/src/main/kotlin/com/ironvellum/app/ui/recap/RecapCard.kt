@@ -27,6 +27,9 @@ import com.ironvellum.app.R
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.LoadUnit
+import com.ironvellum.app.domain.Distances
+import com.ironvellum.app.domain.SessionClock
+
 import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.RecapKind
 import com.ironvellum.app.domain.UiText
@@ -123,13 +126,19 @@ object RecapCard {
         }
         canvas.drawText(versus, MARGIN, 528f, text(fonts.medium, 34f, palette.muted))
 
-        // Sets, volume, time.
+        // Sets/volume for lifting; distance/time/attempts for activity-only weeks.
         val columnWidth = (RIGHT - MARGIN - 64f) / 3f
-        stat(canvas, fonts, palette, MARGIN, context.getString(R.string.recap_stat_sets_label), stats.sets.toString(), null)
-        val (volume, volumeUnit) = volumeFigure(stats.volumeKg, locale)
-        stat(canvas, fonts, palette, MARGIN + columnWidth + 32f, context.getString(R.string.recap_stat_volume_label), volume, volumeUnit)
-        val (time, timeUnit) = timeFigure(stats.minutes)
-        stat(canvas, fonts, palette, MARGIN + 2 * (columnWidth + 32f), context.getString(R.string.recap_stat_time_label), time, timeUnit)
+        if (stats.activities.isNotEmpty() && stats.lifts.isEmpty()) {
+            stat(canvas, fonts, palette, MARGIN, context.getString(R.string.preseteditor_distance_label), if (stats.distanceM > 0.0) Distances.withUnit(stats.distanceM, Units.current) else "—", null)
+            stat(canvas, fonts, palette, MARGIN + columnWidth + 32f, context.getString(R.string.recap_stat_time_label), SessionClock.activityDuration(stats.activitySeconds), null)
+            stat(canvas, fonts, palette, MARGIN + 2 * (columnWidth + 32f), context.getString(R.string.preseteditor_attempts_label), stats.attempts.toString(), null)
+        } else {
+            stat(canvas, fonts, palette, MARGIN, context.getString(R.string.recap_stat_sets_label), stats.sets.toString(), null)
+            val (volume, volumeUnit) = volumeFigure(stats.volumeKg, locale)
+            stat(canvas, fonts, palette, MARGIN + columnWidth + 32f, context.getString(R.string.recap_stat_volume_label), volume, volumeUnit)
+            val elapsed = (stats.durationSeconds.takeIf { it > 0 } ?: stats.minutes * 60).toInt()
+            stat(canvas, fonts, palette, MARGIN + 2 * (columnWidth + 32f), context.getString(R.string.recap_stat_time_label), SessionClock.activityDuration(elapsed), null)
+        }
 
         // New records, as many as fit above the footer.
         val records = if (options.records) stats.records.take(MAX_RECORDS) else emptyList()
@@ -158,6 +167,24 @@ object RecapCard {
                 canvas.drawText(TextUtils.ellipsize(record.label, TextPaint(name), room, TextUtils.TruncateAt.END).toString(), nameLeft, centre + if (twoLines) -6f else 14f, name)
                 canvas.drawText(setText, setRight, centre + if (twoLines) 34f else 12f, set)
                 canvas.drawText(gainText, RIGHT, centre + if (twoLines) -6f else 14f, gain)
+            }
+        }
+        if (records.isEmpty() && stats.activities.isNotEmpty() && stats.lifts.isEmpty()) {
+            canvas.drawText(context.getString(R.string.recap_done_title).uppercase(locale), MARGIN, 794f, text(fonts.medium, 26f, palette.muted, spacing = 4f))
+            val name = text(fonts.semibold, 40f, palette.ink)
+            val figure = text(fonts.medium, 30f, palette.muted, align = Paint.Align.RIGHT)
+            stats.activities.take(MAX_RECORDS).forEachIndexed { i, activity ->
+                val top = 817f + i * ROW
+                canvas.drawRect(MARGIN, top, RIGHT, top + 2f, fill(palette.rune))
+                val centre = top + 2f + (ROW - 2f) / 2f
+                val summary = buildList {
+                    if (activity.distanceM > 0.0) add(Distances.withUnit(activity.distanceM, Units.current))
+                    if (activity.seconds > 0) add(SessionClock.activityDuration(activity.seconds))
+                    if (activity.attempts > 0) add(context.resources.getQuantityString(R.plurals.workoutdetail_attempts_count, activity.attempts, activity.attempts))
+                    if (activity.grades.isNotEmpty()) add(activity.grades.joinToString(" · "))
+                }.joinToString(" · ")
+                canvas.drawText(activity.label, MARGIN, centre + 14f, name)
+                canvas.drawText(summary, RIGHT, centre + 12f, figure)
             }
         }
 

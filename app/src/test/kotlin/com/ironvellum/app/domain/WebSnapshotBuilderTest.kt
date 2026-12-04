@@ -150,6 +150,13 @@ class WebSnapshotBuilderTest {
         assertTrue(pull.variations.any { it.key.contains("archer", ignoreCase = true) })
         assertTrue(pull.variations.all { it.points.isNotEmpty() })
     }
+    @Test fun explicitDurationOverridesSnapshotClock() {
+        val input = WebSnapshotFixtures.input()
+        val changed = input.copy(history = input.history.mapIndexed { index, pair ->
+            if (index == 0) pair.first.copy(durationOverrideSec = 125) to pair.second else pair
+        })
+        assertEquals(2, WebSnapshotBuilder.sessionEntries(changed).getValue(changed.history.first().first.id).min)
+    }
     @Test fun customExerciseHasNoArt() {
         assertNull(WebSnapshotBuilder.liftEntries(WebSnapshotFixtures.input()).first { it.name == "Fictional lift" }.art)
     }

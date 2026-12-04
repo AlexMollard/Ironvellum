@@ -202,7 +202,7 @@ internal fun CustomExerciseSheet(
                     value = logged.label,
                     subline = logged.hint,
                     contentPadding = PaddingValues(vertical = 8.dp),
-                    onClick = { open(ExerciseOption.LOGGED) },
+                    onClick = if (editing == null) ({ open(ExerciseOption.LOGGED) }) else null,
                 )
                 InkDivider()
                 ListRow(

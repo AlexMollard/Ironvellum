@@ -1439,6 +1439,9 @@
     <string name="session_stepper_attempts_increase">Increase attempts</string>
     <string name="session_stepper_attempts_type">Type attempts</string>
     <string name="session_grade_description">Grade</string>
+    <string name="session_grade_gym_label">Grade / gym label</string>
+    <string name="session_grade_gym_hint">e.g. V5, blue, 6B, project</string>
+    <string name="session_grade_block_hint">Use one block for each grade or problem. Attempts and the gym’s grade stay together.</string>
     <!-- Example of a bouldering grade, shown faintly in the empty grade field. -->
     <string name="session_grade_hint">V5</string>
 
@@ -1675,9 +1678,15 @@
     <!-- Themed wording of victory_xp_caption. Caption on the XP page. %1$s is the workout title. -->
     <string name="victory_xp_caption__t">%1$s · sealed</string>
     <!-- Summary line: %1$d minutes, %2$d sets (the plural follows the sets). -->
-    <plurals name="victory_summary"><item quantity="one">Finished · %1$d min · %2$d set</item><item quantity="other">Finished · %1$d min · %2$d sets</item></plurals>
-    <!-- Themed wording of victory_summary. Summary line: %1$d minutes, %2$d sets (the plural follows the sets). -->
-    <plurals name="victory_summary__t"><item quantity="one">Sealed · %1$d min · %2$d set</item><item quantity="other">Sealed · %1$d min · %2$d sets</item></plurals>
+    <string name="workoutdetail_duration_label">Workout duration</string>
+    <string name="workoutdetail_duration_edit">Edit workout duration</string>
+    <string name="workoutdetail_duration_title">Workout duration</string>
+    <string name="workoutdetail_duration_field">Time</string>
+    <string name="workoutdetail_duration_hint">Use minutes, m:ss, or h:mm:ss. For example 120 or 2:00:00.</string>
+    <string name="workoutdetail_duration_recorded">Use recorded time</string>
+    <plurals name="victory_summary"><item quantity="one">Finished · %1$s · %2$d set</item><item quantity="other">Finished · %1$s · %2$d sets</item></plurals>
+    <!-- Themed wording of victory_summary. Summary line: %1$s duration, %2$d sets (the plural follows the sets). -->
+    <plurals name="victory_summary__t"><item quantity="one">Sealed · %1$s · %2$d set</item><item quantity="other">Sealed · %1$s · %2$d sets</item></plurals>
     <string name="victory_reopen_offer">Finished too soon? Keep going</string>
     <string name="victory_reopen_offer__t">Sealed too soon? Keep going</string>
     <string name="victory_share_button">Share workout</string>
@@ -6348,7 +6357,7 @@
     <!-- Headline of the best set on a card. %1$s is the set, such as "8 × 100.0 kg". -->
     <string name="feed_best_set">Best %1$s</string>
     <!-- Headline of a climb. %1$s is the hardest grade climbed. -->
-    <string name="feed_hardest_grade">Hardest %1$s</string>
+    <string name="feed_latest_grade">Latest grade: %1$s</string>
     <!-- Relative times on every social surface. -->
     <string name="feed_time_just_now">just now</string>
     <!-- %1$d is minutes, written with its unit, such as "5m ago". -->

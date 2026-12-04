@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 internal sealed interface SnapshotDecision {
@@ -277,6 +278,7 @@ class CloudSync private constructor(
             val titles = repo.observeUnlockedTitles().first()
 
             val completed = history.filter { (session, _) -> session.completedAtMs != null }
+            val exerciseMetrics = repo.observeExercises().first().associate { it.id to it.metric }
             // Push only what changed since the last successful sync: a new
             // session differs from "never pushed", an edited one from its old
             // fingerprint — so edits re-push without any updated-at column.
@@ -309,7 +311,7 @@ class CloudSync private constructor(
             val cards = if (feedReady(schemaVersion)) {
                 runCatching { FeedCardJson.cards(completed, repo.observeExercises().first().associateBy { it.id }) }.getOrNull()
             } else null
-            val pending = pendingForPush(completed, watermark, cards.orEmpty())
+            val pending = pendingForPush(completed, watermark, cards.orEmpty(), schemaVersion)
             val level = Xp.progress(profile.totalXp).level
             // Same rule as Today and the deeds: rest days are rest, so the
             // leaderboard cannot publish a different streak from the one the
@@ -443,7 +445,7 @@ class CloudSync private constructor(
             var setCount = 0
             for (batch in pending.chunked(SESSION_BATCH)) {
                 val pushedBatch = mutableListOf<Pair<WorkoutSession, List<SessionSet>>>()
-                val sessionDtos = batch.map { (session, _) -> sessionDto(me.userId, session, cards) }
+                val sessionDtos = batch.map { (session, _) -> sessionDto(me.userId, session, cards, schemaVersion) }
                 val pendingIds = batch.map { it.first.id }
                 val cloudIds = uploadSessionRows(client, me.userId, sessionDtos, pendingIds)
 
@@ -482,6 +484,7 @@ class CloudSync private constructor(
                                     durationSec = set.durationSec,
                                     distanceM = set.distanceM,
                                     grade = set.grade,
+                                    metric = if (schemaVersion != null && schemaVersion >= 38) exerciseMetrics[set.exerciseId]?.name else null,
                                     exercisePosition = set.exercisePosition,
                                 ),
                             )
@@ -546,7 +549,7 @@ class CloudSync private constructor(
                 }
                 sessionCount += sessionDtos.size
                 pushedNow += pushedBatch
-                pushedBatch.forEach { (session, sets) -> progress[session.id] = pushFingerprint(session, sets, cards?.get(session.id)) }
+                pushedBatch.forEach { (session, sets) -> progress[session.id] = pushFingerprint(session, sets, cards?.get(session.id), schemaVersion) }
                 repo.recordPushWatermark(progress.filterKeys { it in completedIds })
             }
 
@@ -555,7 +558,7 @@ class CloudSync private constructor(
             if (webAvailable) {
                 attempt {
                     importedOnServer = serverLocalIds(client, me.userId, "imported_sessions")
-                    val importedPending = pendingImportedForPush(completed, storedWatermark.filterKeys { it in importedOnServer })
+                    val importedPending = pendingImportedForPush(completed, storedWatermark.filterKeys { it in importedOnServer }, schemaVersion)
                     for ((session, sets) in importedPending) {
                         // A set the cloud would refuse is left out and reported, once: it must not keep the
                         // rest of the workout (or every push after it) from syncing.
@@ -571,11 +574,12 @@ class CloudSync private constructor(
                                 note = WireLimits.clamp(session.note, WireLimits.SESSION_NOTE_MAX),
                                 startedAt = Instant.ofEpochMilli(session.startedAtMs).toString(),
                                 completedAt = session.completedAtMs?.let { Instant.ofEpochMilli(it).toString() },
+                                durationOverrideSec = if (schemaVersion != null && schemaVersion >= 38) session.durationOverrideSec?.let(::JsonPrimitive) ?: JsonNull else null,
                                 editedAt = session.editedAtMs?.let { Instant.ofEpochMilli(it).toString() },
                             )
                             uploadImportedSession(client, dto, pushable)
                             importedPushed += session to sets
-                            progress[session.id] = pushFingerprint(session, sets)
+                            progress[session.id] = pushFingerprint(session, sets, schemaVersion = schemaVersion)
                             repo.recordPushWatermark(progress.filterKeys { it in completedIds })
                         }.onFailure { webFailure(it) }
                         if (!webAvailable) break
@@ -2138,15 +2142,17 @@ class CloudSync private constructor(
             completed: List<Pair<WorkoutSession, List<SessionSet>>>,
             watermark: Map<Long, Int>,
             cards: Map<Long, FeedCard> = emptyMap(),
+            schemaVersion: Int? = null,
         ): List<Pair<WorkoutSession, List<SessionSet>>> = completed
             .filterNot { (session, _) -> session.imported }
-            .filter { (session, sets) -> pushFingerprint(session, sets, cards[session.id]) != watermark[session.id] }
+            .filter { (session, sets) -> pushFingerprint(session, sets, cards[session.id], schemaVersion) != watermark[session.id] }
         internal fun pendingImportedForPush(
             completed: List<Pair<WorkoutSession, List<SessionSet>>>,
             watermark: Map<Long, Int>,
+            schemaVersion: Int? = null,
         ): List<Pair<WorkoutSession, List<SessionSet>>> = completed
             .filter { (session, _) -> session.imported }
-            .filter { (session, sets) -> pushFingerprint(session, sets) != watermark[session.id] }
+            .filter { (session, sets) -> pushFingerprint(session, sets, schemaVersion = schemaVersion) != watermark[session.id] }
 
         internal fun <T> chunks(rows: List<T>, size: Int = 500): List<List<T>> = rows.chunked(size)
 
@@ -2202,12 +2208,13 @@ class CloudSync private constructor(
             FeedCardJson.build(session, sets, book, exercises)
 
         /** [cards] is null below schema 32: the `feed_card` key is then left out of the row entirely. */
-        internal fun sessionDto(userId: String, session: WorkoutSession, cards: Map<Long, FeedCard>?): SessionDto = SessionDto(
+        internal fun sessionDto(userId: String, session: WorkoutSession, cards: Map<Long, FeedCard>?, schemaVersion: Int? = 38): SessionDto = SessionDto(
             userId = userId,
             localId = session.id,
             label = session.label,
             startedAt = Instant.ofEpochMilli(session.startedAtMs).toString(),
             completedAt = session.completedAtMs?.let { Instant.ofEpochMilli(it).toString() },
+            durationOverrideSec = if (schemaVersion != null && schemaVersion >= 38) session.durationOverrideSec?.let(::JsonPrimitive) ?: JsonNull else null,
             xpAwarded = session.xpAwarded,
             strengthScore = session.strengthScore,
             title = session.title,
@@ -2231,7 +2238,7 @@ class CloudSync private constructor(
          * uploads, sets included. Equality with the stored watermark means
          * "the cloud already holds exactly this", so the session is skipped.
          */
-        internal fun pushFingerprint(session: WorkoutSession, sets: List<SessionSet>, card: FeedCard? = null): Int {
+        internal fun pushFingerprint(session: WorkoutSession, sets: List<SessionSet>, card: FeedCard? = null, schemaVersion: Int? = null): Int {
             val fields = arrayOf<Any?>(
                 session.label,
                 session.title,
@@ -2261,6 +2268,10 @@ class CloudSync private constructor(
             // The amended stamp follows the same rule: it joins only once set,
             // so never-amended history keeps the fingerprint it was pushed at.
             val extra = buildList<Any> {
+                if (schemaVersion != null && schemaVersion >= 38) {
+                    add("activity-metrics-38")
+                    session.durationOverrideSec?.let { add(it) }
+                }
                 if (session.audience != SessionAudience.PROFILE) add(session.audience.wire)
                 session.editedAtMs?.let { add(it) }
                 // The card joins only from schema 32, so a fingerprint taken below it is unchanged. It is the

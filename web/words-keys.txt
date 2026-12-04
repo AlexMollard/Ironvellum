@@ -162,7 +162,7 @@ feed_best_set
 feed_check_again
 feed_empty
 feed_end
-feed_hardest_grade
+feed_latest_grade
 feed_header
 feed_loading
 feed_loading_more

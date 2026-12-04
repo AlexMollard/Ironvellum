@@ -286,11 +286,10 @@ class PresetEditorViewModel(
 
     fun swapEntry(index: Int, exercise: Exercise) {
         val entry = _ui.value.entries.getOrNull(index) ?: return
-        val kept = if (exercise.metric == ExerciseMetric.REPS) entry else entry.copy(reps = "", weight = "")
+        val kept = if (exercise.metric == ExerciseMetric.REPS) entry else entry.copy(sets = "1", reps = "", weight = "")
         draft = _ui.value.copy(exercises = catalogueWith(exercise))
         updateEntry(index, kept.copy(exerciseId = exercise.id, exerciseName = exercise.name))
     }
-
     private fun catalogueWith(exercise: Exercise): List<Exercise> {
         val catalogue = _ui.value.exercises
         val index = catalogue.indexOfFirst { it.id == exercise.id }
@@ -423,14 +422,14 @@ class PresetEditorViewModel(
 }
 
 /**
- * A freshly picked exercise's row. Sets × reps defaults only suit REPS work:
- * other metrics keep the target fields empty, as a metric switch does.
+ * A freshly picked exercise's row. One block starts timed, distance and attempts work; sets x reps defaults only suit
+ * REPS work. The target figure itself remains blank until the lifter supplies it.
  */
 internal fun newEntry(exercise: Exercise): EditorEntry =
     if (exercise.metric == ExerciseMetric.REPS) {
         EditorEntry(exercise.id, exercise.name, sets = "3", reps = "10", weight = "", modifiers = "")
     } else {
-        EditorEntry(exercise.id, exercise.name, sets = "3", reps = "", weight = "", modifiers = "")
+        EditorEntry(exercise.id, exercise.name, sets = "1", reps = "", weight = "", modifiers = "")
     }
 
 /**

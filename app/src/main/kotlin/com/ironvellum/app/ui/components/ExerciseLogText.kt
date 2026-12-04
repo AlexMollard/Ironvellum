@@ -42,7 +42,7 @@ private fun figureText(exercise: Exercise, set: ExerciseLogSet): String = when (
     ExerciseMetric.REPS -> set.figure.toString()
     ExerciseMetric.HOLD -> Words.text(UiText.res(R.string.explorer_set_hold, set.figure))
     else -> setFigure(exercise.metric, set.figure, set.durationSec, set.distanceM).let { fig ->
-        if (exercise.metric == ExerciseMetric.DISTANCE_TIME) fig.figure else "${fig.figure} ${fig.noun.lowercase()}"
+        if (exercise.metric == ExerciseMetric.DISTANCE_TIME || exercise.metric == ExerciseMetric.DURATION) fig.figure else "${fig.figure} ${fig.noun.lowercase()}"
     } + (set.grade?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
 }
 

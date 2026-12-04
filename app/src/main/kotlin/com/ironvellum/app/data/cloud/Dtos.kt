@@ -92,6 +92,9 @@ data class SessionDto(
     @SerialName("label") val label: String,
     @SerialName("started_at") val startedAt: String,
     @SerialName("completed_at") val completedAt: String?,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("duration_override_sec") val durationOverrideSec: JsonElement? = null,
     @SerialName("xp_awarded") val xpAwarded: Int,
     @SerialName("strength_score") val strengthScore: Int,
     // Public, feed-facing texts. Empty strings hit the DB default; the
@@ -140,6 +143,9 @@ data class SessionSetDto(
     @SerialName("duration_sec") val durationSec: Int? = null,
     @SerialName("distance_m") val distanceM: Double? = null,
     @SerialName("grade") val grade: String? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("metric") val metric: String? = null,
     // Order of the exercise within the workout. Nullable and defaulted so a
     // row written before schema 20 still decodes; the ally workout view sorts
     // nulls last.
@@ -169,6 +175,9 @@ data class ImportedSessionDto(
     @SerialName("note") val note: String,
     @SerialName("started_at") val startedAt: String,
     @SerialName("completed_at") val completedAt: String?,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("duration_override_sec") val durationOverrideSec: JsonElement? = null,
     @SerialName("edited_at") val editedAt: String?,
 )
 
@@ -385,12 +394,13 @@ data class FeedEntry(
     val strengthScore: Int,
     val setsDone: Int,
     val repsDone: Int,
+    val attemptsDone: Int = 0,
     /** Seconds held across the session's static holds; 0 when it had none. */
     val heldSeconds: Int,
     val currentTitleId: String?,
     val likeCount: Int,
     val likedByMe: Boolean,
-    /** Up to 3 heaviest-volume movements, " · "-joined; null for archives written before this column. */
+    /** Up to 3 movements in recorded exercise order; null for old archives. */
     val topMovements: String?,
     /**
      * Headline set like "8 x 80.0 kg" or "6 x BW". Null when the hunt had no
@@ -400,10 +410,10 @@ data class FeedEntry(
     val bestSet: String?,
     /** Metres covered, null when the hunt covered none. */
     val distanceM: Double?,
-    /** Hardest grade attempted, free text (V-scale, Font, YDS all differ). */
+    /** Latest non-blank grade, retained under its historical model property name. */
     val hardestGrade: String?,
     val movementCount: Int,
-    /** Session duration in seconds; null when a timestamp is missing. */
+    /** Session duration in seconds, with the server's explicit override already applied. */
     val durationSec: Int?,
     val commentCount: Int = 0,
     /** Reaction kind -> count; kinds this build does not know are left out. [likeCount] is the total. */
@@ -443,7 +453,9 @@ data class FeedEntryDto(
     @SerialName("best_set") val bestSet: String? = null,
     @SerialName("duration_sec") val durationSec: Int? = null,
     @SerialName("distance_m") val distanceM: Double? = null,
+    // Legacy wire and property names retained; semantics are latest grade.
     @SerialName("hardest_grade") val hardestGrade: String? = null,
+    @SerialName("attempts_done") val attemptsDone: Long = 0,
     @SerialName("movement_count") val movementCount: Int = 0,
     // Later columns, all defaulted so a view from an older schema still decodes.
     @SerialName("comment_count") val commentCount: Int = 0,
@@ -477,6 +489,7 @@ data class FeedEntryDto(
         strengthScore = strengthScore,
         setsDone = setsDone,
         repsDone = repsDone.toInt(),
+        attemptsDone = attemptsDone.toInt(),
         heldSeconds = heldSeconds.toInt(),
         currentTitleId = currentTitleId,
         likeCount = likeCount,

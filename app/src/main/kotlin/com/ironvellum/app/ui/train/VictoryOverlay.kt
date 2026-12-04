@@ -56,6 +56,7 @@ import com.ironvellum.app.data.Repository
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.RepMax
 import com.ironvellum.app.domain.SessionPeaks
+import com.ironvellum.app.domain.SessionClock
 import com.ironvellum.app.domain.Sex
 import com.ironvellum.app.domain.TitleDef
 import com.ironvellum.app.domain.UiText
@@ -369,7 +370,7 @@ private fun SummaryPage(
                         R.plurals.victory_summary,
                         R.plurals.victory_summary__t,
                         totals.sets,
-                        result.durationMinutes,
+                        SessionClock.activityDuration(result.durationSeconds),
                         totals.sets,
                     ).asString(),
                     style = MaterialTheme.typography.bodySmall,
@@ -490,7 +491,7 @@ internal fun RecoveredSessionSummary(
                 Text(summary.session.title.ifBlank { summary.session.label }, fontFamily = ChakraPetch,
                     style = MaterialTheme.typography.headlineSmall, color = IronvellumColors.Ink, textAlign = TextAlign.Center)
                 Text(UiText.themedPlural(R.plurals.victory_summary, R.plurals.victory_summary__t, summary.totals.sets,
-                    summary.durationMinutes, summary.totals.sets).asString(), style = MaterialTheme.typography.bodySmall, color = Dim)
+                    SessionClock.activityDuration(summary.durationSeconds), summary.totals.sets).asString(), style = MaterialTheme.typography.bodySmall, color = Dim)
                 Spacer(Modifier.height(22.dp))
                 InkPanel(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.victory_row_xp), style = MaterialTheme.typography.bodyMedium, color = Dim)

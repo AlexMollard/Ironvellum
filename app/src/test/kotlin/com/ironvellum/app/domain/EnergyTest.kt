@@ -27,7 +27,7 @@ class EnergyTest {
                 weightKg = null, bodyKg = 72.34,
             )!!
             val session = Energy.sessionKcal(
-                listOf(SessionSet(exerciseId = 1, setIndex = 0, reps = 10)),
+                listOf(SessionSet(exerciseId = 1, setIndex = 0, reps = 10, done = true)),
                 emptyMap(), 72.34, 10,
             )!!
             val steps = Energy.stepsKcal(10_000, 5.0, 72.34, null)!!
@@ -100,7 +100,7 @@ class EnergyTest {
         val steps = Energy.stepsKcal(10_000, 7.0, 80.0, 180.0)!!
         val session = Energy.sessionKcal(
             sets = listOf(
-                SessionSet(exerciseId = 1, setIndex = 0, reps = 10, durationSec = 1800),
+                SessionSet(exerciseId = 1, setIndex = 0, reps = 10, durationSec = 1800, done = true),
             ),
             exercises = emptyMap(),
             bodyKg = 80.0,
@@ -139,7 +139,7 @@ class EnergyTest {
 
     @Test
     fun `sessionKcal prefers real session minutes over set-count model`() {
-        val set = SessionSet(exerciseId = 1, setIndex = 0, reps = 10)
+        val set = SessionSet(exerciseId = 1, setIndex = 0, reps = 10, done = true)
         val est = Energy.sessionKcal(listOf(set, set.copy(setIndex = 1), set.copy(setIndex = 2)), emptyMap(), 80.0, 45)!!
         assertEquals(EnergyConfidence.COARSE, est.confidence)
         assertTrue(est.basis.contains("45 min"))
@@ -149,7 +149,7 @@ class EnergyTest {
 
     @Test
     fun `sessionKcal set-count model without session minutes is coarse`() {
-        val set = SessionSet(exerciseId = 1, setIndex = 0, reps = 10)
+        val set = SessionSet(exerciseId = 1, setIndex = 0, reps = 10, done = true)
         // net MET 2.5 x 3.5 x 80 / 200 x (4 sets x 1.5 min = 6) = 21
         val est = Energy.sessionKcal(listOf(set, set.copy(setIndex = 1), set.copy(setIndex = 2), set.copy(setIndex = 3)), emptyMap(), 80.0, null)!!
         assertEquals(EnergyConfidence.COARSE, est.confidence)
@@ -158,7 +158,7 @@ class EnergyTest {
 
     @Test
     fun `sessionKcal timed activity sets are estimated not coarse`() {
-        val set = SessionSet(exerciseId = 1, setIndex = 0, reps = 0, durationSec = 1800)
+        val set = SessionSet(exerciseId = 1, setIndex = 0, reps = 0, durationSec = 1800, done = true)
         // net MET 7.3 (run anchor, flat without distance) x 3.5 x 80 / 200 x 30 min = 306.6
         val est = Energy.sessionKcal(listOf(set.copy(exerciseName = "Run")), emptyMap(), 80.0, null)!!
         assertEquals(EnergyConfidence.ESTIMATED, est.confidence)
@@ -168,7 +168,7 @@ class EnergyTest {
     @Test
     fun `sessionKcal null without body weight or sets`() {
         assertNull(Energy.sessionKcal(emptyList(), emptyMap(), 80.0, 30))
-        assertNull(Energy.sessionKcal(listOf(SessionSet(exerciseId = 1, setIndex = 0, reps = 10)), emptyMap(), null, 30))
+        assertNull(Energy.sessionKcal(listOf(SessionSet(exerciseId = 1, setIndex = 0, reps = 10, done = true)), emptyMap(), null, 30))
     }
 
     @Test
@@ -269,6 +269,12 @@ class EnergyTest {
         assertEquals(EnergyConfidence.COARSE, est.confidence)
     }
 
+    @Test
+    fun `attempts plus grade never invents calories`() {
+        val climb = ex(1, "Bouldering", "Climbing", ExerciseMetric.ATTEMPTS_GRADE)
+        val attempts = set(1, "Bouldering", reps = 12).copy(grade = "V4")
+        assertNull(Energy.sessionKcal(listOf(attempts), mapOf(1L to climb), 80.0, 30))
+    }
     @Test
     fun `without measured distance the stride comes from height`() {
         // 10000 steps * (0.415 * 180 / 100) = 7470 m; at 5 km/h = 89.64 min;

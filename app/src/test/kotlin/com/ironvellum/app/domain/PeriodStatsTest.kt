@@ -191,4 +191,22 @@ class PeriodStatsTest {
         assertTrue(stats.records.isEmpty())
         assertTrue(stats.muscleSets.isEmpty())
     }
+    @Test
+    fun `activity-only totals keep distance seconds attempts and grades`() {
+        val climb = Exercise(id = 5, name = "Bouldering", muscleGroup = MuscleGroup.PULL, isWeighted = false, metric = ExerciseMetric.ATTEMPTS_GRADE, category = "Climbing")
+        val start = monday.atTime(18, 0).atZone(zone).toInstant().toEpochMilli()
+        val session = WorkoutSession(label = "Climb", startedAtMs = start, completedAtMs = start + 7_000, durationOverrideSec = 125)
+        val history = listOf(session to listOf(
+            SessionSet(exerciseId = 4, exerciseName = "Run", setIndex = 0, reps = 0, done = true, durationSec = 70, distanceM = 300.0),
+            SessionSet(exerciseId = 5, exerciseName = "Bouldering", setIndex = 0, reps = 4, done = true, grade = "red comp 2"),
+        ))
+        val stats = PeriodStats.of(history, catalogue + (5L to climb), { 0.0 }, monday, monday.plusDays(1), zone)
+        assertEquals(125L, stats.durationSeconds)
+        assertEquals(300.0, stats.distanceM, 1e-9)
+        assertEquals(70, stats.activitySeconds)
+        assertEquals(4, stats.attempts)
+        assertEquals(listOf("red comp 2"), stats.grades)
+        assertEquals(2, stats.activities.size)
+        assertEquals(0, stats.volumeKg.toInt())
+    }
 }

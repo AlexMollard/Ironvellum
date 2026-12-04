@@ -123,8 +123,9 @@ object WorkoutShare {
         }
 
         val workingDone = sets.count { it.done && !it.warmup }
+
         val footer = buildList {
-            durationMinutes(session)?.takeIf { it > 0 }?.let { add(Words.text(UiText.res(R.string.share_footer_minutes, it))) }
+            session.elapsedSeconds()?.let { add(SessionClock.activityDuration(it)) }
             if (workingDone > 0) add(Words.text(UiText.plural(R.plurals.share_footer_sets, workingDone)))
             if (session.xpAwarded > 0) add(Words.text(UiText.res(R.string.share_footer_xp, format(session.xpAwarded, locale))))
             if (session.strengthScore > 0) add(Words.text(UiText.res(R.string.share_footer_strength, format(session.strengthScore, locale))))
@@ -165,8 +166,6 @@ object WorkoutShare {
         return Totals(done.size, counted.sumOf { it.reps }, heldSeconds, moved)
     }
 
-    private fun durationMinutes(session: WorkoutSession): Long? =
-        session.completedAtMs?.let { ((it - session.startedAtMs) / 60_000L).coerceAtLeast(1) }
 
     /**
      * Sets measured in seconds. The catalogue metric decides; the name and
@@ -203,9 +202,7 @@ object WorkoutShare {
             ExerciseMetric.DURATION -> {
                 if (done.isEmpty()) return null
                 val total = done.sumOf { it.durationSec ?: 0 }
-                "$name · " + Words.text(
-                    if (total < 60) UiText.res(R.string.share_time_seconds, total) else UiText.res(R.string.share_time_minutes, (total + 30) / 60),
-                )
+                "$name · ${SessionClock.activityDuration(total)}"
             }
             ExerciseMetric.DISTANCE_TIME -> {
                 if (done.isEmpty()) return null
@@ -220,18 +217,20 @@ object WorkoutShare {
                     ))
                 } else ""
 
-                val time = if (secs > 0) ClockText.elapsed(secs.toLong()) else ""
+                val time = if (secs > 0) SessionClock.activityDuration(secs) else ""
+                val pace = SessionClock.activityPace(name, metres, secs, defaultUnit == LoadUnit.LB)
                 val figure = when {
                     distance.isNotEmpty() && time.isNotEmpty() -> Words.text(UiText.res(R.string.share_distance_in_time, distance, time))
                     else -> distance + time
                 }.ifEmpty { return null }
-                "$name · $figure"
+                "$name · $figure" + (pace?.let { " · $it" } ?: "")
             }
             ExerciseMetric.ATTEMPTS_GRADE -> {
                 if (done.isEmpty()) return null
                 val attempts = done.sumOf { it.reps }
-                val grade = done.firstNotNullOfOrNull { it.grade?.takeIf(String::isNotBlank) }
-                "$name · " + Words.text(UiText.plural(R.plurals.share_attempts, attempts)) + (grade?.let { " · $it" } ?: "")
+                val grades = done.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct()
+                "$name · " + Words.text(UiText.plural(R.plurals.share_attempts, attempts)) +
+                    grades.joinToString(" · ", if (grades.isNotEmpty()) " · " else "")
             }
             ExerciseMetric.REPS, ExerciseMetric.HOLD -> {
                 val hold = holdSet(exercise, working.first())

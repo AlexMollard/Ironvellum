@@ -9,7 +9,7 @@ import { NEEDED_SCHEMA_VERSION, FRIENDS_SCHEMA_VERSION } from '../src/schema.js'
 import { fakeClient } from './helpers/fakeClient.js';
 
 const router = () => ({ go: vi.fn() });
-const source = (version = 32) => ({ userId: 'me', schemaVersion: async () => version });
+const source = (version = 38) => ({ userId: 'me', schemaVersion: async () => version });
 afterEach(() => { setWordsMode(false); resetAudience(); });
 
 // The tables and RPCs a Friends screen may read: friends' rows through the existing read policies, never an owner-only table.
@@ -30,16 +30,16 @@ describe('friends shell', () => {
     for (const name of client.rpcs()) expect(ALLOWED_RPCS.has(name)).toBe(true);
     for (const call of client.calls.filter(c => c.table === 'reports')) expect(call.op).toBe('insert');
   });
-  it('needsSchema32OnAnOlderBackend', async () => {
-    expect(NEEDED_SCHEMA_VERSION).toBe(31); expect(FRIENDS_SCHEMA_VERSION).toBe(32);
-    for (const version of [30, 31]) {
+  it('needsSchema38OnAnOlderBackend', async () => {
+    expect(NEEDED_SCHEMA_VERSION).toBe(31); expect(FRIENDS_SCHEMA_VERSION).toBe(38);
+    for (const version of [30, 31, 37]) {
       const root = document.createElement('div'); const social = createFakeSocial({});
       await renderFriends(root, { source: source(version), social, router: router() }, 'feed');
-      expect(root.textContent).toContain(`needs schema 32; this backend reports ${version}`);
+      expect(root.textContent).toContain(`needs schema 38; this backend reports ${version}`);
       expect(social.calls).toEqual([]);
     }
     const root = document.createElement('div');
-    await renderFriends(root, { source: source(32), social: createFakeSocial({}), router: router() }, 'feed');
+    await renderFriends(root, { source: source(38), social: createFakeSocial({}), router: router() }, 'feed');
     expect(root.textContent).not.toContain('needs schema');
   });
   it('signedOutShowsAPlainMessage', async () => {

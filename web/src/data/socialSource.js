@@ -49,7 +49,7 @@ const iso = ms => new Date(ms).toISOString();
 // Selecting the fields feedRow uses lets Postgres skip the other set aggregates.
 const FEED_COLUMNS = [
   'session_id', 'user_id', 'display_name', 'current_title_id', 'current_crest_id', 'level', 'label', 'title', 'note',
-  'completed_at', 'duration_sec', 'xp_awarded', 'strength_score', 'sets_done', 'like_count', 'liked_by_me', 'top_movements',
+  'completed_at', 'duration_sec', 'xp_awarded', 'strength_score', 'sets_done', 'reps_done', 'held_seconds', 'attempts_done', 'distance_m', 'hardest_grade', 'like_count', 'liked_by_me', 'top_movements',
   'best_set', 'comment_count', 'reactions', 'my_reaction', 'edited_at', 'feed_card',
 ].join(',');
 const COMMENT_COLUMNS = 'id,session_id,user_id,author_name,body,created_at';
@@ -58,9 +58,11 @@ export const REACTIONS = ['salute', 'iron', 'flame'];
 const feedRow = r => ({
   sessionId: r.session_id, userId: r.user_id, name: r.display_name, titleId: r.current_title_id, crestId: r.current_crest_id, level: r.level,
   label: r.label, title: r.title, note: r.note, completedAtMs: Date.parse(r.completed_at), durationSec: r.duration_sec, xp: r.xp_awarded,
-  strength: r.strength_score, setsDone: r.sets_done, likeCount: r.like_count ?? 0, likedByMe: !!r.liked_by_me, topMovements: r.top_movements,
-  bestSet: r.best_set, commentCount: r.comment_count ?? 0, reactions: r.reactions ?? {}, myReaction: REACTIONS.includes(r.my_reaction) ? r.my_reaction : null,
-  editedAt: r.edited_at ?? null, card: r.feed_card ?? null,
+  strength: r.strength_score, setsDone: r.sets_done, repsDone: r.reps_done ?? 0, heldSeconds: r.held_seconds ?? 0,
+  attemptsDone: r.attempts_done ?? 0, distanceM: r.distance_m ?? null, latestGrade: r.hardest_grade ?? null,
+  likeCount: r.like_count ?? 0, likedByMe: !!r.liked_by_me, topMovements: r.top_movements,
+  bestSet: r.best_set, commentCount: r.comment_count ?? 0, reactions: r.reactions ?? {},
+  myReaction: REACTIONS.includes(r.my_reaction) ? r.my_reaction : null, editedAt: r.edited_at ?? null, card: r.feed_card ?? null,
 });
 const commentRow = r => ({ id: r.id, sessionId: r.session_id, userId: r.user_id, authorName: r.author_name, body: r.body, createdAtMs: Date.parse(r.created_at) });
 

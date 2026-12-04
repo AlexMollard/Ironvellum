@@ -203,12 +203,12 @@ class CustomExerciseSheetTest {
         driver.click(CustomNeed.NOTHING.label)
         click(R.string.common_done)
         click(R.string.customex_logged_label)
-        driver.click(CustomLogged.HOLD.label)
+        compose.onNodeWithText(CustomLogged.HOLD.label).assertDoesNotExist()
         click(R.string.customex_save_edit_button)
         compose.waitUntil(10_000) { saved != null }
         val updated = repo.observeExercises().first().single { it.id == made.id }
         assertEquals(made.id, updated.id)
-        assertEquals(CustomLogged.HOLD.metric, updated.metric)
+        assertEquals(CustomLogged.REPS.metric, updated.metric)
         assertTrue(updated.needs.isEmpty())
         assertFalse(updated.isWeighted)
         assertEquals(made.shares, updated.shares)
