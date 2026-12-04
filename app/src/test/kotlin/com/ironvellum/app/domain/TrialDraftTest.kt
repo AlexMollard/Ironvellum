@@ -85,4 +85,31 @@ class TrialDraftTest {
         assertEquals(listOf(1L, 2L, 1L, 1L), twice.blocks.map { it.exerciseId })
         assertEquals(listOf(8, 0, 5, 4), twice.blocks.map { it.sets.single().reps })
         assertEquals(listOf("", "", "", "paused"), twice.blocks.map { it.modifiers })
-    }}
+    }
+
+    @Test
+    fun `added activity and grade sets keep all metric figures`() {
+        val activity = TrialDraft.of(listOf(SessionSet(
+            exerciseId = 4, exerciseName = "Run", exercisePosition = 0, setIndex = 0,
+            reps = 0, durationSec = 425, distanceM = 1_500.0, done = true,
+        )))
+        val grade = TrialDraft.of(listOf(SessionSet(
+            exerciseId = 5, exerciseName = "Boulder", exercisePosition = 0, setIndex = 0,
+            reps = 3, grade = "Blue 6B", done = true,
+        )))
+
+        assertEquals(425, activity.addSet(0).blocks.single().sets.last().durationSec)
+        assertEquals(1_500.0, activity.addSet(0).blocks.single().sets.last().distanceM!!, 0.0)
+        assertEquals("Blue 6B", grade.addSet(0).blocks.single().sets.last().grade)
+    }
+
+    @Test
+    fun `swapping into an activity clears obsolete rep counts`() {
+        val timed = Exercise(id = 4, name = "Yoga", muscleGroup = MuscleGroup.CORE, isWeighted = false, metric = ExerciseMetric.DURATION)
+        val swapped = draft.swapExercise(0, bench, timed).blocks[0].sets
+        assertEquals(listOf(0, 0), swapped.map { it.reps })
+    }
+
+
+
+}

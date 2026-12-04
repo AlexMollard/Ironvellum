@@ -357,6 +357,13 @@ class SessionViewModel(
     ) { session, sets ->
         SessionUi(session, sets, loaded = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUi())
+    internal val recentGrades: StateFlow<Map<Long, List<String>>> = repo.observeHistory()
+        .map { history ->
+            history.flatMap { (_, sets) -> sets }
+                .groupBy { it.exerciseId }
+                .mapValues { (_, sets) -> sets.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct().take(5) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val exercises: StateFlow<List<Exercise>> =
         repo.observeExercises().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -493,8 +500,9 @@ class SessionViewModel(
      * (the rule-based figure). The same [SessionClock.Pace.secondsPerSet] the plan
      * line reads, so the trial's estimate matches the card's.
      */
-    val pace: StateFlow<Int?> = combine(repo.observeHistory(), repo.observeSession(sessionId), repo.observePresets()) { history, session, presets ->
-        SessionClock.pace(history).secondsPerSet(presets.firstOrNull { it.id == session?.presetId })
+    val pace: StateFlow<Int?> = combine(repo.observeHistory(), repo.observeSession(sessionId), repo.observePresets(), repo.observeExercises()) { history, session, presets, exercises ->
+        val metrics = exercises.associate { it.id to it.metric }
+        SessionClock.pace(history) { metrics[it.exerciseId] }.secondsPerSet(presets.firstOrNull { it.id == session?.presetId })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
@@ -706,9 +714,20 @@ class SessionViewModel(
         viewModelScope.launchGuarded("remove warm-up ramp") { repo.removeSets(setIds) }
     }
 
-    fun addSet(block: BlockKey, reps: Int, weightKg: Double?, modifiers: String, durationSec: Int? = null) {
+    fun addSet(
+        block: BlockKey,
+        reps: Int,
+        weightKg: Double?,
+        modifiers: String,
+        durationSec: Int? = null,
+        distanceM: Double? = null,
+        grade: String? = null,
+    ) {
         viewModelScope.launch {
-            repo.addExtraSet(sessionId, block.exerciseId, reps, weightKg, modifiers, durationSec, atPosition = block.position)
+            repo.addExtraSet(
+                sessionId, block.exerciseId, reps, weightKg, modifiers, durationSec,
+                atPosition = block.position, distanceM = distanceM, grade = grade,
+            )
         }
     }
 
@@ -741,20 +760,23 @@ class SessionViewModel(
         viewModelScope.launchGuarded("switch to the dedicated exercise") { repo.switchBlockToTwin(sessionId, block, twinId, modifiers) }
     }
 
-    /**
-     * A movement added mid-session starts at a sane default: ten reps, or a
-     * [DEFAULT_HOLD_SECONDS] hold. Adding a hold with "10 reps" is how the
-     * seconds-as-reps confusion started. A loaded lift starts on the plan builder's own load
-     * ([Repository.addedLoadKg]), not at 0 kg.
-     */
-    fun addExercise(exerciseId: Long, isHold: Boolean) {
+    /** Starts a newly chosen movement with one set in the shape its metric records. */
+    fun addExercise(exercise: Exercise) {
         viewModelScope.launch {
-            if (isHold) {
-                repo.addExtraSet(sessionId, exerciseId, 0, null, "", DEFAULT_HOLD_SECONDS)
-            } else {
-                val level = ProgramAnswersStore.get(appContext)?.volume ?: VolumeLevel.STANDARD
-                repo.addExtraSet(sessionId, exerciseId, 10, repo.addedLoadKg(exerciseId, 10, level), "")
-            }
+            val level = ProgramAnswersStore.get(appContext)?.volume ?: VolumeLevel.STANDARD
+            val reps = if (exercise.metric == ExerciseMetric.ATTEMPTS_GRADE) 1 else if (exercise.metric == ExerciseMetric.REPS) 10 else 0
+            val weightKg = if (exercise.isWeighted) repo.addedLoadKg(exercise.id, reps.coerceAtLeast(10), level) else null
+            val durationSec = if (exercise.metric == ExerciseMetric.HOLD) DEFAULT_HOLD_SECONDS else null
+            repo.addExtraSet(
+                sessionId,
+                exercise.id,
+                reps,
+                weightKg,
+                "",
+                durationSec,
+                distanceM = null,
+                grade = null,
+            )
         }
     }
 
@@ -909,6 +931,7 @@ fun SessionScreen(
     val peakBook by viewModel.peakBook.collectAsStateWithLifecycle()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val recentGrades by viewModel.recentGrades.collectAsStateWithLifecycle()
     val bodyweight by viewModel.bodyweight.collectAsStateWithLifecycle()
     val xpBook = if (ui.session?.let { it.completedAtMs == null } == true) viewModel.xpBook.collectAsStateWithLifecycle().value else null
     val sex by viewModel.sex.collectAsStateWithLifecycle()
@@ -1511,6 +1534,7 @@ fun SessionScreen(
                                 block = block,
                                 metric = metric,
                                 weighted = weighted,
+                                gradeSuggestions = (block.sets.mapNotNull { it.grade?.takeIf(String::isNotBlank) } + recentGrades[block.exerciseId].orEmpty()).distinct(),
                                 reference = referenceLine(exercise, metric, lastLogged[block.exerciseId, Variation.key(first.modifiers)], peak),
                                 suggestion = suggestions[block.key]?.let { offered ->
                                     SuggestionOffer(
@@ -1564,17 +1588,21 @@ fun SessionScreen(
                                 },
                                 onRestChanged = { restSettingsRevision++ },
                                 onAddSet = {
-                                    // A duplicate carries the block's own figure: a hold's
-                                    // seconds, an activity's duration — a copy of a Yoga set
-                                    // starting at "10 reps" repeats the seconds-as-reps bug.
-                                    // Never a warm-up's figure: the new set is a working one.
-                                    val base = block.sets.firstOrNull { !it.warmup } ?: first
-                                    val copySeconds = when {
-                                        metric == ExerciseMetric.HOLD -> base.durationSec ?: DEFAULT_HOLD_SECONDS
-                                        metric == ExerciseMetric.DURATION || metric == ExerciseMetric.DISTANCE_TIME -> base.durationSec
-                                        else -> null
+                                    val base = block.sets.lastOrNull { !it.warmup } ?: first
+                                    val copySeconds = when (metric) {
+                                        ExerciseMetric.HOLD -> base.durationSec ?: DEFAULT_HOLD_SECONDS
+                                        ExerciseMetric.DURATION, ExerciseMetric.DISTANCE_TIME -> base.durationSec
+                                        ExerciseMetric.REPS, ExerciseMetric.ATTEMPTS_GRADE -> null
                                     }
-                                    viewModel.addSet(block.key, base.reps, base.weightKg, base.modifiers, copySeconds)
+                                    viewModel.addSet(
+                                        block.key,
+                                        base.reps,
+                                        base.weightKg,
+                                        base.modifiers,
+                                        copySeconds,
+                                        base.distanceM,
+                                        base.grade,
+                                    )
                                 },
                                 onRemoveSet = { set -> removeSetFrom(block, set) },
                                 onRemoveExercise = {
@@ -2125,9 +2153,9 @@ fun SessionScreen(
             exercises = exercises,
             fatigue = fatigue,
             onPick = { exercise ->
-                viewModel.addExercise(exercise.id, exercise.metric == ExerciseMetric.HOLD)
+                viewModel.addExercise(exercise)
+                openOverride = blocks.maxOfOrNull { it.position }?.plus(1) ?: 0
                 showExercisePicker = false
-                // It lands at the end of the trial, out of sight: say so, with the way back.
                 undoSerial++
                 undo = UndoPrompt.Added(undoSerial, exercise.id, exercise.name)
             },
@@ -2496,11 +2524,11 @@ private fun figuresFor(set: SessionSet, metric: ExerciseMetric, weighted: Boolea
         )
     }
     fun minutes(): Figure {
-        val minutes = (set.durationSec ?: 0) / 60
+        val seconds = set.durationSec ?: 0
         return Figure(
-            FigureKind.MINUTES, minutes.toString(), resText(R.string.session_unit_minutes),
-            set.copy(durationSec = (minutes - DURATION_STEP_MINUTES).coerceAtLeast(0) * 60),
-            set.copy(durationSec = (minutes + DURATION_STEP_MINUTES) * 60),
+            FigureKind.MINUTES, SetClock.face(seconds), "m:ss",
+            set.copy(durationSec = (seconds - DURATION_STEP_MINUTES * 60).coerceAtLeast(0)),
+            set.copy(durationSec = seconds + DURATION_STEP_MINUTES * 60),
         )
     }
     return when (metric) {
@@ -2554,8 +2582,7 @@ private fun figuresFor(set: SessionSet, metric: ExerciseMetric, weighted: Boolea
 
 private fun SessionSet.typedFigure(kind: FigureKind): Double = when (kind) {
     FigureKind.REPS, FigureKind.ATTEMPTS -> reps.toDouble()
-    FigureKind.SECONDS -> (durationSec ?: 0).toDouble()
-    FigureKind.MINUTES -> ((durationSec ?: 0) / 60).toDouble()
+    FigureKind.SECONDS, FigureKind.MINUTES -> (durationSec ?: 0).toDouble()
     FigureKind.KM -> Distances.toUnit(distanceM ?: 0.0, Units.current)
     FigureKind.LOAD -> 0.0
 }
@@ -2568,11 +2595,11 @@ internal fun stepSessionDistanceMetres(current: Double, delta: Int, unit: LoadUn
 
 internal fun SessionSet.withTypedFigure(kind: FigureKind, n: Double): SessionSet = when (kind) {
     FigureKind.REPS, FigureKind.ATTEMPTS -> copy(reps = n.toInt())
-    FigureKind.SECONDS -> copy(durationSec = n.toInt())
-    FigureKind.MINUTES -> copy(durationSec = n.toInt() * 60)
+    FigureKind.SECONDS, FigureKind.MINUTES -> copy(durationSec = n.toInt())
     FigureKind.KM -> copy(distanceM = Distances.toMetres(n, Units.current))
     FigureKind.LOAD -> this
 }
+
 
 internal fun SessionSet.withTypedFigure(kind: FigureKind, n: Int): SessionSet = withTypedFigure(kind, n.toDouble())
 
@@ -2598,12 +2625,12 @@ internal fun kgLabel(kg: Double?, weighted: Boolean = false, exerciseName: Strin
 /** A set as its row reads: "10 kg × 6". */
 internal fun setFigureText(set: SessionSet, metric: ExerciseMetric, weighted: Boolean): String = when (metric) {
     ExerciseMetric.REPS -> "${setLoadLabel(set, weighted)} × ${set.reps}"
-    ExerciseMetric.HOLD -> "${setLoadLabel(set, weighted)} × ${set.durationSec ?: 0}s"
+    ExerciseMetric.HOLD -> "${setLoadLabel(set, weighted)} × ${SetClock.face(set.durationSec ?: 0)}"
     ExerciseMetric.DURATION ->
-        resText(R.string.session_figure_minutes, (set.durationSec ?: 0) / 60) +
+        SetClock.face(set.durationSec ?: 0) +
             if (weighted && (set.weightKg ?: 0.0) > 0.0) " · ${kgLabel(set.weightKg, exerciseName = set.exerciseName)}" else ""
     ExerciseMetric.DISTANCE_TIME ->
-        resText(R.string.session_figure_km_minutes, Distances.withUnit(set.distanceM ?: 0.0, Units.current), (set.durationSec ?: 0) / 60)
+        "${Distances.withUnit(set.distanceM ?: 0.0, Units.current)} · ${SetClock.face(set.durationSec ?: 0)}"
     ExerciseMetric.ATTEMPTS_GRADE ->
         Words.text(UiText.plural(R.plurals.session_figure_attempts, set.reps)) +
             (set.grade?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
@@ -2690,8 +2717,9 @@ internal fun foldedSubline(block: TrialBlock, metric: ExerciseMetric, weighted: 
                     ?: if (weighted) resText(R.string.session_folded_set_a_load, total, first.reps) else "$total × ${first.reps}"
             ExerciseMetric.HOLD -> "$total × ${first.durationSec ?: 0}s" + if (BodyShare.isAssisted(first.exerciseName)) " · ${setLoadLabel(first, weighted)}"
                 else (first.weightKg?.takeIf { it > 0.0 }?.let { " · ${Units.withUnit(it, first.exerciseName)}" } ?: "")
-            ExerciseMetric.DURATION -> resText(R.string.session_folded_minutes, total, (first.durationSec ?: 0) / 60)
-            ExerciseMetric.DISTANCE_TIME, ExerciseMetric.ATTEMPTS_GRADE -> Words.text(UiText.plural(R.plurals.common_sets_count, total))
+            ExerciseMetric.DURATION -> "$total × ${SetClock.face(first.durationSec ?: 0)}"
+            ExerciseMetric.DISTANCE_TIME -> "$total × ${Distances.withUnit(first.distanceM ?: 0.0, Units.current)} · ${SetClock.face(first.durationSec ?: 0)}"
+            ExerciseMetric.ATTEMPTS_GRADE -> Words.text(UiText.plural(R.plurals.common_sets_count, total))
         }
     }
 }
@@ -2833,6 +2861,7 @@ internal fun OpenExerciseCard(
     block: TrialBlock,
     metric: ExerciseMetric,
     weighted: Boolean,
+    gradeSuggestions: List<String> = emptyList(),
     reference: AnnotatedString?,
     /** The live trial only: what the progression engine would change about this exercise, to accept or dismiss. */
     suggestion: SuggestionOffer?,
@@ -3027,8 +3056,15 @@ internal fun OpenExerciseCard(
                         .padding(vertical = 2.dp),
                 )
             }
-            // The workout starts on the routine's own figures. Where the engine would have changed them it says
-            // so here, and nothing moves until the lifter accepts.
+            if (metric == ExerciseMetric.ATTEMPTS_GRADE) {
+                Text(
+                    stringResource(R.string.session_grade_block_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = IronvellumColors.InkMuted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            // The workout starts on the routine's figures; the engine only describes changes before acceptance.
             if (suggestion != null) SuggestionCard(suggestion, block.first.exerciseName, weighted)
             if (applied != null) AppliedCard(applied, block.first.exerciseName, weighted)
         }
@@ -3048,6 +3084,7 @@ internal fun OpenExerciseCard(
                     set = set,
                     metric = metric,
                     weighted = weighted,
+                    gradeSuggestions = gradeSuggestions,
                     state = state,
                     // Warm-ups read W and the working sets count from 1 after them, as in the amend editor.
                     label = if (set.warmup) stringResource(R.string.session_warmup_letter) + warmupNumber else "${set.workingNumber(block.sets)}",
@@ -3487,6 +3524,7 @@ private fun TrialSetRow(
     set: SessionSet,
     metric: ExerciseMetric,
     weighted: Boolean,
+    gradeSuggestions: List<String> = emptyList(),
     state: RowState,
     label: String,
     newPeak: Boolean,
@@ -3546,10 +3584,9 @@ private fun TrialSetRow(
                 if (metric == ExerciseMetric.ATTEMPTS_GRADE) {
                     GradeField(
                         value = set.grade.orEmpty(),
-                        // Capped at the server's ceiling here so a long entry
-                        // cannot be typed at all, not truncated after the fact.
+                        suggestions = gradeSuggestions,
                         onChange = { onEdit(set.copy(grade = it.take(WireLimits.GRADE_MAX))) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1.35f),
                     )
                 }
                 if (set.warmup) WarmupCompletion(set, warmupNumber, amend, onWarmupDone)
@@ -3854,14 +3891,20 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
     }
 }
 
-/** A bouldering grade is typed text, not a count; it sits on a single rule, not in a box. */
+/** A grade is the gym's own label; never coerce it into a named grading system. */
 @Composable
-private fun GradeField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun GradeField(
+    value: String,
+    suggestions: List<String>,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val gradeDescription = stringResource(R.string.session_grade_description)
-    Column(modifier.padding(horizontal = 8.dp)) {
+    Column(modifier.padding(start = 8.dp, end = 4.dp)) {
+        Text(stringResource(R.string.session_grade_gym_label), style = MaterialTheme.typography.labelMedium, color = IronvellumColors.InkMuted)
         BasicTextField(
             value = value,
-            onValueChange = onChange,
+            onValueChange = { entered -> entered.take(WireLimits.GRADE_MAX).takeIf { it != value }?.let(onChange) },
             singleLine = true,
             textStyle = MaterialTheme.typography.titleMedium.copy(
                 fontFamily = ChakraPetch,
@@ -3871,15 +3914,26 @@ private fun GradeField(value: String, onChange: (String) -> Unit, modifier: Modi
             cursorBrush = SolidColor(IronvellumColors.Ink),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = gradeDescription },
             decorationBox = { field ->
-                Box(Modifier.heightIn(min = 46.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) {
-                        Text(stringResource(R.string.session_grade_hint), style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted)
+                        Text(stringResource(R.string.session_grade_gym_hint), style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted)
                     }
                     field()
                 }
             },
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(IronvellumColors.Rune))
+        if (suggestions.isNotEmpty()) {
+            FlowRow(
+                Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                suggestions.take(5).forEach { suggestion ->
+                    InkChip(suggestion, onClick = { if (suggestion != value) onChange(suggestion.take(WireLimits.GRADE_MAX)) })
+                }
+            }
+        }
     }
 }
 
@@ -4500,8 +4554,7 @@ internal fun FigureEntryDialog(
                 label = {
                     Text(
                         when (kind) {
-                            FigureKind.SECONDS -> stringResource(R.string.session_figure_label_seconds)
-                            FigureKind.MINUTES -> stringResource(R.string.session_figure_label_minutes)
+                            FigureKind.SECONDS, FigureKind.MINUTES -> stringResource(R.string.session_figure_label_seconds)
                             FigureKind.ATTEMPTS -> stringResource(R.string.session_figure_label_attempts)
                             FigureKind.KM -> stringResource(R.string.session_stepper_distance_type) + " (" + Distances.label(Units.current) + ")"
                             else -> stringResource(R.string.session_figure_label_reps)
@@ -4516,7 +4569,7 @@ internal fun FigureEntryDialog(
         },
         confirmButton = {
             IronvellumButton(stringResource(R.string.common_save), enabled = parsed != null, onClick = {
-                parsed?.let { value -> if (kind == FigureKind.KM && value == initial.toDouble()) onDismiss() else onApply(value) }
+                parsed?.let { value -> if (value == initial.toDouble()) onDismiss() else onApply(value) }
             })
         }
     )
@@ -4790,7 +4843,7 @@ private const val HOLD_STEP_SECONDS = 5
 private const val DURATION_STEP_MINUTES = 5
 
 
-/** Starting seconds for a hold added mid-session. */
+/** Starting figure for a hold added mid-session; activities wait for input. */
 private const val DEFAULT_HOLD_SECONDS = 30
 
 /**

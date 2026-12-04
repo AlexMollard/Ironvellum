@@ -85,4 +85,17 @@ class PresetEditorModifiersTest {
         assertEquals(ModifierFlag.UNKNOWN, chips.single { it.token == "banded" }.flag)
         assertEquals("banded, weighted", saved.modifiers)
     }
+    @Test
+    fun `new non-rep activities start with one block`() {
+        listOf(ExerciseMetric.HOLD, ExerciseMetric.DURATION, ExerciseMetric.DISTANCE_TIME, ExerciseMetric.ATTEMPTS_GRADE).forEach { metric ->
+            val activity = Exercise(id = 9, name = "Custom activity", muscleGroup = MuscleGroup.SPORT, isWeighted = false, metric = metric)
+            val entry = newEntry(activity)
+            assertEquals("1", entry.sets)
+            assertEquals("", entry.reps)
+            assertEquals("", entry.weight)
+        }
+        assertEquals("3", newEntry(pullUp).sets)
+        assertEquals("10", newEntry(pullUp).reps)
+    }
+
 }

@@ -1404,6 +1404,9 @@
     <string name="session_stepper_attempts_increase">Augmenter les essais</string>
     <string name="session_stepper_attempts_type">Saisir les essais</string>
     <string name="session_grade_description">Cotation</string>
+    <string name="session_grade_gym_label">Cotation / label de la salle</string>
+    <string name="session_grade_gym_hint">p. ex. V5, bleu, 6B, projet</string>
+    <string name="session_grade_block_hint">Utilise un bloc par cotation ou problème. Les essais restent avec le label de la salle.</string>
     <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">Ouvrir %1$s</string>
     <string name="session_folded_open_note_description">Ouvrir %1$s. Contient une note.</string>
@@ -1613,16 +1616,14 @@
     <string name="victory_row_rank_up">Rang de force augmenté</string>
     <string name="victory_xp_caption">%1$s · terminée</string>
     <string name="victory_xp_caption__t">%1$s · scellée</string>
-    <plurals name="victory_summary">
-        <item quantity="one">Terminée · %1$d min · %2$d série</item>
-        <item quantity="many">Terminée · %1$d min · %2$d séries</item>
-        <item quantity="other">Terminée · %1$d min · %2$d séries</item>
-    </plurals>
-    <plurals name="victory_summary__t">
-        <item quantity="one">Scellée · %1$d min · %2$d série</item>
-        <item quantity="many">Scellée · %1$d min · %2$d séries</item>
-        <item quantity="other">Scellée · %1$d min · %2$d séries</item>
-    </plurals>
+    <string name="workoutdetail_duration_label">Durée de la séance</string>
+    <string name="workoutdetail_duration_edit">Modifier la durée de la séance</string>
+    <string name="workoutdetail_duration_title">Durée de la séance</string>
+    <string name="workoutdetail_duration_field">Temps</string>
+    <string name="workoutdetail_duration_hint">Minutes, m:ss ou h:mm:ss, par exemple 120 ou 2:00:00.</string>
+    <string name="workoutdetail_duration_recorded">Utiliser le temps enregistré</string>
+    <plurals name="victory_summary"><item quantity="one">Terminée · %1$s · %2$d série</item><item quantity="many">Terminée · %1$s · %2$d séries</item><item quantity="other">Terminée · %1$s · %2$d séries</item></plurals>
+    <plurals name="victory_summary__t"><item quantity="one">Scellée · %1$s · %2$d série</item><item quantity="many">Scellée · %1$s · %2$d séries</item><item quantity="other">Scellée · %1$s · %2$d séries</item></plurals>
     <string name="victory_reopen_offer">Terminée trop tôt ? Continue</string>
     <string name="victory_reopen_offer__t">Scellée trop tôt ? Poursuis l\'épreuve</string>
     <string name="victory_share_button">Partager la séance</string>
@@ -5648,7 +5649,7 @@
     <string name="feed_stat_held">%1$d s tenues</string>
     <string name="feed_stat_covered">%1$s parcourus</string>
     <string name="feed_best_set">Meilleur : %1$s</string>
-    <string name="feed_hardest_grade">Plus difficile : %1$s</string>
+    <string name="feed_latest_grade">Dernière cotation : %1$s</string>
     <string name="feed_time_just_now">à l\'instant</string>
     <string name="feed_time_minutes_ago">il y a %1$d min</string>
     <string name="feed_time_hours_ago">il y a %1$d h</string>

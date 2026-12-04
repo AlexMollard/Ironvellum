@@ -114,6 +114,8 @@ class LoggedSet(Strict):
     loadKg: Number | None
     durationSec: Number | None
     distanceM: Number | None
+    metric: Metric | None
+    grade: str | None
     done: bool | None
 
 

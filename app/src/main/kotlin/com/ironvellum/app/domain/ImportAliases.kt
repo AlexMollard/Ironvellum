@@ -116,6 +116,17 @@ object ImportAliases {
         "machine chest press" to "Machine Chest Press",
         "machine shoulder press" to "Machine Shoulder Press",
         "machine row" to "Machine Row",
+        "treadmill run" to "Treadmill",
+        "outdoor run" to "Running",
+        "jogging" to "Running",
+        "biking" to "Cycling",
+        "stationary cycling" to "Indoor Cycling",
+        "indoor bike" to "Indoor Cycling",
+        "swim" to "Swimming",
+        "soccer" to "Football (Soccer)",
+        "ping pong" to "Table Tennis",
+        "bjj" to "Brazilian Jiu-Jitsu",
+        "jiu jitsu" to "Brazilian Jiu-Jitsu",
         "running" to "Running",
         "walking" to "Walking",
         "cycling" to "Cycling",
@@ -178,6 +189,10 @@ object ImportAliases {
         "stationary bike" to "Indoor Cycling",
         "elliptical trainer" to "Elliptical",
     )
+    /** True only for an inferred timed/distance activity that must be mapped by the lifter before import. */
+    fun requiresActivityMapping(metric: ExerciseMetric): Boolean =
+        metric == ExerciseMetric.DURATION || metric == ExerciseMetric.DISTANCE_TIME
+
 
     /** Strips a Strong/Hevy equipment suffix; `"Bench Press (Barbell)"` -> `"Bench Press"`. */
     fun stripEquipment(name: String): String = EQUIPMENT_SUFFIX.replace(name.trim(), "").trim()

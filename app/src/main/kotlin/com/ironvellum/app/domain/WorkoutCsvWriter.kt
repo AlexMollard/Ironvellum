@@ -61,7 +61,7 @@ object WorkoutCsvWriter {
         sessions.sortedBy { it.first.startedAtMs }.forEach { (session, sets) ->
             val date = DATE.format(Instant.ofEpochMilli(session.startedAtMs).atZone(zone))
             val name = session.title.ifBlank { session.label }
-            val duration = session.completedAtMs?.let { duration((it - session.startedAtMs) / 1000) } ?: ""
+            val duration = session.elapsedSeconds()?.let { duration(it.toLong()) } ?: ""
             sets.filter { it.done || it.warmup }
                 .sortedWith(compareBy({ it.exercisePosition }, { it.setIndex }))
                 .groupBy { it.exercisePosition }

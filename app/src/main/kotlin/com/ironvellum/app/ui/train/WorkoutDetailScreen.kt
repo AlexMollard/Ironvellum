@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,12 +83,16 @@ import com.ironvellum.app.domain.SealedEdit
 import com.ironvellum.app.domain.SessionAudience
 import com.ironvellum.app.domain.RepMax
 import com.ironvellum.app.domain.SessionPeaks
+import com.ironvellum.app.domain.SessionClock
+import com.ironvellum.app.domain.LoadUnit
+
 import com.ironvellum.app.domain.SessionSet
 import com.ironvellum.app.domain.SetRecords
 import com.ironvellum.app.domain.TrialDraft
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.domain.WorkoutSession
 import com.ironvellum.app.domain.WorkoutShare
+import com.ironvellum.app.domain.elapsedSeconds
 import com.ironvellum.app.domain.fmt
 import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.AchievementOverlay
@@ -157,16 +162,14 @@ class WorkoutDetailViewModel(
     // is genuinely not viewable, so the screen renders "not found" honestly.
     val ui: StateFlow<WorkoutDetailUi> = combine(
         repo.observeWorkout(sessionId),
-        repo.observeStats().map { it.firstOrNull()?.weightKg },
+        repo.observeStats(),
         repo.observeExercises(),
-    ) { hit, bodyKg, exercises ->
+    ) { hit, stats, exercises ->
         val session = hit?.first
         val sets = hit?.second.orEmpty()
-        // Same pure estimate the stats screen uses; minutes come from the wall
-        // clock when the session was completed.
-        val minutes = session?.completedAtMs
-            ?.let { ((it - session.startedAtMs) / 60_000L).toInt().coerceAtLeast(0) }
         val byId = exercises.associateBy { it.id }
+        val bodyKg = session?.let { SetRecords.bodyweightLookup(stats)(it.startedAtMs).takeIf { kg -> kg > 0.0 } }
+        val minutes = session?.elapsedSeconds()?.div(60)?.toInt()
         WorkoutDetailUi(
             session = session,
             sets = sets,
@@ -220,6 +223,13 @@ class WorkoutDetailViewModel(
             CloudSyncWorker.pushNow(appContext)
         }
     }
+    fun setDuration(durationSec: Int?) {
+        viewModelScope.launch {
+            repo.setSessionDurationOverride(sessionId, durationSec)
+            CloudSyncWorker.pushNow(appContext)
+        }
+    }
+
 
     // ------------------------------------------------------------ amending
     // The draft lives here, not in the composable, so a rotation mid-edit
@@ -366,6 +376,7 @@ fun WorkoutDetailScreen(
     var confirmDiscard by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var pickAudience by remember { mutableStateOf(false) }
+    var editDuration by remember { mutableStateOf(false) }
     // Back while amending asks before dropping edits; an untouched draft just closes.
     val leaveAmend = {
         if (draft != TrialDraft.of(ui.sets)) confirmDiscard = true else viewModel.cancelAmend()
@@ -441,6 +452,14 @@ fun WorkoutDetailScreen(
                 var showBasis by remember { mutableStateOf(false) }
                 DetailHeader(session, ui.energy, showBasis) { showBasis = !showBasis }
                 WorkoutSets(sets = ui.sets, exercises = ui.exercises)
+                if (session.completedAtMs != null) {
+                    ListRow(
+                        label = stringResource(R.string.workoutdetail_duration_label),
+                        value = SessionClock.activityDuration(session.elapsedSeconds() ?: 0),
+                        onClickLabel = stringResource(R.string.workoutdetail_duration_edit),
+                        onClick = { editDuration = true },
+                    )
+                }
                 NotesCard(session)
                 if (session.completedAtMs != null && ui.sets.any { it.done || it.warmup } && onSaveWorkout != null) {
                     ListRow(
@@ -511,6 +530,14 @@ fun WorkoutDetailScreen(
                 onDismiss = { sharing = false },
             )
         }
+    }
+    if (editDuration) {
+        DurationOverrideDialog(
+            durationSec = ui.session?.elapsedSeconds() ?: 0,
+            onSave = { viewModel.setDuration(it); editDuration = false },
+            onUseRecordedTime = { viewModel.setDuration(null); editDuration = false },
+            onDismiss = { editDuration = false },
+        )
     }
     pendingSave?.let { settlement ->
         AmendConfirmDialog(settlement, onConfirm = viewModel::confirmSave, onDismiss = viewModel::dismissSave)
@@ -791,11 +818,13 @@ private fun WorkoutSets(sets: List<SessionSet>, exercises: Map<Long, Exercise>) 
             metric == ExerciseMetric.HOLD ->
                 UiText.res(R.string.workoutdetail_best, setText(doneWorking.maxBy { it.durationSec ?: it.reps }, metric, hold, weighted)).asString()
             metric == ExerciseMetric.ATTEMPTS_GRADE ->
-                // Grades are free text with no ordering, so show the last one entered.
                 UiText.plural(R.plurals.workoutdetail_attempts_count, totals.attempts).asString() +
-                    (groupSets.lastOrNull { !it.grade.isNullOrBlank() }?.grade?.let { " · $it" } ?: "")
-            metric == ExerciseMetric.DISTANCE_TIME ->
-                setFigure(metric, 0, totals.secondsWorked, totals.km * 1000.0).figure
+                    (doneWorking.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct().takeIf { it.isNotEmpty() }?.joinToString(" · ", " · ") ?: "")
+            metric == ExerciseMetric.DISTANCE_TIME -> {
+                val distance = setFigure(metric, 0, totals.secondsWorked, totals.km * 1000.0).figure
+                val pace = SessionClock.activityPace(first.exerciseName, totals.km * 1000.0, totals.secondsWorked, Units.current == LoadUnit.LB)
+                distance + (pace?.let { " · $it" } ?: "")
+            }
             else -> setFigure(metric, 0, totals.secondsWorked, null).figure
         }
         val subline = listOfNotNull(
@@ -872,6 +901,54 @@ private fun ExerciseRow(
     }
 }
 
+
+@Composable
+private fun DurationOverrideDialog(
+    durationSec: Int,
+    onSave: (Int) -> Unit,
+    onUseRecordedTime: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var text by remember(durationSec) { mutableStateOf(workoutDurationInput(durationSec)) }
+    val parsed = parseWorkoutDuration(text)
+    IronvellumDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workoutdetail_duration_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(12) },
+                label = { Text(stringResource(R.string.workoutdetail_duration_field)) },
+                singleLine = true,
+                isError = parsed == null,
+                supportingText = { Text(stringResource(R.string.workoutdetail_duration_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        dismissButton = { IronvellumButton(stringResource(R.string.workoutdetail_duration_recorded), onUseRecordedTime, quiet = true) },
+        confirmButton = { IronvellumButton(stringResource(R.string.common_save), { parsed?.let(onSave) }, enabled = parsed != null) },
+    )
+}
+
+internal fun parseWorkoutDuration(text: String): Int? {
+    val parts = text.trim().split(':')
+    if (parts.size !in 1..3 || parts.any { it.isBlank() || it.any { ch -> !ch.isDigit() } }) return null
+    val values = parts.map { it.toLongOrNull() ?: return null }
+    val seconds = when (values.size) {
+        1 -> values[0] * 60
+        2 -> values[0] * 60 + values[1]
+        else -> values[0] * 3600 + values[1] * 60 + values[2]
+    }
+    if (values.size > 1 && values.last() >= 60 || values.size == 3 && values[1] >= 60) return null
+    return seconds.takeIf { it in 1..604_800 }?.toInt()
+}
+internal fun workoutDurationInput(seconds: Int): String {
+    val total = seconds.coerceAtLeast(0)
+    val h = total / 3600
+    val m = total % 3600 / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
 /** One set as a plain 44dp row: its number, then the figure. */
 @Composable
 private fun SetLine(label: String, text: String, muted: Boolean) {
@@ -905,8 +982,10 @@ private fun setText(set: SessionSet, metric: ExerciseMetric, hold: Boolean, weig
         metric == ExerciseMetric.ATTEMPTS_GRADE ->
             // The grade is the climb's identity; the weight slot is not (a boulder problem carries no load).
             UiText.plural(R.plurals.workoutdetail_attempts_count, set.reps).asString() + set.grade?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-        metric == ExerciseMetric.DISTANCE_TIME -> setFigure(metric, set.reps, set.durationSec, set.distanceM).figure
-        metric == ExerciseMetric.DURATION -> setFigure(metric, set.reps, set.durationSec, null).figure
+        metric == ExerciseMetric.DISTANCE_TIME -> {
+            val distance = setFigure(metric, set.reps, set.durationSec, set.distanceM).figure
+            distance + (SessionClock.activityPace(set.exerciseName, set.distanceM, set.durationSec, Units.current == LoadUnit.LB)?.let { " · $it" } ?: "")
+        }
         // A barbell lift with no load is unset, not bodyweight.
         weighted && kg <= 0.0 -> UiText.plural(R.plurals.common_reps_count, set.reps).asString()
         kg > 0.0 -> "${Units.withUnit(kg, set.exerciseName)} × ${set.reps}"

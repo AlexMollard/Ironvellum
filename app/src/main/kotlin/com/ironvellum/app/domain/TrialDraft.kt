@@ -138,13 +138,13 @@ data class TrialDraft(val blocks: List<Block>) {
                 done = set.done,
             )
             ExerciseMetric.DURATION -> DraftSet(
-                reps = set.reps,
+                reps = 0,
                 weightKg = set.weightKg,
                 durationSec = set.durationSec,
                 done = set.done,
             )
             ExerciseMetric.DISTANCE_TIME -> DraftSet(
-                reps = set.reps,
+                reps = 0,
                 durationSec = set.durationSec,
                 distanceM = set.distanceM,
                 done = set.done,

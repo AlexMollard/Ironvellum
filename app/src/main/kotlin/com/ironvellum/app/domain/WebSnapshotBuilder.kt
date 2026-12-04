@@ -216,7 +216,8 @@ object WebSnapshotBuilder {
      * cover through the same coverage rule as the phone's card (scheduled routines, else the whole board).
      */
     internal fun routinesSection(input: SnapshotInput): WebSnapshot.Routines {
-        val pace = SessionClock.pace(input.history)
+        val metricsById = input.exercises.mapValues { it.value.metric }
+        val pace = SessionClock.pace(input.history) { metricsById[it.exerciseId] }
         val metrics = input.exercises.values.associate { it.name to it.metric }
         val presets = input.presets.map { preset ->
             val planned = PlannedPreset(preset.name, preset.note, preset.scheduledDay, preset.working.map {
@@ -340,7 +341,7 @@ object WebSnapshotBuilder {
             }
             session.id to WebSnapshot.SessionEntry(
                 origin = if (session.imported) "imported" else "synced",
-                min = session.completedAtMs?.let { ((it - session.startedAtMs) / 60_000).coerceAtLeast(1).toInt() } ?: 0,
+                min = session.elapsedSeconds()?.let { (it / 60).coerceAtLeast(1) } ?: 0,
                 exercises = sets.filter { it.done }.map { it.exerciseId }.distinct().size,
                 hardSets = hard, volumeKg = WorkoutShare.totals(sets, input.exercises).movedKg.toDouble(),
                 peaks = peaks.sumOf { it.count }, xp = session.xpAwarded, strength = session.strengthScore,

@@ -2166,10 +2166,10 @@
         },
         {
             "id": "first_send",
-            "name": "First Send",
+            "name": "First V1 Attempt",
             "rarity": "Common",
             "category": "Activities",
-            "description": "Send a route graded V1 or harder.",
+            "description": "Attempt a route graded V1 or harder.",
             "descriptionFemale": null
         },
         {
@@ -2177,7 +2177,7 @@
             "name": "Chalk Dusted",
             "rarity": "Common",
             "category": "Activities",
-            "description": "Send a route graded V2 or harder.",
+            "description": "Attempt a route graded V2 or harder.",
             "descriptionFemale": null
         },
         {
@@ -2185,7 +2185,7 @@
             "name": "Grip of the Abyss",
             "rarity": "Rare",
             "category": "Activities",
-            "description": "Send a route graded V5 or harder.",
+            "description": "Attempt a route graded V5 or harder.",
             "descriptionFemale": null
         },
         {
@@ -2193,7 +2193,7 @@
             "name": "Vertical Master",
             "rarity": "Epic",
             "category": "Activities",
-            "description": "Send a route graded V8 or harder.",
+            "description": "Attempt a route graded V8 or harder.",
             "descriptionFemale": null
         },
         {
@@ -2201,7 +2201,7 @@
             "name": "Gravity Defiant",
             "rarity": "Masterwork",
             "category": "Activities",
-            "description": "Send a route graded V11 or harder. Walls kneel.",
+            "description": "Attempt a route graded V11 or harder. Walls kneel.",
             "descriptionFemale": null
         },
         {

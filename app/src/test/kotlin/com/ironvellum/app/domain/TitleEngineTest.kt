@@ -383,4 +383,16 @@ class TitleEngineTest {
     fun `category is nonblank for every rule in catalog`() {
         Titles.ALL.forEach { def -> assertTrue("category ${def.id}", Titles.category(def.rule).isNotBlank()) }
     }
+    @Test
+    fun `bouldering attempts are not reps and grade deeds say attempted`() {
+        val climb = Exercise(1, "Bouldering", MuscleGroup.PULL, false, metric = ExerciseMetric.ATTEMPTS_GRADE, category = "Climbing")
+        val session = WorkoutSession(label = "Climb", startedAtMs = 1, completedAtMs = 2)
+        val set = SessionSet(exerciseId = 1, exerciseName = "Bouldering", setIndex = 0, reps = 12, done = true, grade = "V4")
+        val built = Titles.ledgerOf(0, listOf(session to listOf(set)), emptyList(), emptyList(), mapOf(1L to climb))
+        assertEquals(0, built.reps)
+        assertEquals("V4", built.hardestGrade)
+        val first = Titles.byId("first_send")!!
+        assertTrue(first.name.contains("Attempt"))
+        assertTrue(first.description.contains("Attempt"))
+    }
 }

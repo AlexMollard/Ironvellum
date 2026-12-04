@@ -258,6 +258,10 @@ create index if not exists sessions_completed_idx on sessions (completed_at desc
 -- When the owner amended the sealed workout; null when never amended. The feed
 -- marks an amended workout so an ally is not surprised by changed figures.
 alter table sessions add column if not exists edited_at timestamptz;
+-- A sealed session may be corrected without changing its start/completion stamps.
+-- Live sessions continue to use elapsed timestamps until this is explicitly set.
+alter table sessions add column if not exists duration_override_sec int
+    check (duration_override_sec is null or duration_override_sec >= 0);
 
 -- The friend-safe card of a completed workout, written only by the phone:
 -- {"v":1,"hardSets":n,"volumeKg":n,"prs":[{label,reps,weightKg,durationSec}],"levels":{"LATS":1-3}}.
@@ -313,6 +317,11 @@ create table if not exists session_sets (
 alter table session_sets
     add column if not exists exercise_position int
         check (exercise_position is null or exercise_position between 0 and 500);
+
+-- The app's existing metric enum is the truth when a set is logged. Nullable for
+-- old clients/rows; public_feed infers their legacy shape from the existing figures.
+alter table session_sets add column if not exists metric text
+    check (metric is null or metric in ('REPS', 'HOLD', 'DURATION', 'DISTANCE_TIME', 'ATTEMPTS_GRADE'));
 
 -- ---------------------------------------------------------------- titles, levels
 create table if not exists earned_titles (
@@ -458,6 +467,7 @@ create table if not exists imported_sessions (
     note text not null default '' check (char_length(note) <= 500),
     started_at timestamptz not null,
     completed_at timestamptz,
+    duration_override_sec int check (duration_override_sec is null or duration_override_sec >= 0),
     edited_at timestamptz,
     unique (user_id, local_id)
 );
@@ -1855,48 +1865,45 @@ select
     s.xp_awarded,
     s.strength_score,
     (select count(*) from session_sets ss where ss.session_id = s.id and ss.done) as sets_done,
-    (select coalesce(sum(ss.reps), 0) from session_sets ss where ss.session_id = s.id and ss.done) as reps_done,
+    (select coalesce(sum(ss.reps), 0) from session_sets ss
+     where ss.session_id = s.id and ss.done
+       and coalesce(ss.metric, case when ss.distance_m is not null then 'DISTANCE_TIME'
+                                  when ss.grade is not null then 'ATTEMPTS_GRADE'
+                                  when ss.duration_sec is not null and ss.reps = 0 then 'HOLD'
+                                  else 'REPS' end) in ('REPS')) as reps_done,
 
-    -- Seconds held across the session's static holds: no reps, a positive
-    -- duration, no distance and no climbing grade (a timed run carries a
-    -- distance, a timed hold does not). 0, never null, so the client treats
-    -- no holds and an older row identically.
+    -- Keep hold time out of whole-activity duration and attempts.
     (
         select coalesce(sum(ss.duration_sec), 0)
         from session_sets ss
-        where ss.session_id = s.id
-          and ss.done
-          and ss.reps = 0
-          and ss.duration_sec is not null
+        where ss.session_id = s.id and ss.done
+          and coalesce(ss.metric, case when ss.distance_m is not null then 'DISTANCE_TIME'
+                                       when ss.grade is not null then 'ATTEMPTS_GRADE'
+                                       when ss.duration_sec is not null and ss.reps = 0 then 'HOLD'
+                                       else 'REPS' end) = 'HOLD'
           and ss.duration_sec > 0
-          and ss.distance_m is null
-          and ss.grade is null
     ) as held_seconds,
 
     -- Total reactions of every kind: a 1.3 client shows this as its like count.
     (select count(*) from session_likes sl where sl.session_id = s.id) as like_count,
     exists (select 1 from session_likes sl where sl.session_id = s.id and sl.user_id = auth.uid()) as liked_by_me,
 
-    -- WHAT was trained: the three movements carrying the most work, heaviest
-    -- first, ordered by loaded volume so the headline lift leads.
+    -- WHAT was trained: the first three exercise blocks in the recorded order.
+    -- Reps, seconds, metres and attempts are not comparable, so no volume ranking.
     (
-        select string_agg(m.exercise_name, ' · ' order by m.volume desc)
+        select string_agg(m.exercise_name, ' · ' order by m.first_position nulls last, m.exercise_name)
         from (
-            select ss.exercise_name,
-                   sum(ss.reps * coalesce(nullif(ss.weight_kg, 0), 1)) as volume
+            select ss.exercise_name, min(ss.exercise_position) as first_position
             from session_sets ss
             where ss.session_id = s.id and ss.done
             group by ss.exercise_name
-            order by volume desc
+            order by first_position nulls last, ss.exercise_name
             limit 3
         ) m
     ) as top_movements,
 
-    -- Only a genuinely load-bearing set earns the headline. A loaded set counts
-    -- outright, an unloaded set counts only when it is a real rep-scored set
-    -- (more than one rep, no distance, no climbing grade), which keeps
-    -- calisthenics (8 x BW) and rejects a run's synthetic single rep. A hold
-    -- has reps = 0 and is excluded by both branches: its headline is its time.
+    -- Only rep-scored sets earn a rep/load headline. Weighted holds, timed
+    -- activities and attempts must never render as “0 x load”.
     (
         select case
                  when ss.weight_kg is not null and ss.weight_kg > 0
@@ -1904,12 +1911,13 @@ select
                  else ss.reps || ' x BW'
                end
         from session_sets ss
-        where ss.session_id = s.id
-          and ss.done
-          and (
-                (ss.weight_kg is not null and ss.weight_kg > 0)
-             or (ss.reps > 1 and ss.distance_m is null and ss.grade is null)
-          )
+        where ss.session_id = s.id and ss.done
+          and coalesce(ss.metric, case when ss.distance_m is not null then 'DISTANCE_TIME'
+                                      when ss.grade is not null then 'ATTEMPTS_GRADE'
+                                      when ss.duration_sec is not null and ss.reps = 0 then 'HOLD'
+                                      else 'REPS' end) = 'REPS'
+          and ss.reps > 0
+          and (ss.weight_kg > 0 or (ss.weight_kg is null or ss.weight_kg = 0) and ss.reps > 1)
         order by coalesce(ss.weight_kg, 0) desc, ss.reps desc
         limit 1
     ) as best_set,
@@ -1921,14 +1929,13 @@ select
         where ss.session_id = s.id and ss.done
     ) as distance_m,
 
-    -- Hardest climbing grade attempted. Free text by design (V-scale, Font and
-    -- YDS all disagree), so it is ranked lexically as a tie-break of last
-    -- resort and shown as recorded.
+    -- Latest grade recorded in the workout. Free text is retained verbatim;
+    -- grades across gyms and systems cannot be ranked truthfully.
     (
         select ss.grade
         from session_sets ss
         where ss.session_id = s.id and ss.done and ss.grade is not null and ss.grade <> ''
-        order by length(ss.grade) desc, ss.grade desc
+        order by ss.exercise_position desc nulls last, ss.set_index desc, ss.id desc
         limit 1
     ) as hardest_grade,
 
@@ -1938,12 +1945,12 @@ select
         where ss.session_id = s.id and ss.done
     ) as movement_count,
 
-    -- Elapsed training time in seconds, null when either stamp is missing.
-    case
+    -- Explicit sealed duration wins; live/legacy sessions use their timestamps.
+    coalesce(s.duration_override_sec, case
       when s.completed_at is not null and s.started_at is not null
         then extract(epoch from (s.completed_at - s.started_at))::int
       else null
-    end as duration_sec,
+    end) as duration_sec,
 
     -- Counted under the reader's policies, so a muted or blocked author's
     -- comment is not counted for a reader who cannot open it.
@@ -1964,7 +1971,10 @@ select
     -- Appended last: create or replace view can only add columns at the end.
     s.edited_at,
     p.current_crest_id,
-    s.feed_card
+    s.feed_card,
+    (select coalesce(sum(ss.reps), 0) from session_sets ss
+     where ss.session_id = s.id and ss.done
+       and coalesce(ss.metric, case when ss.grade is not null then 'ATTEMPTS_GRADE' else 'REPS' end) = 'ATTEMPTS_GRADE') as attempts_done
 from sessions s
 join profiles p on p.id = s.user_id
 where s.completed_at is not null
@@ -3444,15 +3454,16 @@ begin
  if not found then return fail('not_found'); end if;
  workout_id:=split_part(ref,':',2)::uuid;
  select coalesce(jsonb_agg(jsonb_build_object('exerciseName',s.exercise_name,'setIndex',s.set_index,
-   'reps',s.reps,'loadKg',s.weight_kg,'durationSec',s.duration_sec,'distanceM',s.distance_m,'done',s.done)
+   'metric',s.metric,'reps',s.reps,'loadKg',s.weight_kg,'durationSec',s.duration_sec,
+   'distanceM',s.distance_m,'grade',s.grade,'done',s.done)
    order by s.exercise_position nulls last,s.exercise_name,s.set_index,s.id),'[]'::jsonb) into rows
  from (select * from (
-   select id,exercise_position,exercise_name,set_index,reps,weight_kg,duration_sec,distance_m,done from public.session_sets
+   select id,exercise_position,exercise_name,set_index,metric,reps,weight_kg,duration_sec,distance_m,grade,done from public.session_sets
     where ref like 'synced:%' and session_id=workout_id
-   union all select id,exercise_position,exercise_name,set_index,reps,weight_kg,duration_sec,distance_m,done from public.imported_session_sets
+   union all select id,exercise_position,exercise_name,set_index,null::text as metric,reps,weight_kg,duration_sec,distance_m,grade,done from public.imported_session_sets
     where ref like 'imported:%' and session_id=workout_id and user_id=uid
  ) ss order by exercise_position nulls last,exercise_name,set_index,id limit 201) s;
- return ok(jsonb_build_object('workout',summary,'sets',rows-200,'truncated',jsonb_array_length(rows)>200));
+return ok(jsonb_build_object('workout',summary,'sets',rows-200,'truncated',jsonb_array_length(rows)>200));
 end $$;
 
 create or replace function ironvellum_mcp.create_draft(g ironvellum_mcp.grants,args jsonb) returns jsonb
@@ -3773,7 +3784,7 @@ begin
    execute format('grant execute on function %s to authenticated',f);
  end loop;
 end $$;
-create or replace function public.schema_version() returns int language sql stable as $$ select 37 $$;
+create or replace function public.schema_version() returns int language sql stable as $$ select 38 $$;
 revoke execute on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon,authenticated;
 commit;

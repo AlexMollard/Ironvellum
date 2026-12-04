@@ -581,18 +581,41 @@ begin
     perform assert_true(value_as(eli, format('select count(*) from inbox_seen where user_id = %L', dara))::int = 0,
         'another lifter can read when someone last opened their inbox');
 
-    -- ------------------------------------------------ feed
+    -- Mixed metrics remain distinct in the public contract. The legacy wire name
+    -- hardest_grade is retained, but now means the latest non-blank grade.
+    update sessions set duration_override_sec=777 where id=w_pub;
+    insert into session_sets
+        (session_id,exercise_name,exercise_position,set_index,metric,reps,weight_kg,duration_sec,distance_m,grade,done)
+    values
+        (w_pub,'Squat',0,0,'REPS',5,100,null,null,null,true),
+        (w_pub,'Weighted Plank',1,0,'HOLD',0,10,60,null,null,true),
+        (w_pub,'Run',2,0,'DISTANCE_TIME',1,0,1200,5000,null,true),
+        (w_pub,'Boulder',3,0,'ATTEMPTS_GRADE',3,null,null,null,'V4',true),
+        (w_pub,'Boulder',3,1,'ATTEMPTS_GRADE',2,null,null,null,'V5',true)
+    on conflict(session_id,exercise_name,set_index) do update set
+        exercise_position=excluded.exercise_position,metric=excluded.metric,reps=excluded.reps,
+        weight_kg=excluded.weight_kg,duration_sec=excluded.duration_sec,distance_m=excluded.distance_m,
+        grade=excluded.grade,done=excluded.done;
     select string_agg(c, ', ') into missing
     from unnest(array['session_id', 'user_id', 'display_name', 'current_title_id', 'level', 'label', 'title',
                       'note', 'completed_at', 'started_at', 'xp_awarded', 'strength_score', 'sets_done',
                       'reps_done', 'held_seconds', 'like_count', 'liked_by_me', 'top_movements', 'best_set',
                       'distance_m', 'hardest_grade', 'movement_count', 'duration_sec',
-                      'comment_count', 'reactions', 'my_reaction', 'edited_at', 'current_crest_id', 'feed_card']) c
+                      'comment_count', 'reactions', 'my_reaction', 'edited_at', 'current_crest_id', 'feed_card',
+                      'attempts_done']) c
     where not exists (select 1 from information_schema.columns ic
                       where ic.table_schema = 'public' and ic.table_name = 'public_feed' and ic.column_name = c);
     perform assert_true(missing is null, format('public_feed lost column(s) the app reads: %s', missing));
-    -- As Eli on Dara's workout: Gus's iron and Eli's own flame count, muted
-    -- Hale's flame and comment do not.
+    perform assert_true((select array_agg(column_name::text order by ordinal_position) from information_schema.columns
+                         where table_schema='public' and table_name='public_feed') = array[
+        'session_id','user_id','display_name','current_title_id','level','label','title','note','completed_at','started_at',
+        'xp_awarded','strength_score','sets_done','reps_done','held_seconds','like_count','liked_by_me','top_movements',
+        'best_set','distance_m','hardest_grade','movement_count','duration_sec','comment_count','reactions','my_reaction',
+        'edited_at','current_crest_id','feed_card','attempts_done'], 'public_feed column order changed');
+    perform assert_true(value_as(eli,format('select concat_ws(''|'',reps_done,held_seconds,attempts_done,coalesce(best_set,''''),distance_m,hardest_grade,duration_sec) from public_feed where session_id=%L',w_pub)) = '5|60|5|5 x 100.0 kg|5000.00|V5|777',
+        'public_feed conflates reps, attempts, hold/activity time, grade, distance or explicit duration');
+    perform assert_true(refused_as(dara,format('update session_sets set metric=''PACE'' where session_id=%L',w_pub),array['23514']),
+        'session_sets accepts a metric outside the client enum');
     r := value_as(eli, format(
         'select concat_ws(''|'', like_count, liked_by_me, my_reaction, reactions::text, comment_count) '
         'from public_feed where session_id = %L', w_pub));
@@ -1375,12 +1398,12 @@ begin
     -- it as anon (Settings → CLOUD, TEST) before pointing a lifter's training
     -- at a custom backend, so both the number and the grant are load-bearing.
     perform assert_true(
-        (select public.schema_version()) = 37,
-        format('schema_version() reports %s, expected 37 for the query performance patch', public.schema_version())
+        (select public.schema_version()) = 38,
+        format('schema_version() reports %s, expected 38 for truthful activity metrics', public.schema_version())
     );
     set local role anon;
     perform assert_true(
-        (select public.schema_version()) = 37,
+        (select public.schema_version()) = 38,
         'anon cannot execute schema_version() — the app probe would read 401'
     );
     reset role;
@@ -2684,7 +2707,7 @@ begin
     perform assert_true(
         cols = 'session_id,user_id,display_name,current_title_id,level,label,title,note,completed_at,started_at,xp_awarded,strength_score,'
             'sets_done,reps_done,held_seconds,like_count,liked_by_me,top_movements,best_set,distance_m,hardest_grade,movement_count,'
-            'duration_sec,comment_count,reactions,my_reaction,edited_at,current_crest_id,feed_card',
+            'duration_sec,comment_count,reactions,my_reaction,edited_at,current_crest_id,feed_card,attempts_done',
         format('public_feed columns moved or changed: %s', cols));
 
     -- repushLeavesFeedInboxAndCircleUntouched

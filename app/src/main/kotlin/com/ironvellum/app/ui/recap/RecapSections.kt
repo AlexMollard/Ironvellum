@@ -50,6 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ironvellum.app.R
+import com.ironvellum.app.domain.Distances
+import com.ironvellum.app.domain.SessionClock
+
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.domain.AimState
 import com.ironvellum.app.domain.ListText
@@ -103,6 +106,7 @@ internal fun HeroCard(recap: WeeklyRecap) {
     val stats = recap.stats
     val previous = recap.previous
     val compare = recap.kind == RecapKind.FULL
+    val activityOnly = stats.activities.isNotEmpty() && stats.lifts.isEmpty()
     InkPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -129,20 +133,17 @@ internal fun HeroCard(recap: WeeklyRecap) {
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val delta = compare && previous.workouts > 0
-                Stat(
-                    Modifier.weight(1f), stringResource(R.string.recap_stat_sets_label), stats.sets.toString(), null,
-                    if (delta) stringResource(R.string.recap_sets_delta, RecapText.signed(stats.sets - previous.sets)) to (stats.sets - previous.sets) else null,
-                )
-                Stat(
-                    Modifier.weight(1f), stringResource(R.string.recap_stat_volume_label), RecapText.volume(stats.volumeKg), RecapText.unit(),
-                    recap.volumeChangePercent?.takeIf { compare }?.let { stringResource(R.string.recap_percent_delta, RecapText.signed(it)) to it },
-                )
-                Stat(
-                    Modifier.weight(1f), stringResource(R.string.recap_stat_time_label), RecapText.duration(stats.minutes), null,
-                    if (delta) stringResource(R.string.recap_minutes_delta, RecapText.signed((stats.minutes - previous.minutes).toInt())) to (stats.minutes - previous.minutes).toInt() else null,
-                )
+                if (activityOnly) {
+                    Stat(Modifier.weight(1f), stringResource(R.string.preseteditor_distance_label), if (stats.distanceM > 0.0) Distances.withUnit(stats.distanceM, Units.current) else "—", null, null)
+                    Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_time_label), SessionClock.activityDuration(stats.activitySeconds), null, null)
+                    Stat(Modifier.weight(1f), stringResource(R.string.preseteditor_attempts_label), stats.attempts.toString(), null, null)
+                } else {
+                    Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_sets_label), stats.sets.toString(), null, if (delta) stringResource(R.string.recap_sets_delta, RecapText.signed(stats.sets - previous.sets)) to (stats.sets - previous.sets) else null)
+                    Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_volume_label), RecapText.volume(stats.volumeKg), RecapText.unit(), recap.volumeChangePercent?.takeIf { compare }?.let { stringResource(R.string.recap_percent_delta, RecapText.signed(it)) to it })
+                    Stat(Modifier.weight(1f), stringResource(R.string.recap_stat_time_label), SessionClock.activityDuration((stats.durationSeconds.takeIf { it > 0 } ?: stats.minutes * 60).toInt()), null, if (delta) stringResource(R.string.recap_minutes_delta, RecapText.signed((stats.minutes - previous.minutes).toInt())) to (stats.minutes - previous.minutes).toInt() else null)
+                }
             }
-            if (compare && previous.volumeKg > 0.0) {
+            if (!activityOnly && compare && previous.volumeKg > 0.0) {
                 Spacer(Modifier.height(14.dp))
                 val top = maxOf(stats.volumeKg, previous.volumeKg)
                 VolumeBar(stringResource(R.string.recap_bar_this_week), stats.volumeKg, top, IronvellumColors.Emerald, IronvellumColors.Ink)
@@ -203,6 +204,7 @@ internal fun VolumeBar(label: String, kg: Double, top: Double, fill: Color, valu
 internal fun ColumnScope.FullWeek(recap: WeeklyRecap, today: LocalDate) {
     Records(recap)
     BestSetCard(recap)
+    if (recap.stats.activities.isNotEmpty() && recap.stats.lifts.isEmpty()) DoneThisWeek(recap)
     Muscles(recap)
     StreakCard(recap, today)
 }
@@ -486,10 +488,10 @@ private fun WeekStrip(recap: WeeklyRecap) {
     }
 }
 
-/** A light week's work: each lift, its sets and the load, in the order it was done. */
+/** A light week's work, in strength or activity units, in logged order. */
 @Composable
 private fun DoneThisWeek(recap: WeeklyRecap) {
-    if (recap.stats.lifts.isEmpty()) return
+    if (recap.stats.lifts.isEmpty() && recap.stats.activities.isEmpty()) return
     InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
         CapsLabel(stringResource(R.string.recap_done_title))
         recap.stats.lifts.forEachIndexed { index, lift ->
@@ -497,14 +499,24 @@ private fun DoneThisWeek(recap: WeeklyRecap) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(lift.label, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val load = lift.topKg?.let { (if (lift.addsToBody) "+" else "") + Units.withUnit(it, lift.exerciseName) }
-                Caption(
-                    when {
-                        lift.reps != null && load != null -> stringResource(R.string.recap_lift_sets_reps_load, lift.sets, lift.reps, load)
-                        lift.reps != null -> stringResource(R.string.recap_lift_sets_reps, lift.sets, lift.reps)
-                        load != null -> stringResource(R.string.recap_lift_sets_top, UiText.plural(R.plurals.common_sets_count, lift.sets).asString(), load)
-                        else -> UiText.plural(R.plurals.common_sets_count, lift.sets).asString()
-                    },
-                )
+                Caption(when {
+                    lift.reps != null && load != null -> stringResource(R.string.recap_lift_sets_reps_load, lift.sets, lift.reps, load)
+                    lift.reps != null -> stringResource(R.string.recap_lift_sets_reps, lift.sets, lift.reps)
+                    load != null -> stringResource(R.string.recap_lift_sets_top, UiText.plural(R.plurals.common_sets_count, lift.sets).asString(), load)
+                    else -> UiText.plural(R.plurals.common_sets_count, lift.sets).asString()
+                })
+            }
+        }
+        recap.stats.activities.forEachIndexed { index, activity ->
+            if (recap.stats.lifts.isNotEmpty() || index > 0) InkDivider()
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(activity.label, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Caption(buildList {
+                    if (activity.distanceM > 0.0) add(Distances.withUnit(activity.distanceM, Units.current))
+                    if (activity.seconds > 0) add(SessionClock.activityDuration(activity.seconds))
+                    if (activity.attempts > 0) add(UiText.plural(R.plurals.workoutdetail_attempts_count, activity.attempts).asString())
+                    if (activity.grades.isNotEmpty()) add(activity.grades.joinToString(" · "))
+                }.joinToString(" · "))
             }
         }
     }

@@ -1,9 +1,10 @@
 package com.ironvellum.app.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
-
 class ImportAliasesTest {
 
     private val catalogue = listOf(
@@ -70,4 +71,25 @@ class ImportAliasesTest {
         assertEquals("L-sit", ImportAliases.resolve("l-sit", catalogue))
         assertEquals("Running", ImportAliases.resolve("RUNNING", catalogue))
     }
+    @Test
+    fun activityNamesResolveOnlyToExistingCatalogueEntries() {
+        val activities = catalogue + listOf(
+            "Treadmill", "Indoor Cycling", "Swimming", "Football (Soccer)",
+            "Table Tennis", "Brazilian Jiu-Jitsu",
+        )
+        assertEquals("Treadmill", ImportAliases.resolve("Treadmill Run", activities))
+        assertEquals("Indoor Cycling", ImportAliases.resolve("stationary cycling", activities))
+        assertEquals("Swimming", ImportAliases.resolve("Swim", activities))
+        assertEquals("Football (Soccer)", ImportAliases.resolve("Soccer", activities))
+        assertEquals("Table Tennis", ImportAliases.resolve("Ping Pong", activities))
+        assertEquals("Brazilian Jiu-Jitsu", ImportAliases.resolve("BJJ", activities))
+    }
+
+    @Test
+    fun unresolvedTimedAndDistanceActivitiesRequireExplicitMapping() {
+        assertTrue(ImportAliases.requiresActivityMapping(ExerciseMetric.DURATION))
+        assertTrue(ImportAliases.requiresActivityMapping(ExerciseMetric.DISTANCE_TIME))
+        assertFalse(ImportAliases.requiresActivityMapping(ExerciseMetric.REPS))
+    }
+
 }

@@ -77,6 +77,13 @@ class WorkoutCsvWriterTest {
         assertEquals(listOf("2026-10-05 18:00:00,Push,1h 0m,Bench Press,1,80,5,,,,,,,"), lines.drop(1))
         assertTrue("secret" !in csv)
     }
+    @Test
+    fun explicitDurationOverridesRecordedTimestamps() {
+        val sets = listOf(SessionSet(exerciseId = 1, exerciseName = "Run", setIndex = 0, reps = 0, done = true, durationSec = 125))
+        val override = session(1, "2026-10-05T18:00:00").copy(durationOverrideSec = 125)
+        val csv = WorkoutCsvWriter.write(listOf(override to sets), zone)
+        assertTrue(csv.lineSequence().any { ",2m," in it })
+    }
 
     @Test
     fun roundTripsThroughTheStrongReader() {

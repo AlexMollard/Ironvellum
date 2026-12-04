@@ -80,6 +80,8 @@ data class SessionEntity(
     val label: String,
     val startedAtMs: Long,
     val completedAtMs: Long?,
+    /** Explicit elapsed duration when the workout was logged after the fact; timestamps keep the real start/end. */
+    val durationOverrideSec: Int? = null,
     val xpAwarded: Int,
     val strengthScore: Int = 0,
     /** User-authored session title; syncs to the feed. */

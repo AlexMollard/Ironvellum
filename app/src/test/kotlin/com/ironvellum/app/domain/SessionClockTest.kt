@@ -314,5 +314,22 @@ class SessionClockTest {
         assertEquals(SessionClock.Prescription(8, null, null, 20.0),
             SessionClock.prescription(ExerciseMetric.REPS, 8, 20.0))
     }
+    @Test
+    fun `activity duration and pace keep exact seconds`() {
+        assertEquals("1:04:07", SessionClock.activityDuration(3847))
+        assertEquals("5:25/km", SessionClock.activityPace("Run", 5200.0, 1690))
+        assertEquals("1:55/100m", SessionClock.activityPace("Swim", 1000.0, 1150))
+        assertEquals("8:43/mi", SessionClock.activityPace("Cycle", 5200.0, 1690, imperial = true))
+    }
+
+    @Test
+    fun `activity sessions never set measured set pace`() {
+        val strength = logged(3_000_000_000, 2000, 10)
+        val activity = logged(2_000_000_000, 2000, 10)
+        val metric = { set: SessionSet -> if (set === activity.second.first()) ExerciseMetric.DURATION else ExerciseMetric.REPS }
+        assertEquals(null, SessionClock.medianPace(listOf(activity, strength), metric))
+        val second = logged(1_000_000_000, 2200, 10)
+        assertEquals(210, SessionClock.medianPace(listOf(activity, strength, second), metric))
+    }
 
 }

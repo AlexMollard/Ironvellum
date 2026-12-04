@@ -23,6 +23,18 @@ data class LiftWork(
     val addsToBody: Boolean,
     val exerciseName: String? = null,
 )
+/** One non-strength movement's truthful figures for a recap. */
+data class ActivityWork(
+    val label: String,
+    val metric: ExerciseMetric,
+    val sets: Int,
+    val distanceM: Double,
+    val seconds: Int,
+    val attempts: Int,
+    val grades: List<String>,
+    val exerciseName: String,
+)
+
 
 /** One Monday-to-Sunday week's workouts and kilograms moved: what a period's best week is picked by. */
 data class WeekTotal(val weekStart: LocalDate, val workouts: Int, val volumeKg: Double) {
@@ -56,6 +68,12 @@ data class PeriodStats(
     val lifts: List<LiftWork>,
     /** The workouts' own names, oldest first. */
     val titles: List<String>,
+    val durationSeconds: Long = 0,
+    val distanceM: Double = 0.0,
+    val activitySeconds: Int = 0,
+    val attempts: Int = 0,
+    val grades: List<String> = emptyList(),
+    val activities: List<ActivityWork> = emptyList(),
 ) {
     val isEmpty: Boolean get() = workouts == 0
 
@@ -128,7 +146,12 @@ data class PeriodStats(
 
             var sets = 0
             var volume = 0.0
-            var minutes = 0L
+            var durationSeconds = 0L
+            var activitySeconds = 0
+            var distanceM = 0.0
+            var attempts = 0
+            val grades = LinkedHashSet<String>()
+            val activityWork = LinkedHashMap<Long, MutableList<SessionSet>>()
             val logged = ArrayList<LoggedSet>()
             var best: BestSet? = null
             val work = LinkedHashMap<String, MutableList<SessionSet>>()
@@ -137,8 +160,18 @@ data class PeriodStats(
                 val totals = WorkoutShare.totals(setList, exercises)
                 sets += totals.sets
                 volume += totals.movedKg
-                val length = ((session.completedAtMs ?: session.startedAtMs) - session.startedAtMs) / 60_000L
-                if (length in 1..MAX_SESSION_MINUTES) minutes += length
+                val elapsed = session.elapsedSeconds()?.toLong() ?: 0L
+                if (elapsed in 1..(MAX_SESSION_MINUTES * 60)) durationSeconds += elapsed
+                for (set in setList.filter { it.done && !it.warmup }) {
+                    val metric = exercises[set.exerciseId]?.metric ?: ExerciseMetric.REPS
+                    if (!metric.isStrength) {
+                        activityWork.getOrPut(set.exerciseId) { mutableListOf() } += set
+                        activitySeconds += set.durationSec ?: 0
+                        distanceM += set.distanceM ?: 0.0
+                        if (metric == ExerciseMetric.ATTEMPTS_GRADE) attempts += set.reps
+                        set.grade?.takeIf(String::isNotBlank)?.let(grades::add)
+                    }
+                }
                 logged += HardSets.logged(at(session), setList, exercises)
                 val bodyweight = bodyweightAt(session.startedAtMs).takeIf { it > 0.0 }
                 for ((key, top) in LiftRecords.sessionBests(setList, exercises, bodyweight)) {
@@ -163,7 +196,7 @@ data class PeriodStats(
                 workouts = inside.size,
                 sets = sets,
                 volumeKg = volume,
-                minutes = minutes,
+                minutes = durationSeconds / 60,
                 records = LiftRecords.gains(history, exercises, bodyweightAt, fromMs, toMs),
                 bestSet = best,
                 muscleSets = HardSets.inRange(logged, fromMs, toMs),
@@ -181,6 +214,25 @@ data class PeriodStats(
                     )
                 },
                 titles = inside.map { (session, _) -> session.title.ifBlank { session.label } },
+                durationSeconds = durationSeconds,
+                distanceM = distanceM,
+                activitySeconds = activitySeconds,
+                attempts = attempts,
+                grades = grades.toList(),
+                activities = activityWork.map { (id, rows) ->
+                    val exercise = exercises[id]
+                    val metric = exercise?.metric ?: ExerciseMetric.DURATION
+                    ActivityWork(
+                        label = rows.first().exerciseName.ifBlank { exercise?.name ?: "" },
+                        metric = metric,
+                        sets = rows.size,
+                        distanceM = rows.sumOf { it.distanceM ?: 0.0 },
+                        seconds = rows.sumOf { it.durationSec ?: 0 },
+                        attempts = if (metric == ExerciseMetric.ATTEMPTS_GRADE) rows.sumOf { it.reps } else 0,
+                        grades = rows.mapNotNull { it.grade?.takeIf(String::isNotBlank) }.distinct(),
+                        exerciseName = exercise?.name ?: rows.first().exerciseName,
+                    )
+                },
             )
         }
     }

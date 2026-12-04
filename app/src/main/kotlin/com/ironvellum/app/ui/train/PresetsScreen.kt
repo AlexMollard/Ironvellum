@@ -147,7 +147,7 @@ class PresetsViewModel(
             tier = tier,
             focus = SessionClock.focusFor(savedAnswers?.focus, profile?.trainingMode),
             priorities = savedAnswers?.priorities.orEmpty().flatMap { it.muscles }.toSet(),
-            pace = SessionClock.pace(history),
+            pace = SessionClock.pace(history) { exercises.firstOrNull { exercise -> exercise.id == it.exerciseId }?.metric },
             exercises = exercises,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrainUi())

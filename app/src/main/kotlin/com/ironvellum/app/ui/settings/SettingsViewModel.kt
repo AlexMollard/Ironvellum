@@ -447,9 +447,10 @@ class SettingsViewModel(
                         } else {
                             val choice = review.choices[s.exerciseName.trim()]
                             when {
-                                choice != null ->
-                                    mapping[key] = repo.exerciseIdByName(choice)
-                                        ?: error("catalogue lost \"$choice\"")
+                                choice != null -> mapping[key] = repo.exerciseIdByName(choice)
+                                    ?: error("catalogue lost \"$choice\"")
+                                ImportAliases.requiresActivityMapping(inferredMetric(review.parsed, s.exerciseName)) ->
+                                    error("Choose a catalogue match for ${s.exerciseName}")
                                 else -> newNames.putIfAbsent(
                                     key,
                                     ImportAliases.stripEquipment(s.exerciseName) to inferredMetric(review.parsed, s.exerciseName),

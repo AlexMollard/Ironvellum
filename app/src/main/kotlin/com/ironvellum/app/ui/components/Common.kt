@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ironvellum.app.domain.ExerciseMetric
+import com.ironvellum.app.domain.SessionClock
+
 import com.ironvellum.app.domain.SessionSet
 import com.ironvellum.app.ui.theme.ChakraPetch
 import com.ironvellum.app.ui.theme.IronvellumColors
@@ -423,16 +425,14 @@ fun setFigure(
         SetFigure(seconds.toString(), Words.text(UiText.plural(R.plurals.setfigure_noun_seconds, seconds)))
     }
     ExerciseMetric.DURATION -> {
-        val minutes = (durationSec ?: 0) / 60
-        // A 40-minute yoga set rounds cleanly; a 40-second one must not read
-        // as zero work.
-        SetFigure(if (durationSec != null && durationSec < 60) "<1" else minutes.toString(), Words.text(UiText.res(R.string.setfigure_noun_minutes)))
+        val seconds = (durationSec ?: 0).coerceAtLeast(0)
+        SetFigure(SessionClock.activityDuration(seconds), "")
     }
     ExerciseMetric.DISTANCE_TIME -> {
         val metres = distanceM ?: 0.0
-        val minutes = (durationSec ?: 0) / 60
+        val seconds = (durationSec ?: 0).coerceAtLeast(0)
         SetFigure(
-            Words.text(UiText.res(R.string.session_figure_km_minutes, Distances.withUnit(metres, Units.current), minutes)),
+            Distances.withUnit(metres, Units.current) + " · " + SessionClock.activityDuration(seconds),
             Words.text(UiText.res(R.string.setfigure_noun_km_minutes, Distances.label(metres, Units.current))),
         )
     }

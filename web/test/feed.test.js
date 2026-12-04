@@ -14,7 +14,7 @@ const snapshot = { unit: 'kg', zone: 'UTC', muscles: { LATS: 'Lats', QUADS: 'Qua
 const row = (over = {}) => ({
   session_id: 's1', user_id: 'u1', display_name: 'Mara', current_title_id: null, level: 12, label: 'Pull', title: 'Pull day', note: '', completed_at: '2026-10-28T11:00:00Z', started_at: '2026-10-28T10:00:00Z',
   xp_awarded: 120, strength_score: 80, sets_done: 14, like_count: 0, liked_by_me: false, top_movements: 'Back Squat · Pull-up', best_set: '5 x 120.0 kg', duration_sec: 3600, comment_count: 2,
-  reactions: { iron: 2 }, my_reaction: null, edited_at: null, current_crest_id: null,
+  reactions: { iron: 2 }, my_reaction: null, edited_at: null, current_crest_id: null, reps_done: 13, held_seconds: 0, attempts_done: 0, distance_m: null, hardest_grade: null,
   feed_card: { v: 1, hardSets: 9, volumeKg: 4210.5, prs: [{ label: 'Back Squat', reps: 5, weightKg: 120, durationSec: null }, { label: 'Pull-up', reps: 8, weightKg: 12.5, durationSec: null }], levels: { QUADS: 3, LATS: 1 } }, ...over,
 });
 const mount = async (script, { me = 'me', client = fakeClient(script) } = {}) => {
@@ -44,6 +44,12 @@ describe('feed card', () => {
     expect(root.textContent).toContain('Best 5 × 120 kg'); expect(root.textContent).toContain('Back Squat'); expect(root.textContent).toContain('Pull-up');
     expect(root.textContent).not.toContain('hard sets'); expect(root.querySelector('.body-map')).toBeNull();
   });
+  it('activityFeedShowsAttemptsLatestGradeHoldAndDistanceSeparately', async () => {
+    const { root } = await mount({ public_feed: [row({ feed_card: null, reps_done: 0, held_seconds: 60, attempts_done: 5, distance_m: 5000, hardest_grade: 'V5', best_set: null, sets_done: 5 })] });
+    expect(root.textContent).toContain('5 attempts'); expect(root.textContent).toContain('Latest grade: V5');
+    expect(root.textContent).toContain('60 s held'); expect(root.textContent).toContain('5 km');
+    expect(root.textContent).not.toContain('0 ×');
+  });
   it('feedFallbackConvertsServerKgIntoTheSnapshotUnit', async () => {
     const client = fakeClient({ public_feed: [row({ feed_card: null, top_movements: 'Back Squat' })] });
     const social = createSupabaseSocial(client, 'me'), root = document.createElement('main'); document.body.append(root);
@@ -63,7 +69,7 @@ describe('feed card', () => {
     expect(first.limit).toBe(50); expect(first.order).toEqual([['completed_at', false]]);
     expect(first.columns.split(',')).toEqual([
       'session_id', 'user_id', 'display_name', 'current_title_id', 'current_crest_id', 'level', 'label', 'title', 'note',
-      'completed_at', 'duration_sec', 'xp_awarded', 'strength_score', 'sets_done', 'like_count', 'liked_by_me', 'top_movements',
+      'completed_at', 'duration_sec', 'xp_awarded', 'strength_score', 'sets_done', 'reps_done', 'held_seconds', 'attempts_done', 'distance_m', 'hardest_grade', 'like_count', 'liked_by_me', 'top_movements',
       'best_set', 'comment_count', 'reactions', 'my_reaction', 'edited_at', 'feed_card',
     ]);
     expect(root.querySelectorAll('.feed-card')).toHaveLength(50);

@@ -59,14 +59,14 @@ class CustomExerciseRepositoryTest {
         name: String = "Reverse hyper",
         needs: Set<CustomNeed> = setOf(CustomNeed.MACHINE),
         logged: CustomLogged = CustomLogged.REPS,
+        type: CustomType = CustomType.LEGS,
     ) = CustomSpec(
         name = name,
-        type = CustomType.LEGS,
+        type = type,
         logged = logged,
         needs = needs,
         shares = CustomExercises.shares(listOf(Muscle.GLUTES, Muscle.HAMSTRINGS), listOf(Muscle.LOWER_BACK)),
     )
-
     private suspend fun create(spec: CustomSpec = spec()): Exercise =
         (repo.createCustomExercise(spec) as CustomSave.Saved).exercise
 
@@ -103,11 +103,21 @@ class CustomExerciseRepositoryTest {
 
     @Test
     fun aDuplicateNameIsRefusedAgainstTheCatalogueAndYourOwn() = runTest {
-        val catalogue = repo.createCustomExercise(spec("back squat"))
-        assertTrue(catalogue is CustomSave.Rejected)
+        assertTrue(repo.createCustomExercise(spec("back squat")) is CustomSave.Rejected)
+        assertTrue(repo.createCustomExercise(spec("Pull Up (Weighted)")) is CustomSave.Rejected)
         create()
         val own = repo.createCustomExercise(spec("REVERSE HYPER"))
         assertTrue((own as CustomSave.Rejected).message.contains("already in the Ledger"))
+    }
+
+    @Test
+    fun customSportClimbingAndWaterRowsKeepCategoryAndAttemptsMetric() = runTest {
+        listOf(CustomType.SPORT, CustomType.CLIMBING, CustomType.WATER).forEachIndexed { index, type ->
+            val made = create(spec("Custom activity $index", needs = emptySet(), logged = CustomLogged.ATTEMPTS_GRADE, type = type))
+            assertEquals(type.group, made.muscleGroup)
+            assertEquals(type.category, made.category)
+            assertEquals(com.ironvellum.app.domain.ExerciseMetric.ATTEMPTS_GRADE, made.metric)
+        }
     }
 
     @Test

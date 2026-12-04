@@ -1404,6 +1404,9 @@
     <string name="session_stepper_attempts_increase">Aumentar intentos</string>
     <string name="session_stepper_attempts_type">Introducir intentos</string>
     <string name="session_grade_description">Grado</string>
+    <string name="session_grade_gym_label">Grado / etiqueta del rocódromo</string>
+    <string name="session_grade_gym_hint">p. ej. V5, azul, 6B, proyecto</string>
+    <string name="session_grade_block_hint">Usa un bloque por grado o problema. Los intentos permanecen con el grado del rocódromo.</string>
     <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">Abrir %1$s</string>
     <string name="session_folded_open_note_description">Abrir %1$s. Tiene una nota.</string>
@@ -1613,16 +1616,14 @@
     <string name="victory_row_rank_up">Subida de rango de fuerza</string>
     <string name="victory_xp_caption">%1$s · terminado</string>
     <string name="victory_xp_caption__t">%1$s · sellado</string>
-    <plurals name="victory_summary">
-        <item quantity="one">Terminado · %1$d min · %2$d serie</item>
-        <item quantity="many">Terminado · %1$d min · %2$d series</item>
-        <item quantity="other">Terminado · %1$d min · %2$d series</item>
-    </plurals>
-    <plurals name="victory_summary__t">
-        <item quantity="one">Sellado · %1$d min · %2$d serie</item>
-        <item quantity="many">Sellado · %1$d min · %2$d series</item>
-        <item quantity="other">Sellado · %1$d min · %2$d series</item>
-    </plurals>
+    <string name="workoutdetail_duration_label">Duración del entrenamiento</string>
+    <string name="workoutdetail_duration_edit">Editar duración del entrenamiento</string>
+    <string name="workoutdetail_duration_title">Duración del entrenamiento</string>
+    <string name="workoutdetail_duration_field">Tiempo</string>
+    <string name="workoutdetail_duration_hint">Usa minutos, m:ss o h:mm:ss. Por ejemplo, 120 o 2:00:00.</string>
+    <string name="workoutdetail_duration_recorded">Usar tiempo registrado</string>
+    <plurals name="victory_summary"><item quantity="one">Terminado · %1$s · %2$d serie</item><item quantity="many">Terminado · %1$s · %2$d series</item><item quantity="other">Terminado · %1$s · %2$d series</item></plurals>
+    <plurals name="victory_summary__t"><item quantity="one">Sellado · %1$s · %2$d serie</item><item quantity="many">Sellado · %1$s · %2$d series</item><item quantity="other">Sellado · %1$s · %2$d series</item></plurals>
     <string name="victory_reopen_offer">¿Terminaste demasiado pronto? Continúa</string>
     <string name="victory_reopen_offer__t">¿Sellaste antes de tiempo? Prosigue</string>
     <string name="victory_share_button">Compartir entreno</string>
@@ -5648,7 +5649,7 @@
     <string name="feed_stat_held">%1$ds mantenidos</string>
     <string name="feed_stat_covered">%1$s cubierto</string>
     <string name="feed_best_set">Mejor %1$s</string>
-    <string name="feed_hardest_grade">Más difícil %1$s</string>
+    <string name="feed_latest_grade">Último grado %1$s</string>
     <string name="feed_time_just_now">ahora mismo</string>
     <string name="feed_time_minutes_ago">Hace %1$dm</string>
     <string name="feed_time_hours_ago">Hace %1$dh</string>

@@ -297,7 +297,7 @@ internal suspend fun loadWidgetState(context: android.content.Context, repo: Rep
         val recent = completed.sortedByDescending { it.completedAtMs ?: 0L }
             .take(SessionClock.PACE_WINDOW * 4)
             .mapNotNull { s -> (sets[s.id] ?: repo.observeWorkout(s.id).first()?.second)?.let { s to it } }
-        val pace = SessionClock.pace(recent)
+        val pace = SessionClock.pace(recent) { metricsByName[it.exerciseName] }
         estimate = { preset ->
             SessionClock.minutes(SessionClock.planSeconds(preset.toPlanned().entries, focus, pace.secondsPerSet(preset), com.ironvellum.app.data.TrialPrefs(context)::restPreferences) { metricsByName[it.exerciseName] })
         }

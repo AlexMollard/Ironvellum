@@ -8,6 +8,7 @@ import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.ExerciseMetric
 import com.ironvellum.app.domain.LoadKit
 import com.ironvellum.app.domain.LoadUnit
+import com.ironvellum.app.domain.SessionSet
 import com.ironvellum.app.ui.components.stepDecimal
 import com.ironvellum.app.ui.components.stepOnGrid
 import com.ironvellum.app.ui.components.stepWhole
@@ -102,4 +103,20 @@ class EditorStepTest {
         assertEquals("3 × 60 km", entrySummary(entry, ExerciseMetric.DISTANCE_TIME))
         assertEquals("3 × –", entrySummary(entry.copy(reps = "", weight = ""), ExerciseMetric.REPS))
     }
+    @Test
+    fun typedDurationUsesExactSeconds() {
+        val original = SessionSet(exerciseId = 1, exerciseName = "Run", setIndex = 0, reps = 0, durationSec = 125)
+        val edited = original.withTypedFigure(FigureKind.MINUTES, 75)
+        assertEquals(75, edited.durationSec)
+        assertEquals(original, original.withTypedFigure(FigureKind.MINUTES, 125))
+    }
+
+    @Test
+    fun activityFiguresDisplaySecondsWithoutRounding() {
+        val duration = SessionSet(exerciseId = 1, exerciseName = "Yoga", setIndex = 0, reps = 0, durationSec = 125)
+        val run = SessionSet(exerciseId = 2, exerciseName = "Run", setIndex = 0, reps = 0, distanceM = 1_500.0, durationSec = 425)
+        assertEquals("2:05", setFigureText(duration, ExerciseMetric.DURATION, false))
+        assertEquals("1.5 km · 7:05", setFigureText(run, ExerciseMetric.DISTANCE_TIME, false))
+    }
+
 }

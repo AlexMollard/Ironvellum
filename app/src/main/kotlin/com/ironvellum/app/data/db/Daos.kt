@@ -153,6 +153,9 @@ interface SessionDao {
 
     @Query("UPDATE sessions SET audience = :audience WHERE id = :id")
     suspend fun setAudience(id: Long, audience: String)
+    @Query("UPDATE sessions SET durationOverrideSec = :durationSec WHERE id = :id")
+    suspend fun setDurationOverride(id: Long, durationSec: Int?)
+
 
     @Query("SELECT * FROM session_exercise_notes WHERE sessionId = :sessionId")
     fun observeExerciseNotes(sessionId: Long): Flow<List<SessionExerciseNoteEntity>>

@@ -6,6 +6,10 @@ import com.ironvellum.app.domain.SessionSet
 import com.ironvellum.app.domain.SetKind
 import com.ironvellum.app.domain.WorkoutSession
 import java.util.Objects
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -88,6 +92,24 @@ class AmendedPushTest {
             },
         )
         assertEquals(legacy, CloudSync.pushFingerprint(session, sets))
+    }
+
+    @Test
+    fun schemaThirtyEightRepushesActivityFieldsOnce() {
+        val legacy = CloudSync.pushFingerprint(session, sets, schemaVersion = 37)
+        val activity = CloudSync.pushFingerprint(session, sets, schemaVersion = 38)
+        assertNotEquals(legacy, activity)
+        val cleared = session.copy(durationOverrideSec = null)
+        assertEquals(activity, CloudSync.pushFingerprint(cleared, sets, schemaVersion = 38))
+        assertNotEquals(activity, CloudSync.pushFingerprint(session.copy(durationOverrideSec = 125), sets, schemaVersion = 38))
+    }
+
+    @Test
+    fun schemaThirtyEightEncodesClearedDurationAsNull() {
+        val dto = CloudSync.sessionDto("user", session.copy(durationOverrideSec = null), emptyMap(), 38)
+        assertEquals(JsonNull, Json.encodeToJsonElement(dto).jsonObject["duration_override_sec"])
+        val old = CloudSync.sessionDto("user", session.copy(durationOverrideSec = null), emptyMap(), 37)
+        assertTrue("old schemas omit unsupported columns", "duration_override_sec" !in Json.encodeToJsonElement(old).jsonObject)
     }
 
 

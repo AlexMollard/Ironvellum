@@ -275,10 +275,12 @@
           {
             "exerciseName": "Bench Press",
             "setIndex": 0,
+            "metric": "REPS",
             "reps": 8,
             "loadKg": 40,
             "durationSec": null,
             "distanceM": null,
+            "grade": null,
             "done": true
           }
         ],

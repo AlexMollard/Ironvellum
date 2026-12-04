@@ -1288,6 +1288,9 @@
     <string name="session_stepper_attempts_increase">增加尝试次数</string>
     <string name="session_stepper_attempts_type">输入尝试次数</string>
     <string name="session_grade_description">等级</string>
+    <string name="session_grade_gym_label">难度 / 岩馆标签</string>
+    <string name="session_grade_gym_hint">例如 V5、蓝色、6B、项目</string>
+    <string name="session_grade_block_hint">每个难度或线路使用一个区块，尝试次数与岩馆难度一起记录。</string>
     <string name="session_grade_hint">V5</string>
     <string name="session_folded_open_description">打开 %1$s</string>
     <string name="session_folded_open_note_description">打开 %1$s。含有备注。</string>
@@ -1477,12 +1480,14 @@
     <string name="victory_row_rank_up">力量评级提升</string>
     <string name="victory_xp_caption">%1$s · 已完成</string>
     <string name="victory_xp_caption__t">%1$s · 已封存</string>
-    <plurals name="victory_summary">
-        <item quantity="other">已完成 · %1$d 分钟 · %2$d 组</item>
-    </plurals>
-    <plurals name="victory_summary__t">
-        <item quantity="other">已封存 · %1$d 分钟 · %2$d 组</item>
-    </plurals>
+    <string name="workoutdetail_duration_label">训练时长</string>
+    <string name="workoutdetail_duration_edit">编辑训练时长</string>
+    <string name="workoutdetail_duration_title">训练时长</string>
+    <string name="workoutdetail_duration_field">时间</string>
+    <string name="workoutdetail_duration_hint">输入分钟、分:秒或时:分:秒，例如 120 或 2:00:00。</string>
+    <string name="workoutdetail_duration_recorded">使用记录时间</string>
+    <plurals name="victory_summary"><item quantity="other">已完成 · %1$s · %2$d 组</item></plurals>
+    <plurals name="victory_summary__t"><item quantity="other">已封存 · %1$s · %2$d 组</item></plurals>
     <string name="victory_reopen_offer">完成得太早？继续训练</string>
     <string name="victory_reopen_offer__t">封存得太早？继续试炼</string>
     <string name="victory_share_button">分享训练</string>
@@ -5016,7 +5021,7 @@
     <string name="feed_stat_held">保持 %1$d 秒</string>
     <string name="feed_stat_covered">完成 %1$s</string>
     <string name="feed_best_set">最佳 %1$s</string>
-    <string name="feed_hardest_grade">最高难度 %1$s</string>
+    <string name="feed_latest_grade">最新难度 %1$s</string>
     <string name="feed_time_just_now">刚刚</string>
     <string name="feed_time_minutes_ago">%1$d 分钟前</string>
     <string name="feed_time_hours_ago">%1$d 小时前</string>

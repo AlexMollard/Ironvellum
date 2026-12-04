@@ -362,6 +362,7 @@ object ExportWriter {
             append(",\"label\":").appendEscaped(session.label)
             append(",\"startedAtMs\":").append(session.startedAtMs)
             append(",\"completedAtMs\":").appendNullable(session.completedAtMs) { append(it) }
+            if (session.durationOverrideSec != null) append(",\"durationOverrideSec\":").append(session.durationOverrideSec)
             append(",\"xpAwarded\":").append(session.xpAwarded)
             append(",\"strengthScore\":").append(session.strengthScore)
             append(",\"title\":").appendEscaped(session.title)

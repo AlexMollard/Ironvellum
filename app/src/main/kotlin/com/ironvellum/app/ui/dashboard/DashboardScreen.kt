@@ -361,7 +361,7 @@ class DashboardViewModel(
             presets = presets,
             streak = Titles.trainingStreakDays(doneDates, today),
             focus = SessionClock.focusFor(savedFocus, profile?.trainingMode),
-            pace = SessionClock.pace(history),
+            pace = SessionClock.pace(history) { exercises.firstOrNull { exercise -> exercise.id == it.exerciseId }?.metric },
             weekDone = weekDone,
             sealedSets = history.filter { it.first.id in sealedIds }.associate { it.first.id to it.second },
             exercises = exercises.associateBy { it.id },

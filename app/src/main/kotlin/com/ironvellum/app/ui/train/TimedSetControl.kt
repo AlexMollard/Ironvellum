@@ -76,9 +76,9 @@ internal fun TimedSetControl(
     /** Plays a cue; the default is the rest alert's. A test swaps it. */
     onCue: ((SetClock.Cue) -> Unit)? = null,
 ) {
-    val countdown = SetClock.countsDown(metric)
-    // A hold toward nothing has nothing to count: a hold at 0 s waits for a figure.
-    if (countdown && targetSec <= 0) return
+    val countdown = SetClock.countsDown(metric) && !(metric == ExerciseMetric.DURATION && targetSec <= 0)
+    // A hold toward nothing has nothing to count; an untimed activity uses a stopwatch instead.
+    if (metric == ExerciseMetric.HOLD && targetSec <= 0) return
     val context = LocalContext.current
     val running = clock?.running == true
     val now = clockNow(running, nowMs)

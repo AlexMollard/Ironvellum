@@ -80,6 +80,7 @@ class ExportRoundTripTest {
         repo.setKind(warmup, SetKind.WARMUP)
         repo.setWarmupDone(sessionId, warmup, true)
         repo.completeSession(sessionId)
+        repo.setSessionDurationOverride(sessionId, 125)
         repo.addStat(weightKg = 82.5, bodyFatPct = 14.0)
 
         val completedBefore = db.sessionDao().completedCount()
@@ -118,6 +119,7 @@ class ExportRoundTripTest {
         assertEquals(SetKind.WARMUP.name, checkedWarmup.kind)
         assertEquals(5, checkedWarmup.reps)
         assertEquals(10.0, checkedWarmup.weightKg!!, 0.001)
+        assertEquals(125, db.sessionDao().observeCompletedWithSets().first().single().session.durationOverrideSec)
     }
 
     @Test

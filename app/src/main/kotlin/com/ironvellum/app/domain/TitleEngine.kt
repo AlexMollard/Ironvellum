@@ -41,7 +41,7 @@ sealed interface TitleRule {
     data class LongestRun(val km: Double) : TitleRule
     /** Best single-session distance on a Water-category activity, in km. */
     data class LongestSwim(val km: Double) : TitleRule
-    /** Hardest climbing grade ever sent. Free text across V/Font/YDS. */
+    /** Hardest climbing grade ever attempted. No outcome is stored, so this never claims a send. */
     data class HardestGrade(val grade: String) : TitleRule
     /** Completed sessions that contained any Sport-category work. */
     data class SportSessions(val count: Int) : TitleRule
@@ -494,12 +494,12 @@ object Titles {
         TitleDef("deep_current", "Deep Current", "Log a 2.5 km swim in one go.", TitleRule.LongestSwim(2.5), TitleRarity.Rare),
         TitleDef("abyss_lapper", "Abyss Lapper", "Log a 5 km swim in one go.", TitleRule.LongestSwim(5.0), TitleRarity.Epic),
         TitleDef("leviathan_swimmer", "Leviathan Swimmer", "Log a 10 km swim in one go.", TitleRule.LongestSwim(10.0), TitleRarity.Masterwork),
-        // Hardest climbing grade
-        TitleDef("first_send", "First Send", "Send a route graded V1 or harder.", TitleRule.HardestGrade("V1"), TitleRarity.Common),
-        TitleDef("chalk_dusted", "Chalk Dusted", "Send a route graded V2 or harder.", TitleRule.HardestGrade("V2"), TitleRarity.Common),
-        TitleDef("grip_of_the_abyss", "Grip of the Abyss", "Send a route graded V5 or harder.", TitleRule.HardestGrade("V5"), TitleRarity.Rare),
-        TitleDef("vertical_sovereign", "Vertical Master", "Send a route graded V8 or harder.", TitleRule.HardestGrade("V8"), TitleRarity.Epic),
-        TitleDef("gravity_defiant", "Gravity Defiant", "Send a route graded V11 or harder. Walls kneel.", TitleRule.HardestGrade("V11"), TitleRarity.Masterwork),
+        // Grade achievements mean an attempt, not a send: the log stores no outcome.
+        TitleDef("first_send", "First V1 Attempt", "Attempt a route graded V1 or harder.", TitleRule.HardestGrade("V1"), TitleRarity.Common),
+        TitleDef("chalk_dusted", "Chalk Dusted", "Attempt a route graded V2 or harder.", TitleRule.HardestGrade("V2"), TitleRarity.Common),
+        TitleDef("grip_of_the_abyss", "Grip of the Abyss", "Attempt a route graded V5 or harder.", TitleRule.HardestGrade("V5"), TitleRarity.Rare),
+        TitleDef("vertical_sovereign", "Vertical Master", "Attempt a route graded V8 or harder.", TitleRule.HardestGrade("V8"), TitleRarity.Epic),
+        TitleDef("gravity_defiant", "Gravity Defiant", "Attempt a route graded V11 or harder. Walls kneel.", TitleRule.HardestGrade("V11"), TitleRarity.Masterwork),
         // Sport sessions
         TitleDef("first_arena", "First Wager", "${Words.seal.c} ${Words.trial.a} with sport play in it.", TitleRule.SportSessions(1), TitleRarity.Common),
         TitleDef("arena_regular", "Seasoned Hand", "${Words.seal.c} 10 ${Words.trial.pl} with sport play in them.", TitleRule.SportSessions(10), TitleRarity.Common),
@@ -759,7 +759,7 @@ object Titles {
         val distinctActivities: Int = 0, // how many different activities ever logged
         val bestRunKm: Double = 0.0,
         val bestSwimKm: Double = 0.0,
-        val hardestGrade: String = "", // raw text of hardest recognised climb sent
+        val hardestGrade: String = "", // raw text of hardest recognised climb attempted
         val sportSessions: Int = 0, // completed sessions containing any Sport-category work
         // Sex scales the bar of every LiftMultiple deed, exactly as the
         // strength score scales the feat; defaults to MALE so a ledger built
@@ -889,7 +889,7 @@ object Titles {
             totalXp = totalXp,
             workouts = history.size,
             sets = doneSets.size,
-            reps = doneSets.sumOf { it.reps },
+            reps = doneSets.filter { metricOf(it) == ExerciseMetric.REPS }.sumOf { it.reps },
             sessionStrength = history.maxOfOrNull { (s, _) -> s.strengthScore } ?: 0,
             lifetimeStrength = history.sumOf { (s, _) -> s.strengthScore },
             stepsBestDay = healthDays.maxOfOrNull { it.steps } ?: 0,
@@ -906,15 +906,12 @@ object Titles {
             distinctActivities = activitySets.map { it.exerciseId }.distinct().size,
             bestRunKm = bestSessionKm("Cardio", isRun),
             bestSwimKm = bestSessionKm("Water"),
-            // Only recognised grades can hold the record — garbage text can
-            // never take the hardest-climb crown or award a deed.
+            // Only recognised grades can hold the record; unrecognised gym labels remain visible but are never ranked.
             hardestGrade = doneSets
                 .filter { s ->
                     !s.grade.isNullOrBlank() &&
                         (exercises[s.exerciseId]?.metric == ExerciseMetric.ATTEMPTS_GRADE)
                 }
-                // Only recognised grades may hold the record — garbage text
-                // can never take the crown or satisfy a HardestGrade deed.
                 .mapNotNull { s -> s.grade?.takeIf { g -> GradeRank.rank(g) != null } }
                 .maxByOrNull { g -> GradeRank.rank(g) ?: Int.MIN_VALUE } ?: "",
             sportSessions = history.count { (_, sets) ->
@@ -983,11 +980,10 @@ object Titles {
         is TitleRule.LongestRun -> ledger.bestRunKm >= rule.km
         is TitleRule.LongestSwim -> ledger.bestSwimKm >= rule.km
         is TitleRule.HardestGrade -> {
-            // Both sides must be recognised; an unrecognised rule grade or
-            // ledger grade can never satisfy the deed.
-            val sent = GradeRank.rank(ledger.hardestGrade)
+            // Both sides must be recognised; no grade comparison normalises custom gym labels.
+            val attempted = GradeRank.rank(ledger.hardestGrade)
             val asked = GradeRank.rank(rule.grade)
-            sent != null && asked != null && sent >= asked
+            attempted != null && asked != null && attempted >= asked
         }
         is TitleRule.SportSessions -> ledger.sportSessions >= rule.count
         is TitleRule.LiftMultiple -> {
@@ -1096,7 +1092,7 @@ object Titles {
             Progress(
                 (GradeRank.rank(ledger.hardestGrade) ?: 0).toLong(),
                 (GradeRank.rank(rule.grade) ?: 0).toLong(),
-                "hardest grade",
+                "hardest attempted grade",
             )
         is TitleRule.SportSessions ->
             Progress(ledger.sportSessions.toLong(), rule.count.toLong(), "sport ${Words.trial.pl}")
@@ -1183,11 +1179,11 @@ object Titles {
  * Font reads from [FONT_TO_V], the standard bouldering chart (6A = V3,
  * 7A = V6, 7B = V8, 8A = V11); a formula cannot follow it, because the chart
  * is uneven. YDS is anchored 5.11a ≈ V2 (5.12a ≈ V6); each YDS step ≈ one V-grade. The index is
- * only ever used to order a single "hardest send" — never for scoring.
+ * only ever used to order a single "hardest attempted grade" — never for scoring.
  *
  * Unrecognised text (anything that doesn't parse, e.g. "insane", "5.crap",
- * "V99", "6Z+") returns null: it never ranks above a recognised grade, never
- * wins hardestGrade, and never satisfies a HardestGrade deed.
+ * "V99", "6Z+") returns null: it never ranks above a recognised grade and
+ * never satisfies a HardestGrade deed. The model stores attempts, not outcomes.
  */
 object GradeRank {
     /**
