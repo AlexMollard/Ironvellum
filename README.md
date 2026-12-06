@@ -56,7 +56,7 @@ The optional [hosted MCP server](server/production_mcp/README.md) provides scope
 
 The personal PC connector is archived on [archive-personal-connector](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector). It is not part of main. Shared [training and workout contracts](docs/training-contracts/README.md) remain available for interoperability.
 
-For optional sync and social features, choose your own managed backend or [run Supabase on your PC](tools/self_host/README.md). A [backend-free FOSS release](docs/DEVELOPMENT.md#build-without-a-default-backend) starts with no shared service configured.
+For optional sync and social features, use a managed Supabase project or [deploy your own Supabase, web dashboard and automatic HTTPS with one command](tools/self_host/README.md#one-command-public-deployment). The Android app keeps working without a backend; a [backend-free FOSS build](docs/DEVELOPMENT.md#build-without-a-default-backend) is also available.
 
 ## Web dashboard
 
@@ -86,7 +86,7 @@ Ironvellum works with no account and no network. If you sign in, it syncs your t
 | [Glossary](docs/GLOSSARY.md) | Every word the app shows, plain and themed |
 | [Development](docs/DEVELOPMENT.md) | Stack, building from source, the local test gate |
 | [Web dashboard](web/README.md) | Training viewer, social features, local fixtures and deployment |
-| [Self-hosting](supabase/SELF_HOSTING.md) | Fresh Supabase setup, safe upgrades, email auth and connecting the app |
+| [Self-hosting](tools/self_host/README.md) | One-command Supabase deployment, automatic HTTPS, schema setup, Android connection and backups |
 | [Design](docs/DESIGN.md) | The look, themes and components |
 | [Translating](docs/TRANSLATING.md) | Helping translate the app |
 | [Roadmap](docs/TODO.md) | What is planned next |

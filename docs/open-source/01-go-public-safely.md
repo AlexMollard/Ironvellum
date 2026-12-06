@@ -27,8 +27,8 @@ The hosted project now carries the baseline's grants: it is at schema 28
 What is left is proof, not a migration:
 
 1. Prove the schema still holds: `python3 tools/gate.py --backend`.
-2. **Do not** run `supabase/reset.sql` on the hosted project to get here. It
-   deletes every account, and the project is already on the baseline.
+2. **Do not** run `supabase/test/reset.sql` on the hosted project to get here. It
+   is a destructive test fixture, and the project is already on the baseline.
 3. Confirm the revoke with a real call rather than trusting the editor.
    The editor runs the whole script as one transaction, so one failure rolls
    back everything before it. See skill `supabase-applied-state-from-device-jwt`.

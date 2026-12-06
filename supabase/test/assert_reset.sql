@@ -1,4 +1,4 @@
--- Run right after supabase/reset.sql: the project must be empty of everything
+-- Run right after supabase/test/reset.sql: the project must be empty of everything
 -- the baseline creates, and still carry everything Supabase itself provides.
 -- The baseline is then applied again and assert_all.sql run on top, so a reset
 -- that leaves a stray table, function or type behind fails here, and one that

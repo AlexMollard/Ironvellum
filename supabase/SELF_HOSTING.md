@@ -54,12 +54,10 @@ universal upgrade migration for older installations**.
 Verify in the SQL editor:
 
 ```sql
-select public.schema_version();  -- 37
+select public.schema_version();  -- 38
 ```
 
-**Never run [`reset.sql`](reset.sql) on a project holding real data.** It
-deletes every account and every app table. It is only for disposable projects
-and the local SQL test harness; it is not an upgrade step.
+**Never run [`test/reset.sql`](test/reset.sql) on a project holding real data.** It is a test-only fixture that deletes every account and every app table. The self-host deploy command and automated gate never use it against an installed project.
 
 ### Upgrading an existing project
 

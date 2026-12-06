@@ -450,8 +450,7 @@ To upgrade an approved schema-35 backend, apply the
 Verify the schema-36 beacon and the configured service's readiness before
 offering the MCP connection. [Deployment instructions](../server/production_mcp/DEPLOYMENT.md)
 
-**Never paste `supabase/reset.sql` into the hosted project.** It deletes every
-account. It exists for a throwaway project and for the gate's round trip.
+**Never paste `supabase/test/reset.sql` into the hosted project.** It is a test-only destructive fixture that deletes every account and runs only against throwaway Postgres during the backend gate.
 
 1. If this release bumps the schema, paste the new `supabase/hosted/` patch into
    the Supabase SQL editor once, BEFORE the build that needs it ships. Each
@@ -470,7 +469,7 @@ account. It exists for a throwaway project and for the gate's round trip.
 
    That stands up `postgres:16` in Docker, applies the stub and the baseline,
    re-applies it, runs `assert_all.sql`, replays all compatible hosted patches
-   and the newest one again, then asserts, seeds data, runs `reset.sql` and checks it left nothing
+   and the newest one again, then asserts, seeds data, runs the test-only reset and checks it left nothing
    behind, re-applies the baseline and asserts again. It never touches the
    hosted project. By hand, if you want the steps separately:
 

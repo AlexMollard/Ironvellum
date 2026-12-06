@@ -322,7 +322,7 @@ def backend() -> int:
 
     Mirrors ci.yml's `backend` job: the stub, the baseline, the
     declares-idempotent check, the re-apply, then assert_all.sql. Then the
-    hosted reset round trip: seed a little, run supabase/reset.sql, prove it
+    hosted reset round trip: seed a little, run supabase/test/reset.sql, prove it
     left nothing behind (assert_reset.sql), apply the baseline again onto the
     wiped project and run assert_all.sql once more.
     """
@@ -410,7 +410,7 @@ def backend() -> int:
         # wiped project again and the whole suite runs on top of it.
         steps += [
             test("reset_seed.sql"),
-            os.path.join(ROOT, "supabase/reset.sql"),
+            test("reset.sql"),
             test("assert_reset.sql"),
         ]
         steps += migrations

@@ -1,11 +1,12 @@
--- reset.sql
--- Wipes the Ironvellum debug project so supabase/migrations/0001_baseline.sql
--- can be applied to a clean slate. Paste it into the Supabase SQL editor (it
--- runs as postgres), then paste the baseline.
+-- supabase/test/reset.sql
+-- Test-only destructive fixture. Never paste this into a live or self-hosted
+-- project holding data. The backend gate runs it only against throwaway Postgres.
+-- It wipes an Ironvellum test project before supabase/migrations/0001_baseline.sql
+-- is applied again.
 --
---   PASTE ORDER:  1. supabase/reset.sql
---                 2. supabase/migrations/0001_baseline.sql
---
+-- Test order:  1. supabase/test/reset.sql
+--              2. supabase/migrations/0001_baseline.sql
+
 -- WHAT IT DESTROYS. Irreversibly, in one transaction (a failure rolls the whole
 -- thing back, so a half-reset is impossible):
 --   * EVERY row of auth.users, the owner's own account included. Deleting the

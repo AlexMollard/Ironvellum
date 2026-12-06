@@ -1111,7 +1111,7 @@ test('replays baseline and hosted patches, runs schema and social assertions', a
   assert.equal(await sql('select public.schema_version() v'), 38)
   for (const path of [
     'supabase/test/reset_seed.sql',
-    'supabase/reset.sql',
+    'supabase/test/reset.sql',
     'supabase/test/assert_reset.sql',
   ]) {
     await db.exec((await file(path)).replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))
@@ -1139,7 +1139,7 @@ test('reset aborts and rolls back when an operator view depends on MCP storage',
   const count = await sql('select count(*)::int v from auth.users')
   assert.ok(count > 0)
   try {
-    await assert.rejects(db.exec(await file('supabase/reset.sql')), { code: '2BP01' })
+    await assert.rejects(db.exec(await file('supabase/test/reset.sql')), { code: '2BP01' })
   } finally {
     await db.exec('rollback')
   }
@@ -1147,8 +1147,8 @@ test('reset aborts and rolls back when an operator view depends on MCP storage',
   assert.equal(await sql("select to_regclass('operator_views.connected_apps') is not null v"), true)
   assert.equal(await sql("select to_regprocedure('public.ironvellum_mcp_connections()') is not null v"), true)
   await db.exec('drop view operator_views.connected_apps; drop schema operator_views')
-  await db.exec(await file('supabase/reset.sql'))
+  await db.exec(await file('supabase/test/reset.sql'))
   await db.exec((await file('supabase/test/assert_reset.sql')).replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))
   // The same operator reset also supports a database without the optional MCP schema.
-  await db.exec(await file('supabase/reset.sql'))
+  await db.exec(await file('supabase/test/reset.sql'))
 })

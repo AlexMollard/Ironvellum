@@ -1,7 +1,7 @@
 -- Seeds a little of everything through the real sign-up path, so the reset
 -- round trip in tools/gate.py has something in every corner to destroy: a
 -- profile made by the sign-up trigger, and a row in each table that hangs off
--- it. Runs against the baseline, right before supabase/reset.sql.
+-- it. Runs against the baseline, right before supabase/test/reset.sql.
 \set ON_ERROR_STOP 1
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, raw_user_meta_data, created_at, updated_at)

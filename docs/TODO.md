@@ -36,8 +36,7 @@ proves the baseline, compatible hosted patches and the reset round trip in
 real Postgres, including repeated application. Historical pre-circles patches
 are intentionally not replayed on the current baseline.
 
-**Never paste `supabase/reset.sql` into the live project.** It deletes every
-account. It exists for a throwaway project and for the gate's round trip.
+**Never paste `supabase/test/reset.sql` into a live project.** It is a test-only destructive fixture that deletes every account. The backend gate runs it only against disposable Postgres.
 
 ## Roadmap checklist
 
