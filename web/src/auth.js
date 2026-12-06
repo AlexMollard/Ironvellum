@@ -1,7 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 const STORAGE = 'ironvellum.backend';
 let client;
-const defaults = {url:import.meta.env.VITE_SUPABASE_URL || '', key:import.meta.env.VITE_SUPABASE_KEY || '', own:false};
+const runtime = globalThis.IRONVELLUM_CONFIG;
+const runtimeUrl = typeof runtime?.url === 'string' ? runtime.url.trim() : '';
+const runtimeKey = typeof runtime?.key === 'string' ? runtime.key.trim() : '';
+const defaults = {url:runtimeUrl || import.meta.env.VITE_SUPABASE_URL || '', key:runtimeKey || import.meta.env.VITE_SUPABASE_KEY || '', own:false};
 export function sharedBackend() { return {...defaults}; }
 export function loadBackend() { try { const v = JSON.parse(localStorage.getItem(STORAGE)); if (v?.url && v?.key) return {url:v.url,key:v.key,own:true}; } catch {} return {...defaults}; }
 export function saveBackend(url, key) { try { localStorage.setItem(STORAGE, JSON.stringify({url:url.trim(),key:key.trim()})); } catch {} }

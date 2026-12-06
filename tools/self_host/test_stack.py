@@ -151,6 +151,155 @@ class StackTests(unittest.TestCase):
         self.assertNotIn("-v", run.call_args.args[0])
 
 
+    def test_public_domain_rejects_non_dns_inputs(self):
+        self.assertEqual("training.example.com", stack.public_domain(" Training.Example.Com. "))
+        for invalid in ("localhost", "127.0.0.1", "https://training.example.com", "training.example.com/path", "*.example.com"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                stack.public_domain(invalid)
+
+    def test_public_install_sets_auth_and_runtime_origins(self):
+        self.make_install()
+        stack.configure_public_install(self.root, "training.example.com", new_install=True)
+        values = dict(line.split("=", 1) for line in (self.root / ".env").read_text().splitlines()
+                      if line and not line.startswith("#") and "=" in line)
+        self.assertEqual("training.example.com", values["IRONVELLUM_DOMAIN"])
+        self.assertEqual("https://training.example.com", values["SUPABASE_PUBLIC_URL"])
+        self.assertEqual("https://training.example.com/auth/v1", values["API_EXTERNAL_URL"])
+        self.assertEqual("https://training.example.com", values["SITE_URL"])
+        self.assertEqual("true", values["ENABLE_EMAIL_AUTOCONFIRM"])
+        self.assertEqual("false", values["ENABLE_PHONE_SIGNUP"])
+        self.assertTrue((self.root / stack.OVERLAY).exists())
+        stack.update_env_values(self.root, {
+            "ENABLE_EMAIL_AUTOCONFIRM": "false",
+            "ADDITIONAL_REDIRECT_URLS": "https://training.example.com,https://custom.example/reset",
+        })
+        stack.configure_public_install(self.root, "training.example.com")
+        self.assertEqual("false", stack.env_value(self.root, "ENABLE_EMAIL_AUTOCONFIRM"))
+        self.assertIn("https://custom.example/reset", stack.env_value(self.root, "ADDITIONAL_REDIRECT_URLS"))
+
+    def test_client_config_contains_only_public_backend_fields(self):
+        stack.write_client_config(self.root, {"url": "https://training.example.com", "key": "public"})
+        written = (self.root / "client-config.json").read_text()
+        self.assertIn("https://training.example.com", written)
+        self.assertIn("public", written)
+        self.assertNotIn("service", written)
+
+
+
+    def test_existing_manual_install_keeps_operator_auth_settings(self):
+        self.make_install()
+        (self.root / ".fresh-start").write_text("healthy iv-1234567890abcdef")
+        stack.configure_public_install(self.root, "training.example.com")
+        self.assertEqual("false", stack.env_value(self.root, "ENABLE_EMAIL_AUTOCONFIRM"))
+        self.assertEqual("true", stack.env_value(self.root, "ENABLE_PHONE_SIGNUP"))
+
+
+    def test_manual_https_install_requires_domain_change_approval(self):
+        self.make_install()
+        stack.update_env_values(self.root, {"SUPABASE_PUBLIC_URL": "https://old.example.com"})
+        with self.assertRaisesRegex(ValueError, "different domain"):
+            stack.configure_public_install(self.root, "new.example.com")
+        stack.configure_public_install(self.root, "new.example.com", change_domain=True)
+        self.assertEqual("new.example.com", stack.env_value(self.root, "IRONVELLUM_DOMAIN"))
+
+    def test_existing_domain_change_requires_explicit_approval(self):
+        self.make_install()
+        stack.configure_public_install(self.root, "old.example.com")
+        with self.assertRaises(ValueError):
+            stack.configure_public_install(self.root, "new.example.com")
+        stack.configure_public_install(self.root, "new.example.com", change_domain=True)
+        self.assertEqual("new.example.com", (self.root / stack.DOMAIN_MARKER).read_text().strip())
+
+    def test_compose_uses_caddy_overlay_only_for_deployed_install(self):
+        base = stack.compose_command(self.root, "iv-test")
+        self.assertNotIn(str(self.root / stack.OVERLAY), base)
+        (self.root / stack.OVERLAY).write_text("services: {}\n")
+        deployed = stack.compose_command(self.root, "iv-test")
+        self.assertIn(str(self.root / stack.OVERLAY), deployed)
+        private = stack.compose_command(self.root, "iv-test", include_overlay=False)
+        self.assertNotIn(str(self.root / stack.OVERLAY), private)
+
+    def test_caddy_exposes_web_and_only_public_api_routes(self):
+        caddy = (stack.HERE / stack.CADDYFILE).read_text()
+        compose = (stack.HERE / stack.OVERLAY).read_text()
+        for route in ("/auth/v1", "/rest/v1", "/storage/v1", "/realtime/v1", "/functions/v1"):
+            self.assertIn(route, caddy)
+        self.assertIn("reverse_proxy api-gw:8000", caddy)
+        self.assertNotIn("/studio", caddy)
+        self.assertNotIn("reverse_proxy /", caddy)
+        self.assertIn('"80:80/tcp"', compose)
+        self.assertIn('"443:443/tcp"', compose)
+        self.assertIn('"443:443/udp"', compose)
+
+    def test_web_install_replaces_runtime_config_with_public_values_only(self):
+        repo = self.root / "repo"
+        dist = repo / "web/dist"
+        dist.mkdir(parents=True)
+        (dist / "index.html").write_text("viewer")
+        (dist / "runtime-config.js").write_text("globalThis.IRONVELLUM_CONFIG={};")
+        self.make_install()
+        stack.configure_public_install(self.root, "training.example.com")
+        (self.root / "web-dist").mkdir()
+        with patch.object(stack, "REPO", repo), patch("stack.subprocess.run") as run, patch("stack.shutil.rmtree") as rmtree:
+            config = stack.build_web_install(self.root)
+        rmtree.assert_not_called()
+        self.assertEqual(2, run.call_count)
+        runtime = (self.root / "web-dist/runtime-config.js").read_text()
+        self.assertEqual("https://training.example.com", config["url"])
+        self.assertEqual("sb_publishable_public", config["key"])
+        self.assertIn("IRONVELLUM_CONFIG", runtime)
+        self.assertNotIn("service-role-secret", runtime)
+
+    def test_invalid_domain_is_rejected_before_preparing_install(self):
+        install = self.root / "new-install"
+        with patch("stack.prepare") as prepare, patch("stack.require_deploy_tooling") as tooling:
+            with self.assertRaises(ValueError):
+                stack.deploy(install, "https://training.example.com")
+            prepare.assert_not_called()
+            tooling.assert_not_called()
+
+
+    def test_deploy_installs_schema_once_then_refuses_old_schema(self):
+        self.make_install()
+        with patch("stack.require_deploy_tooling"), \
+                patch("stack.build_web_install", return_value={"url": "https://training.example.com", "key": "public"}), \
+                patch("stack.operate") as operate, \
+                patch("stack.schema_version", side_effect=(None, stack.EXPECTED_SCHEMA_VERSION)), \
+                patch("stack.reload_caddy") as reload, \
+                patch("stack.write_client_config") as write_config:
+            stack.deploy(self.root, "training.example.com")
+        reload.assert_called_once_with(self.root, "iv-1234567890abcdef")
+        self.assertIn(unittest.mock.call(self.root, "iv-1234567890abcdef", "schema"), operate.call_args_list)
+        write_config.assert_called_once()
+        (self.root / ".fresh-start").write_text("healthy iv-1234567890abcdef")
+        with patch("stack.require_deploy_tooling"), \
+                patch("stack.build_web_install", return_value={"url": "https://training.example.com", "key": "public"}) as build, \
+                patch("stack.subprocess.run") as engine, \
+                patch("stack.operate"), patch("stack.schema_version", return_value=37), \
+                patch("stack.write_client_config") as write_config:
+            with self.assertRaisesRegex(ValueError, "Database schema is 37"):
+                stack.deploy(self.root, "training.example.com")
+            build.assert_not_called()
+            engine.assert_called_once()
+            write_config.assert_not_called()
+
+    def make_install(self):
+        (self.root / ".fresh-start").unlink(missing_ok=True)
+        (self.root / stack.MARKER).write_text("iv-1234567890abcdef")
+        (self.root / ".env").write_text("\n".join([
+            "SUPABASE_PUBLIC_URL=http://localhost:8000",
+            "SUPABASE_PUBLISHABLE_KEY=sb_publishable_public",
+            "SERVICE_ROLE_KEY=service-role-secret",
+            "API_EXTERNAL_URL=http://localhost:8000/auth/v1",
+            "SITE_URL=http://localhost:3000",
+            "ADDITIONAL_REDIRECT_URLS=",
+            "ENABLE_EMAIL_AUTOCONFIRM=false",
+            "ENABLE_PHONE_SIGNUP=true",
+            "ENABLE_PHONE_AUTOCONFIRM=true",
+            "",
+        ]))
+
+
 def check_mount_access(work, scratch):
     # Hard links reproduce direct file binds. A child starting in a tree bind's
     # root tests its contents without traversing the private host installation.

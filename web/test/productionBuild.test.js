@@ -13,6 +13,20 @@ it('a production build contains no test fixture, no screenshot overlay and no fi
     for(const marker of ['Fictional','Synthetic example deed','screenshotOverlay','Example data is unavailable','fixture-14']) expect(text).not.toContain(marker);
     expect(text).toContain('Example lifter');
     const html=readFileSync(join(out,'index.html'),'utf8');
+    const runtimeScript=html.indexOf('runtime-config.js'), appScript=html.indexOf('type="module"');
+    expect(runtimeScript).toBeGreaterThan(-1); expect(appScript).toBeGreaterThan(runtimeScript);
+    expect(readFileSync(join(out,'runtime-config.js'),'utf8')).toBe('globalThis.IRONVELLUM_CONFIG = {};\n');
+    expect(text).toContain('runtime-config.js');
     expect(html).toContain("style-src 'self'"); expect(html).not.toContain('unsafe-inline');
+  } finally {rmSync(out,{recursive:true,force:true});}
+},120000);
+
+it('a self-host build cannot silently fall back to the shared backend',()=>{
+  const out=mkdtempSync(join(tmpdir(),'ironvellum-self-host-dist-'));
+  try {
+    const run=spawnSync(process.execPath,['node_modules/vite/bin/vite.js','build','--outDir',out,'--emptyOutDir'],{env:{...process.env,NODE_ENV:'production',IRONVELLUM_SELF_HOST_BUILD:'true'},encoding:'utf8'});
+    expect(run.status,run.stderr||run.stdout).toBe(0);
+    const text=walk(out).map(path=>readFileSync(path,'utf8')).join('\n');
+    expect(text).not.toContain('https://nhrresfzfhpxagnqrbzm.supabase.co');
   } finally {rmSync(out,{recursive:true,force:true});}
 },120000);

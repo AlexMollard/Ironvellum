@@ -5,9 +5,10 @@ or run Supabase yourself with Docker. Configure it under **Settings → Advanced
 → Use my own backend**. Training then syncs to that project, not the shared
 Ironvellum backend. No custom Android build is required.
 
-This guide describes the current schema **37**. The app requires **31** for
+This guide describes the current schema **38**. The app requires **31** for
 core sync; **32** adds friend-safe workout cards and **33** adds rolling
 seven-day workout-XP rankings.
+
 
 ## 1. Create and secure a Supabase project
 
@@ -16,8 +17,9 @@ seven-day workout-XP rankings.
 for personal use, but may pause after a week of inactivity and has no automatic
 database backups. Keep an independent file backup.
 
-**Docker on your PC:** the [pinned private setup](../tools/self_host/README.md) prepares a fresh stack, generates private credentials, and provides lifecycle, schema and backup commands. For a separately managed Docker deployment, follow Supabase's
+**Docker on your PC:** the [single-command setup](../tools/self_host/README.md#one-command-public-deployment) prepares the verified Supabase stack, generates private credentials, builds the web dashboard, serves it with Caddy HTTPS and installs the schema. For a separately managed Docker deployment, follow Supabase's
 [self-hosting guide](https://supabase.com/docs/guides/self-hosting/docker).
+
 Ironvellum needs Supabase Auth, PostgREST and Postgres, not just a bare Postgres
 database. Follow the upstream instructions for generating secrets, securing
 Studio and configuring the public URLs before exposing the stack.
@@ -77,8 +79,10 @@ not every historical patch on top of a current baseline.
 - **Schema 34:** apply `2026-11-20-rolling-lift-marks.sql` for schema 35.
   After a lifter syncs from a current client, each tier expires independently.
   Older clients continue to publish their single weekly mark.
-- **Schema 35:** apply [the production MCP patch](hosted/2026-11-22-production-mcp.sql) for schema 36. It adds private capability storage and app consent, connection, and draft-review RPCs. Core sync still requires schema 31. The patch does not deploy the separate HTTPS service. See the [local SQL checks and deployment prerequisites](../server/production_mcp/README.md).
+- **Schema 35:** apply [the production MCP patch](hosted/2026-11-22-production-mcp.sql) for schema 36. It adds private capability storage and app consent, connection and draft-review RPCs. Core sync still requires schema 31. The patch does not deploy the separate HTTPS service.
 - For schema 36, apply the [query performance patch](hosted/2026-12-02-query-performance.sql) to reach 37. It indexes board rankings and imported workout history and updates the MCP workout, draft and authorization reads. It can be reapplied.
+- For schema 37, apply [the activity-feed patch](hosted/2026-12-04-activity-feed.sql) to reach 38. It preserves workout rows while adding truthful duration, distance, attempts and grade metrics to the feed contract.
+
 - **Earlier schemas:** review the earlier patches and their prerequisites
   before proceeding. Do not assume that re-running the baseline upgrades an
   old table shape or that the latest patch includes every earlier change.
@@ -109,8 +113,9 @@ client key configured by your Supabase deployment. **Never use a secret or
 
 1. Open **Settings → Advanced → Use my own backend**.
 2. Enter the URL and public key, then press **Test**.
-3. Expect **Backend ready** with schema 37 on a fully upgraded backend. **Save** is enabled only for the
+3. Expect **Backend ready** with schema 38 on a fully upgraded backend. **Save** is enabled only for the
    tested URL/key pair on a supported schema.
+
 4. Press **Save** and confirm **Switch**. You are signed out of the old
    backend; your local training stays on the phone.
 5. Create an account or sign in on your own backend, then allow sync to finish.
