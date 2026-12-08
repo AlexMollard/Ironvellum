@@ -102,4 +102,4 @@ The [GitHub social preview](docs/images/social-preview.png) is a 1280 × 640 PNG
 
 Free software under the [GPL-3.0-or-later](LICENSE), with no ads, trackers or paid tier. Exercise art comes from [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) (CC BY-SA 4.0); other credits are in [ART_ATTRIBUTION.md](docs/ART_ATTRIBUTION.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Issues and pull requests are welcome. Support the shared cloud through [GitHub Sponsors](https://github.com/sponsors/AlexMollard) or [Liberapay](https://liberapay.com/AlexMollard).
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) for the build, the local test gate and the house rules. Support the shared cloud through [GitHub Sponsors](https://github.com/sponsors/AlexMollard) or [Liberapay](https://liberapay.com/AlexMollard).
