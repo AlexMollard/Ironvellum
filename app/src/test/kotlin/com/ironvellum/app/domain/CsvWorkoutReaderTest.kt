@@ -173,6 +173,42 @@ class CsvWorkoutReaderTest {
     }
 
     @Test
+    fun strongSixSemicolonExportUsesExplicitColumns() {
+        val csv = listOf(
+            """"Workout #";"Date";"Workout Name";"Duration (sec)";"Exercise Name";"Set Order";"Weight (kg)";"Reps";"RPE";"Distance (meters)";"Seconds";"Notes";"Workout Notes"""",
+            """"1";"2025-04-29 12:00:00";"Push, heavy";"3600";"Bench Press (Barbell)";"1";"100";"5";"8";"1250";"180";"felt; strong";"good session"""",
+        ).joinToString("\n")
+
+        val parsed = CsvWorkoutReader.read(csv, strongWeightIsLbs = true)
+
+        assertEquals(CsvWorkoutReader.Source.STRONG, parsed.source)
+        assertEquals(CsvWorkoutReader.WeightUnit.KG, parsed.units)
+        assertTrue(parsed.weightUnitIsExplicit)
+        val workout = parsed.workouts.single()
+        assertEquals("Push, heavy", workout.label)
+        assertEquals(zoneMs("2025-04-29T12:00:00") + 3_600_000L, workout.completedAtMs)
+        assertEquals(100.0, workout.sets.single().weightKg!!, 0.001)
+        assertEquals(1250.0, workout.sets.single().distanceM!!, 0.001)
+        assertEquals(180, workout.sets.single().durationSec)
+        assertEquals("felt; strong", workout.sets.single().notes)
+        assertEquals("good session", workout.notes)
+    }
+
+    @Test
+    fun strongSixPoundExportConvertsItsExplicitUnit() {
+        val csv = listOf(
+            """"Workout #";"Date";"Workout Name";"Duration (sec)";"Exercise Name";"Set Order";"Weight (lbs)";"Reps";"Distance (meters)";"Seconds";"Notes"""",
+            "\"1\";\"2025-04-29 12:00:00\";\"Push\";\"600\";\"Bench Press (Barbell)\";\"1\";\"135\";\"5\"",
+        ).joinToString("\n")
+
+        val parsed = CsvWorkoutReader.read(csv)
+
+        assertEquals(CsvWorkoutReader.WeightUnit.LB, parsed.units)
+        assertTrue(parsed.weightUnitIsExplicit)
+        assertEquals(135.0 * 0.45359237, parsed.workouts.single().sets.single().weightKg!!, 0.001)
+    }
+
+    @Test
     fun hevyFixtureParsesTimestampsUnitsAndSetTypes() {
         val parsed = CsvWorkoutReader.read(fixture("hevy_synthetic.csv"))
         assertEquals(CsvWorkoutReader.Source.HEVY, parsed.source)

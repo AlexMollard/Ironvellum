@@ -144,7 +144,7 @@ fun ImportReviewOverlay(
             // Strong only: the file carries no unit column, so the lifter
             // confirms. The pre-selection is the barbell heuristic, labelled
             // as an estimate — never a silent guess.
-            if (ui.source == CsvWorkoutReader.Source.STRONG) {
+            if (ui.source == CsvWorkoutReader.Source.STRONG && !ui.parsed.weightUnitIsExplicit) {
                 Spacer(Modifier.height(18.dp))
                 Text(stringResource(R.string.settings_import_review_unit_label), style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
                 Spacer(Modifier.height(6.dp))

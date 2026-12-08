@@ -25,6 +25,7 @@ class IncomingWorkoutShareTest {
 
     @Test fun csvSniffingRecognisesTheThreeExistingExportHeaders() {
         assertTrue(IncomingWorkoutShare.isCsvHeader("\"Date\",\"Workout Name\",\"Set Order\"\n"))
+        assertTrue(IncomingWorkoutShare.isCsvHeader("\"Workout #\";\"Date\";\"Exercise Name\";\"Set Order\"\n"))
         assertTrue(IncomingWorkoutShare.isCsvHeader("\"title\",\"exercise_title\"\r\n"))
         assertTrue(IncomingWorkoutShare.isCsvHeader("Date,Exercise,Category,Weight (kg)\n"))
         assertFalse(IncomingWorkoutShare.isCsvHeader("name,sets,reps\n"))

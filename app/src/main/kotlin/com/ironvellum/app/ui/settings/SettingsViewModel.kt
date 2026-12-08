@@ -390,11 +390,15 @@ class SettingsViewModel(
             var unit: CsvWorkoutReader.WeightUnit? = null
             var guessed = false
             if (firstPass.source == CsvWorkoutReader.Source.STRONG) {
-                guessed = true
-                unit = if (looksLikePounds(firstPass)) {
-                    CsvWorkoutReader.WeightUnit.LB
+                if (firstPass.weightUnitIsExplicit) {
+                    unit = firstPass.units
                 } else {
-                    CsvWorkoutReader.WeightUnit.KG
+                    guessed = true
+                    unit = if (looksLikePounds(firstPass)) {
+                        CsvWorkoutReader.WeightUnit.LB
+                    } else {
+                        CsvWorkoutReader.WeightUnit.KG
+                    }
                 }
             }
             applyCsvParse(raw, unit, guessed)

@@ -21,6 +21,9 @@ import java.time.format.DateTimeFormatter
  *   github.com/AlexandrosKyriakakis/StrongAppAnalytics). Strong's Weight has
  *   NO unit column: it follows the exporter's app setting, so the review step
  *   asks; [strongWeightIsLbs] converts on the way in and no guess is silent.
+ *   Newer Strong 6.x exports may be semicolon-delimited and name units in the
+ *   header: `Workout #,Date,...,Duration (sec),...,Weight (kg),...,
+ *   Distance (meters),...`. That layout is self-describing, so no unit prompt is shown.
  * - Hevy header `"title","start_time","end_time","description","exercise_title",
  *   "superset_id","exercise_notes","set_index","set_type",
  *   "weight_kg"|"weight_lbs","reps","distance_km"|"distance_miles",
@@ -96,6 +99,8 @@ object CsvWorkoutReader {
          */
         val units: WeightUnit?,
         val problems: List<Problem>,
+        /** True when the export names the unit instead of relying on a Strong app preference. */
+        val weightUnitIsExplicit: Boolean = false,
     ) {
         val totalSets: Int get() = workouts.sumOf { it.sets.size }
 
@@ -109,10 +114,12 @@ object CsvWorkoutReader {
     class UnterminatedQuote(val row: Int) : IllegalArgumentException("Unterminated quoted field on row $row")
 
     /**
-     * RFC 4180: quoted commas, quoted newlines, doubled quotes. Hand-rolled.
+     * RFC 4180-style quoted fields, including embedded delimiters/newlines and doubled quotes.
+     * The first record selects comma or semicolon as the delimiter. Hand-rolled.
      * Throws [UnterminatedQuote] when the file ends inside a quoted field.
      */
     fun parseCsv(text: String): List<List<String>> {
+        val delimiter = csvDelimiter(text)
         val rows = mutableListOf<MutableList<String>>(mutableListOf())
         val field = StringBuilder()
         var inQuotes = false
@@ -147,7 +154,7 @@ object CsvWorkoutReader {
                     inQuotes = true
                     quoteRow = rows.size
                 }
-                c == ',' -> {
+                c == delimiter -> {
                     rows.last().add(field.toString()); field.setLength(0)
                 }
                 c == '\r' || c == '\n' -> {
@@ -191,8 +198,7 @@ object CsvWorkoutReader {
                 null,
                 listOf(
                     unrelated(
-                        "This file is not a Strong, Hevy or FitNotes export. Expected a header row " +
-                            "starting with \"Date\" or \"title\" — found " +
+                        "This file is not a Strong, Hevy or FitNotes export. Expected a Strong, Hevy or FitNotes header row - found " +
                             "\"${header.take(3).joinToString(", ")}\".",
                     ),
                 ),
@@ -201,7 +207,7 @@ object CsvWorkoutReader {
     }
 
     internal fun sourceForHeader(header: List<String>): Source? = when {
-        header.firstOrNull()?.equals("Date", true) == true &&
+        header.any { it.equals("Date", true) } &&
             header.any { it.equals("Set Order", true) } -> Source.STRONG
         header.firstOrNull()?.equals("title", true) == true &&
             header.any { it.equals("exercise_title", true) } -> Source.HEVY
@@ -214,6 +220,29 @@ object CsvWorkoutReader {
 
     private fun unrelated(message: String) = Problem(message)
 
+    private fun csvDelimiter(text: String): Char {
+        var commas = 0
+        var semicolons = 0
+        var inQuotes = false
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (c == '"') {
+                if (inQuotes && i + 1 < text.length && text[i + 1] == '"') {
+                    i++
+                } else {
+                    inQuotes = !inQuotes
+                }
+            } else if (!inQuotes) {
+                if (c == ',') commas++
+                if (c == ';') semicolons++
+                if (c == '\r' || c == '\n') break
+            }
+            i++
+        }
+        return if (semicolons > commas) ';' else ','
+    }
+
     // ------------------------------------------------------------------ Strong
 
     private val STRONG_DURATION = Regex("(?:(\\d+)\\s*h)?\\s*(?:(\\d+)\\s*m)?\\s*(?:(\\d+)\\s*s)?\\s*")
@@ -222,8 +251,13 @@ object CsvWorkoutReader {
         val header = rows.first().map { it.trim() }
         val col = header.associate { it.lowercase() to header.indexOf(it) }
         val problems = mutableListOf<Problem>()
-        val factor = if (lbs) LB_TO_KG else 1.0
-        val unit = if (lbs) WeightUnit.LB else WeightUnit.KG
+        val explicitUnit = when {
+            col.containsKey("weight (lbs)") -> WeightUnit.LB
+            col.containsKey("weight (kg)") -> WeightUnit.KG
+            else -> null
+        }
+        val unit = explicitUnit ?: if (lbs) WeightUnit.LB else WeightUnit.KG
+        val factor = if (unit == WeightUnit.LB) LB_TO_KG else 1.0
 
         val workouts = LinkedHashMap<String, MutableList<ParsedSet>>()
         val meta = LinkedHashMap<String, Pair<Long, Long?>>() // key -> (start, completed)
@@ -242,6 +276,7 @@ object CsvWorkoutReader {
                 return@forEachIndexed
             }
             val durationSec = parseStrongDuration(str("Duration"))
+                ?: str("Duration (sec)").toDoubleOrNull()?.toLong()
             val key = "$date\u0000$name"
             val sets = workouts.getOrPut(key) { mutableListOf() }
             meta.putIfAbsent(key, start to durationSec?.let { start + it * 1000L })
@@ -254,8 +289,14 @@ object CsvWorkoutReader {
                 exerciseName = str("Exercise Name"),
                 setIndex = idx,
                 reps = str("Reps").toDoubleOrNull()?.toInt() ?: 0,
-                weightKg = str("Weight").toDoubleOrNull()?.let { round3(it * factor) },
-                distanceM = str("Distance").toDoubleOrNull()?.let { round3(it * 1000.0) },
+                weightKg = (
+                    str("Weight (kg)").toDoubleOrNull()
+                        ?: str("Weight (lbs)").toDoubleOrNull()
+                        ?: str("Weight").toDoubleOrNull()
+                    )?.let { round3(it * factor) },
+                distanceM = str("Distance (meters)").toDoubleOrNull()?.let(::round3)
+                    ?: str("Distance (km)").toDoubleOrNull()?.let { round3(it * 1000.0) }
+                    ?: str("Distance").toDoubleOrNull()?.let { round3(it * 1000.0) },
                 durationSec = str("Seconds").toDoubleOrNull()?.toInt(),
                 // Strong itself writes no set type; Ironvellum's own export adds
                 // a trailing `Set Type` column so its warm-ups read back.
@@ -284,7 +325,7 @@ object CsvWorkoutReader {
                 },
             )
         }
-        return ParsedImport(Source.STRONG, parsed, unit, problems)
+        return ParsedImport(Source.STRONG, parsed, unit, problems, explicitUnit != null)
     }
 
     /**
