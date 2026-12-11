@@ -111,7 +111,7 @@ object WebSnapshotBuilder {
         val thisWeek = byWeek[start].orEmpty()
         val week = WebSnapshot.Week(start.toString(), start.plusDays(6).toString(), thisWeek.size,
             weeks.last().hardSets, weekVolume(start), weekVolume(start.minusWeeks(1)),
-            thisWeek.sumOf { it.first.xpAwarded }, input.presets.mapNotNull { it.scheduledDay }.distinct().size.takeIf { it > 0 },
+            thisWeek.sumOf { it.first.xpAwarded }, input.presets.flatMap { it.weekdays }.distinct().size.takeIf { it > 0 },
             thisWeek.map { date(input, it.first).toString() }.distinct().sorted())
         val rolling = HardSets.fromLog(logged, input.nowMs)
         val floor = ProgramRules.COVERED_MIN
@@ -225,7 +225,7 @@ object WebSnapshotBuilder {
             })
             val credit = ProgramRules.weeklyVolume(listOf(planned))
             WebSnapshot.RoutinePreset(
-                id = preset.id, name = preset.name, note = preset.note, day = preset.scheduledDay,
+                id = preset.id, name = preset.name, note = preset.note, day = preset.weekdays.minOrNull(),
                 minutes = SessionClock.minutes(SessionClock.planSeconds(planned.entries, input.focus, pace.secondsPerSet(preset), { input.restPreferences[it] ?: RestRules.EMPTY_PREFERENCES }) { metrics[it.exerciseName] }),
                 hardSets = planned.entries.sumOf { it.sets },
                 levels = credit.filterValues { it > 0 }.mapKeys { it.key.name }.mapValues { FeedCardJson.level(it.value) },
@@ -246,14 +246,18 @@ object WebSnapshotBuilder {
                 },
             )
         }
-        val scheduled = input.presets.filter { it.scheduledDay != null }
-        val counted = scheduled.ifEmpty { input.presets }.map { preset ->
-            PlannedPreset(preset.name, preset.note, preset.scheduledDay, preset.working.map { PlannedEntry(it.exerciseName, it.targetSets, it.targetReps, it.targetWeightKg, it.modifiers) })
+        val scheduled = input.presets.filter { it.weekdays.isNotEmpty() }
+        val counted = if (scheduled.isEmpty()) input.presets.map { preset ->
+            PlannedPreset(preset.name, preset.note, null, preset.working.map { PlannedEntry(it.exerciseName, it.targetSets, it.targetReps, it.targetWeightKg, it.modifiers) })
+        } else scheduled.flatMap { preset ->
+            preset.weekdays.map { day ->
+                PlannedPreset(preset.name, preset.note, day, preset.working.map { PlannedEntry(it.exerciseName, it.targetSets, it.targetReps, it.targetWeightKg, it.modifiers) })
+            }
         }
         val tally = com.ironvellum.app.ui.program.coverageTally(counted)
         val week = WebSnapshot.RoutineWeek(
-            days = scheduled.mapNotNull { it.scheduledDay }.distinct().size,
-            hardSets = scheduled.sumOf { p -> p.working.sumOf { it.targetSets } },
+            days = scheduled.flatMap { it.weekdays }.distinct().size,
+            hardSets = scheduled.sumOf { p -> p.working.sumOf { it.targetSets } * p.weekdays.size },
             covers = com.ironvellum.app.ui.program.JUDGED_MUSCLES.associate { muscle ->
                 muscle.name to when (tally.states[muscle]) {
                     com.ironvellum.app.ui.program.CoverageState.COVERED -> "covered"

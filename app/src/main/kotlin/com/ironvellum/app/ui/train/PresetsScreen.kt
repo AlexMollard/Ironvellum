@@ -137,13 +137,13 @@ class PresetsViewModel(
         tierFlow,
         repo.observeExercises(),
     ) { presets, history, profile, tier, exercises ->
-        // The coverage card maps the ROUTINE: scheduled days when they exist,
-        // the whole board when nothing is scheduled.
-        val routine = presets.filter { it.scheduledDay != null }.ifEmpty { presets }
+        val routine = presets.filter { it.weekdays.isNotEmpty() }.ifEmpty { presets }
         TrainUi(
             presets = weekOrder(presets),
             history = history,
-            plannedPresets = routine.map { it.toPlanned() },
+            plannedPresets = routine.flatMap { preset ->
+                preset.weekdays.ifEmpty { setOfNotNull(preset.scheduledDay) }.map { day -> preset.toPlanned().copy(scheduledDay = day) }
+            },
             tier = tier,
             focus = SessionClock.focusFor(savedAnswers?.focus, profile?.trainingMode),
             priorities = savedAnswers?.priorities.orEmpty().flatMap { it.muscles }.toSet(),
@@ -191,10 +191,11 @@ class PresetsViewModel(
  * last. Stable, so ties keep the incoming (by-name) order.
  */
 internal fun weekOrder(presets: List<WorkoutPreset>): List<WorkoutPreset> =
-    presets.sortedBy { it.scheduledDay ?: Int.MAX_VALUE }
+    presets.sortedBy { it.weekdays.minOrNull() ?: Int.MAX_VALUE }
 
 /** "MON": the weekday's short name in capitals, blank for a number that is no weekday. */
 internal fun dayLabel(day: Int): String = DayNames.short(day)?.uppercase().orEmpty()
+internal fun dayLabel(days: Set<Int>): String = days.sorted().joinToString(" · ") { dayLabel(it) }.ifEmpty { "—" }
 
 /** "82.5 kg", or "BW" for no load (null or 0): the shared load formatter, so every caller spaces and words it alike. */
 internal fun formatKg(kg: Double?): String = Units.label(kg)
@@ -289,7 +290,7 @@ fun PresetsScreen(
         }
         if (ui.presets.isNotEmpty()) {
         Spacer(Modifier.height(SECTION_GAP))
-        val sealedThisWeek = { preset: WorkoutPreset -> sessions.any { it.presetId == preset.id && (it.completedAtMs ?: 0L) >= weekStart } }
+        val sealedThisWeek = { preset: WorkoutPreset -> sessions.any { it.presetId == preset.id && (it.completedAtMs ?: 0L) >= if (preset.weekdays.size > 1 && today in preset.weekdays) todayStart else weekStart } }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 UiText.themed(R.string.presets_cycle_header, R.string.presets_cycle_header__t).asString(),
@@ -441,7 +442,7 @@ internal fun WeekPlanRows(
         InkRowPanel(Modifier.fillMaxWidth()) {
             ui.presets.forEach { preset ->
                 val sealed = sealedThisWeek(preset)
-                val isToday = preset.scheduledDay == today
+                val isToday = today in preset.weekdays
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -459,14 +460,15 @@ internal fun WeekPlanRows(
                             .background(if (isToday) IronvellumColors.Emerald else Color.Transparent),
                     )
                     Text(
-                        preset.scheduledDay?.let(::dayLabel) ?: "—",
+                        dayLabel(preset.weekdays),
                         style = MaterialTheme.typography.labelSmall,
                         fontFamily = ChakraPetch,
                         letterSpacing = IronvellumTracking.InlineLabel,
                         color = IronvellumColors.InkMuted,
                         maxLines = 1,
                         softWrap = false,
-                        modifier = Modifier.widthIn(min = DAY_COLUMN),
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(min = DAY_COLUMN, max = 112.dp),
                     )
                     Text(
                         preset.name,

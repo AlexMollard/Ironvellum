@@ -111,7 +111,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
 
     companion object {
         /** Bump together with a new Migration in MIGRATIONS; single source for tests too. */
-        const val VERSION = 53
+        const val VERSION = 54
 
         /**
          * When a sealed trial was amended, and what it paid when sealed (the
@@ -772,6 +772,13 @@ abstract class IronvellumDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_53_54 = object : Migration(53, 54) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE presets ADD COLUMN scheduledDaysMask INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE presets SET scheduledDaysMask = CASE WHEN scheduledDay BETWEEN 1 AND 7 THEN 1 << (scheduledDay - 1) ELSE 0 END")
+            }
+        }
+
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_11_12,
             MIGRATION_12_13,
@@ -815,6 +822,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
             MIGRATION_50_51,
             MIGRATION_51_52,
             MIGRATION_52_53,
+            MIGRATION_53_54,
         )
 
         const val NAME = "ironvellum.db"

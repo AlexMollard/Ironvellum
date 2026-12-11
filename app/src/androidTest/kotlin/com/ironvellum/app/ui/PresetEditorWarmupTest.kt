@@ -134,6 +134,25 @@ class PresetEditorWarmupTest {
         assertEquals(listOf(true, false, false), stored.entries.map { it.warmup })
     }
 
+    @Test
+    fun severalScheduleDaysSaveAndRestoreTogether() = runBlocking {
+        val state = SavedStateHandle()
+        val editor = withContext(Dispatchers.Main) { PresetEditorViewModel(repo, presetId = null, savedState = state) }
+        withTimeout(10_000) { editor.ui.first { it.exercises.isNotEmpty() } }
+        withContext(Dispatchers.Main) {
+            editor.setName("Mobility")
+            editor.addEntry(editor.ui.value.exercises.first { it.metric == ExerciseMetric.REPS })
+            editor.setScheduledDays(setOf(1, 3, 5, 7))
+        }
+
+        val restored = withContext(Dispatchers.Main) { PresetEditorViewModel(repo, presetId = null, savedState = state) }
+        assertEquals(setOf(1, 3, 5, 7), withTimeout(10_000) { restored.ui.first { it.name == "Mobility" }.scheduledDays })
+
+        withContext(Dispatchers.Main) { restored.save {} }
+        val stored = withTimeout(10_000) { repo.observePresets().first { it.isNotEmpty() } }.single()
+        assertEquals(setOf(1, 3, 5, 7), stored.weekdays)
+    }
+
     private companion object {
         const val TEST_DB = "ironvellum-preset-warmup-test.db"
     }

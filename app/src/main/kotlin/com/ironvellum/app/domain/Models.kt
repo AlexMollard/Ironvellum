@@ -77,16 +77,38 @@ data class PresetEntry(
     val warmup: Boolean = false,
 )
 
+/** ISO weekdays encoded as one bit per day, so a routine's schedule is one scalar in Room. */
+object ScheduleDays {
+    fun encode(days: Collection<Int>): Int = days.fold(0) { mask, day ->
+        require(day in 1..7) { "Invalid schedule day: $day" }
+        mask or (1 shl (day - 1))
+    }
+
+    fun decode(mask: Int, legacy: Int? = null): Set<Int> {
+        val days = (1..7).filterTo(mutableSetOf()) { day -> mask and (1 shl (day - 1)) != 0 }
+        if (days.isEmpty() && legacy in 1..7) legacy?.let(days::add)
+        return days
+    }
+}
+
 data class WorkoutPreset(
     val id: Long = 0,
     val name: String,
     val note: String = "",
     val entries: List<PresetEntry> = emptyList(),
-    /** ISO day-of-week (1 = Monday .. 7 = Sunday) or null for unscheduled. */
+    /** Earliest ISO weekday; kept for old callers and generated one-day plans. */
     val scheduledDay: Int? = null,
+    /** ISO weekdays (1 = Monday .. 7 = Sunday); empty means unscheduled. */
+    val scheduledDays: Set<Int> = setOfNotNull(scheduledDay),
     val preparation: Map<PreparationKind, PreparationChoice> = emptyMap(),
     val importKey: String? = null,
 ) {
+    val weekdays: Set<Int> get() = if (scheduledDays.size == 1 && scheduledDay != null) {
+        setOf(scheduledDay)
+    } else {
+        ScheduleDays.decode(ScheduleDays.encode(scheduledDays), scheduledDay)
+    }
+
     /** The entries that are worked: what counts as the rite's exercises and sets, and all a trial logs. */
     val working: List<PresetEntry> get() = entries.filterNot { it.warmup }
 

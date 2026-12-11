@@ -155,10 +155,21 @@ internal fun remainingRites(
     today: Int,
     weekStartMs: Long,
 ): List<PlannedPreset> {
-    val sealed = history.filter { (it.first.completedAtMs ?: 0L) >= weekStartMs }.mapNotNull { it.first.presetId }.toSet()
-    return scheduledRoutine(presets) { it.scheduledDay }
-        .filter { (it.scheduledDay ?: today) >= today && it.id !in sealed }
-        .map { it.toPlanned() }
+    val zone = ZoneId.systemDefault()
+    val sessions = history.filter { (it.first.completedAtMs ?: 0L) >= weekStartMs }.map { it.first }
+    val completedIds = sessions.mapNotNull { it.presetId }.toSet()
+    val completedDays = sessions.mapNotNull { session ->
+        session.presetId?.let { it to Instant.ofEpochMilli(session.completedAtMs!!).atZone(zone).dayOfWeek.value }
+    }.toSet()
+    return if (presets.any { it.weekdays.isNotEmpty() }) {
+        presets.flatMap { preset ->
+            preset.weekdays.filter { day ->
+                day >= today && if (preset.weekdays.size == 1) preset.id !in completedIds else (preset.id to day) !in completedDays
+            }.map { day -> preset.toPlanned().copy(scheduledDay = day) }
+        }
+    } else {
+        presets.filter { it.id !in completedIds }.map { it.toPlanned() }
+    }
 }
 
 /** Monday 00:00 of the week [nowMs] falls in, and the next Monday 00:00, in [zone]: a week is 167 or 169 hours at a clock change. */

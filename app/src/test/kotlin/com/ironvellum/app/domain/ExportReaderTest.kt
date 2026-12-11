@@ -21,7 +21,7 @@ class ExportReaderTest {
                 id = 7,
                 name = "Heavy Pull",
                 note = "note with \"quote\" and \\ slash",
-                scheduledDay = 3,
+                scheduledDays = setOf(1, 3, 5),
                 importKey = "csv:heavy pull",
                 entries = listOf(
                     PresetEntry(exerciseId = 1, exerciseName = "Weighted Pull-up", targetSets = 5, targetReps = 5, targetWeightKg = 20.0, modifiers = "deficit", position = 0),
@@ -87,6 +87,13 @@ class ExportReaderTest {
     }
 
     @Test
+    fun `old archive with one scheduled day still reads`() {
+        val old = fullArchiveJson().replace(",\"scheduledDays\":[1,3,5]", "")
+        val preset = ExportReader.read(old).getOrThrow().presets.single()
+        assertEquals(setOf(1), preset.weekdays)
+    }
+
+    @Test
     fun `round trip preserves every field of every section`() {
         val archive = ExportReader.read(fullArchiveJson()).getOrThrow()
 
@@ -105,7 +112,8 @@ class ExportReaderTest {
         assertEquals("Heavy Pull", preset.name)
         assertEquals("note with \"quote\" and \\ slash", preset.note)
         assertEquals("csv:heavy pull", preset.importKey)
-        assertEquals(3, preset.scheduledDay)
+        assertEquals(setOf(1, 3, 5), preset.weekdays)
+        assertEquals(1, preset.scheduledDay)
         assertEquals(
             listOf(
                 PresetEntry(exerciseId = 1, exerciseName = "Weighted Pull-up", targetSets = 5, targetReps = 5, targetWeightKg = 20.0, modifiers = "deficit", position = 0),

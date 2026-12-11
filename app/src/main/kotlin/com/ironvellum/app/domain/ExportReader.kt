@@ -141,38 +141,47 @@ object ExportReader {
         trainingMode = TrainingMode.STRENGTH,
     )
 
-    private fun readPreset(o: Obj, preparationProblems: MutableList<String>) = WorkoutPreset(
-        id = o.long("id") ?: 0,
-        name = o.str("name") ?: fail("preset missing name"),
-        note = o.str("note") ?: "",
-        importKey = o.str("importKey"),
-        entries = (o.arr("entries") ?: emptyList()).map { e ->
-            val entry = e as Obj
-            PresetEntry(
-                exerciseId = entry.long("exerciseId") ?: fail("preset entry missing exerciseId"),
-                exerciseName = entry.str("exerciseName") ?: "",
-                targetSets = entry.int("targetSets") ?: fail("preset entry missing targetSets"),
-                targetReps = entry.int("targetReps") ?: fail("preset entry missing targetReps"),
-                targetWeightKg = entry.dbl("targetWeightKg"),
-                modifiers = entry.str("modifiers") ?: "",
-                position = entry.int("position") ?: 0,
-                // v11, only for an entry in a superset: an older archive has none.
-                supersetGroup = entry.int("supersetGroup"),
-                // v12, only for a lift that is not Straight: an older archive has none.
-                scheme = SetScheme.decode(entry.str("setScheme")),
-                // v13, only for a warm-up exercise: an older archive has none.
-                warmup = entry.bool("warmup") == true,
-            )
-        },
-        scheduledDay = o.int("scheduledDay"),
-        preparation = (o.arr("preparation") ?: emptyList()).mapNotNull { raw ->
-            runCatching {
-                val value = raw as Obj
-                PreparationKind.valueOf(value.str("kind") ?: error("missing kind")) to
-                    PreparationChoice(PreparationMode.valueOf(value.str("mode") ?: error("missing mode")), value.long("routineId"))
-            }.getOrElse { preparationProblems += "preset preparation: ${it.message}"; null }
-        }.toMap(),
-    )
+    private fun readPreset(o: Obj, preparationProblems: MutableList<String>): WorkoutPreset {
+        val legacyDay = o.int("scheduledDay")
+        val rawDays = o.arr("scheduledDays")
+        val days = if (rawDays == null) setOfNotNull(legacyDay) else rawDays.map { raw ->
+            when (raw) {
+                is Long -> raw.toInt().takeIf { raw in 1..7L }
+                is Double -> raw.toInt().takeIf { it.toDouble() == raw && it in 1..7 }
+                else -> null
+            } ?: fail("preset has invalid scheduled day")
+        }.toSet()
+        return WorkoutPreset(
+            id = o.long("id") ?: 0,
+            name = o.str("name") ?: fail("preset missing name"),
+            note = o.str("note") ?: "",
+            importKey = o.str("importKey"),
+            entries = (o.arr("entries") ?: emptyList()).map { e ->
+                val entry = e as Obj
+                PresetEntry(
+                    exerciseId = entry.long("exerciseId") ?: fail("preset entry missing exerciseId"),
+                    exerciseName = entry.str("exerciseName") ?: "",
+                    targetSets = entry.int("targetSets") ?: fail("preset entry missing targetSets"),
+                    targetReps = entry.int("targetReps") ?: fail("preset entry missing targetReps"),
+                    targetWeightKg = entry.dbl("targetWeightKg"),
+                    modifiers = entry.str("modifiers") ?: "",
+                    position = entry.int("position") ?: 0,
+                    supersetGroup = entry.int("supersetGroup"),
+                    scheme = SetScheme.decode(entry.str("setScheme")),
+                    warmup = entry.bool("warmup") == true,
+                )
+            },
+            scheduledDay = days.minOrNull(),
+            scheduledDays = days,
+            preparation = (o.arr("preparation") ?: emptyList()).mapNotNull { raw ->
+                runCatching {
+                    val value = raw as Obj
+                    PreparationKind.valueOf(value.str("kind") ?: error("missing kind")) to
+                        PreparationChoice(PreparationMode.valueOf(value.str("mode") ?: error("missing mode")), value.long("routineId"))
+                }.getOrElse { preparationProblems += "preset preparation: ${it.message}"; null }
+            }.toMap(),
+        )
+    }
 
     private fun readSession(o: Obj) = WorkoutSession(
         id = o.long("id") ?: 0,

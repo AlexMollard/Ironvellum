@@ -297,7 +297,7 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
             ForgeAddConflictSheet(
                 conflict = conflict,
                 savedRites = presets.size,
-                takenDays = presets.mapNotNull { it.scheduledDay }.distinct(),
+                takenDays = presets.flatMap { it.weekdays }.distinct(),
                 onFit = {
                     daySheet = false
                     vm.addPresets(onDone)

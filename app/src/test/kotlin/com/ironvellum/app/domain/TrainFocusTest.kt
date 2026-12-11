@@ -22,6 +22,13 @@ class TrainFocusTest {
         TrainFocus.resolve(cycle, sessions, live, today, midnight, weekStartMs = midnight - (today - 1) * day)
 
     @Test
+    fun `schedule masks round trip every weekday`() {
+        val days = setOf(1, 3, 5, 7)
+        assertEquals(days, ScheduleDays.decode(ScheduleDays.encode(days)))
+        assertEquals(setOf(3), ScheduleDays.decode(0, legacy = 3))
+    }
+
+    @Test
     fun `a live trial is continued whatever the day`() {
         val live = WorkoutSession(id = 5, presetId = null, label = "Open Trial", startedAtMs = midnight)
         assertEquals(TrainFocus.Live(live, null), resolve(today = 1, live = live))
@@ -42,6 +49,20 @@ class TrainFocusTest {
         assertEquals(TrainFocus.Sealed(wed, early), resolve(today = 3, sessions = listOf(early)))
         val lastWeek = sealed(wed.id, atMs = midnight - 3 * day)
         assertEquals(TrainFocus.Begin(wed), resolve(today = 3, sessions = listOf(lastWeek)))
+    }
+
+    @Test
+    fun `a recurring rite seals each scheduled occurrence independently`() {
+        val routine = WorkoutPreset(id = 8, name = "Daily stretch", scheduledDay = 1, scheduledDays = setOf(1, 3, 5))
+        val mondaySeal = sealed(routine.id)
+        assertEquals(
+            TrainFocus.Sealed(routine, mondaySeal),
+            TrainFocus.resolve(listOf(routine), listOf(mondaySeal), null, 1, midnight, midnight),
+        )
+        assertEquals(
+            TrainFocus.Begin(routine),
+            TrainFocus.resolve(listOf(routine), listOf(mondaySeal), null, 3, midnight + 2 * day, midnight),
+        )
     }
 
     @Test

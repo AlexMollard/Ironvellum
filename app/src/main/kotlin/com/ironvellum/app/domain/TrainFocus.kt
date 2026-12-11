@@ -24,15 +24,16 @@ sealed interface TrainFocus {
     data object NoCycle : TrainFocus
 
     companion object {
-        /**
-         * The trial that seals [preset] for the Mon-Sun week opened at
-         * [weekStartMs]: a rite counts on any day of its own week, taken early
-         * or made up late, so a Friday rite done on Sunday still seals Friday.
-         * The latest such trial, or null.
-         */
+        /** The latest completion that seals a one-day occurrence for the current week. */
         fun sealing(preset: WorkoutPreset, sessions: List<WorkoutSession>, weekStartMs: Long): WorkoutSession? =
             sessions
                 .filter { it.presetId == preset.id && (it.completedAtMs ?: 0L) >= weekStartMs }
+                .maxByOrNull { it.completedAtMs ?: 0L }
+
+        /** The completion that seals one occurrence of a recurring rite today. */
+        fun sealingToday(preset: WorkoutPreset, sessions: List<WorkoutSession>, todayStartMs: Long): WorkoutSession? =
+            sessions
+                .filter { it.presetId == preset.id && (it.completedAtMs ?: 0L) >= todayStartMs }
                 .maxByOrNull { it.completedAtMs ?: 0L }
 
         /**
@@ -51,16 +52,19 @@ sealed interface TrainFocus {
             if (live != null) return Live(live, presets.firstOrNull { it.id == live.presetId })
             if (presets.isEmpty()) return NoCycle
             val sealedToday = sessions.filter { (it.completedAtMs ?: 0L) >= todayStartMs }
-            val scheduled = presets.firstOrNull { it.scheduledDay == today }
+            val scheduled = presets.firstOrNull { today in it.weekdays }
             if (scheduled != null) {
-                val sealing = sealing(scheduled, sessions, weekStartMs)
+                val sealing = if (scheduled.weekdays.size > 1) {
+                    sealingToday(scheduled, sessions, todayStartMs)
+                } else {
+                    sealing(scheduled, sessions, weekStartMs)
+                }
                 return if (sealing != null) Sealed(scheduled, sealing) else Begin(scheduled)
             }
-            // The next scheduled day after today, wrapping the week.
             val nextDay = (1..7).map { (today - 1 + it) % 7 + 1 }
-                .firstOrNull { day -> presets.any { it.scheduledDay == day } }
+                .firstOrNull { day -> presets.any { day in it.weekdays } }
             return Respite(
-                next = nextDay?.let { day -> presets.first { it.scheduledDay == day } },
+                next = nextDay?.let { day -> presets.first { day in it.weekdays } },
                 nextDay = nextDay,
                 canTakeEarly = nextDay != null && sealedToday.isEmpty(),
             )

@@ -58,7 +58,7 @@ object WeeklyRecaps {
     suspend fun load(repo: Repository, weekStart: LocalDate, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): WeeklyRecap {
         val history = repo.observeHistory().first()
         val exercises = repo.observeExercises().first().associateBy { it.id }
-        val plan = repo.observePresets().first().filter { it.scheduledDay != null }.map { it.toPlanned() }
+        val plan = repo.observePresets().first().flatMap { preset -> preset.weekdays.map { day -> preset.toPlanned().copy(scheduledDay = day) } }
         val bodyweightAt = SetRecords.bodyweightLookup(repo.observeStats().first())
         return WeeklyRecap.build(history, exercises, bodyweightAt, plan, weekStart, today, zone)
     }

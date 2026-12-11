@@ -121,13 +121,17 @@ object Reminders {
         // does not need defending on a free day either: one trial in seven
         // keeps it, and the Summons never nags about it on its own.
         val rite = repo.observePresets().firstOrNull()
-            ?.firstOrNull { it.scheduledDay == today.dayOfWeek.value }
+            ?.firstOrNull { today.dayOfWeek.value in it.weekdays }
 
         val sessions = repo.completedSessions()
         val dates = sessions.mapNotNull { it.completedAtMs?.let(::dayOf) }.toSet()
-        // Today's rite already taken early this week has nothing left to summon to.
         val weekStart = today.with(java.time.DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli()
-        val riteSealed = rite != null && TrainFocus.sealing(rite, sessions, weekStart) != null
+        val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val riteSealed = rite != null && if (rite.weekdays.size > 1) {
+            TrainFocus.sealingToday(rite, sessions, todayStart) != null
+        } else {
+            TrainFocus.sealing(rite, sessions, weekStart) != null
+        }
         // Sealed today, or mid-trial: the kindest notification is silence.
         val live = repo.observeLiveSession().firstOrNull()
         if (!Summons.wanted(

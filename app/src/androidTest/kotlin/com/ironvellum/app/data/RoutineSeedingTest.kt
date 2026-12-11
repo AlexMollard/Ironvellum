@@ -7,6 +7,7 @@ import com.ironvellum.app.domain.PlannedEntry
 import com.ironvellum.app.domain.PlannedPreset
 import com.ironvellum.app.domain.RoutinePlan
 import kotlinx.coroutines.flow.first
+import com.ironvellum.app.domain.ExportReader
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -165,6 +166,30 @@ class RoutineSeedingTest {
         // longer empty - the seeding gate no longer looks at presets at all.
         repo.applyRoutine(samplePlan())
         assertEquals(2, repo.presetCount())
+    }
+
+    @Test
+    fun savingARecurringRiteKeepsEveryDay() = runTest {
+        val repo = Repository(db)
+        repo.ensureSeeded()
+        val id = repo.savePreset(
+            presetId = null,
+            name = "Daily stretch",
+            note = "",
+            scheduledDay = 1,
+            scheduledDays = setOf(1, 3, 5),
+            entries = listOf(
+                Repository.PresetDraftEntry(
+                    exerciseId = db.exerciseDao().byName("Plank")!!.id,
+                    targetSets = 1,
+                    targetReps = 30,
+                    targetWeightKg = null,
+                ),
+            ),
+        )
+        assertEquals(setOf(1, 3, 5), repo.observePresets().first().single { it.id == id }.weekdays)
+        assertEquals(21, presetsByName().getValue("Daily stretch").preset.scheduledDaysMask)
+        assertEquals(setOf(1, 3, 5), ExportReader.read(repo.exportArchive().json).getOrThrow().presets.single { it.id == id }.weekdays)
     }
 
     private companion object {

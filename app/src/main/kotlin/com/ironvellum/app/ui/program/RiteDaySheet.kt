@@ -39,7 +39,7 @@ internal val DAY_PICKS: List<Pair<Int?, String>>
  */
 internal fun daySheetNote(picked: Int?, saved: List<WorkoutPreset>): String {
     if (picked == null) return Words.text(UiText.themed(R.string.riteday_note_no_day, R.string.riteday_note_no_day__t))
-    val holders = saved.filter { it.scheduledDay == picked }.map { it.name }
+    val holders = saved.filter { picked in it.weekdays }.map { it.name }
     return if (holders.isEmpty()) {
         Words.text(UiText.res(R.string.riteday_note_free, dayLabel(picked)))
     } else {
@@ -62,7 +62,7 @@ internal fun RiteDaySheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val taken = saved.filter { it.scheduledDay != null }.groupBy { it.scheduledDay!! }
+    val taken = saved.flatMap { preset -> preset.weekdays.map { it to preset } }.groupBy({ it.first }, { it.second })
     IronvellumDialog(
         onDismissRequest = onDismiss,
         title = {

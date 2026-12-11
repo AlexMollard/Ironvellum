@@ -1269,4 +1269,27 @@ class MigrationForwardTest {
             }.isFailure)
         }
     }
+    @Test
+    fun upgradeTo54ConvertsTheLegacyDayToACompleteSchedule() = runTest {
+        helper.createDatabase(dbName, 53).use { old ->
+            old.execSQL("INSERT INTO presets(id,name,note,scheduledDay,importKey) VALUES(7,'Stretch','daily',3,'stretch-key')")
+            old.execSQL("INSERT INTO presets(id,name,note,scheduledDay,importKey) VALUES(8,'Loose','',NULL,NULL)")
+        }
+        helper.runMigrationsAndValidate(dbName, 54, true, *IronvellumDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT id,name,note,scheduledDay,scheduledDaysMask,importKey FROM presets ORDER BY id").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(7, c.getInt(0))
+                assertEquals("Stretch", c.getString(1))
+                assertEquals("daily", c.getString(2))
+                assertEquals(3, c.getInt(3))
+                assertEquals(4, c.getInt(4))
+                assertEquals("stretch-key", c.getString(5))
+                assertTrue(c.moveToNext())
+                assertEquals(8, c.getInt(0))
+                assertTrue(c.isNull(3))
+                assertEquals(0, c.getInt(4))
+            }
+        }
+    }
+
 }

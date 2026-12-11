@@ -284,7 +284,7 @@ class ProgramBuilderViewModel(
         if (mode == "session") {
             viewModelScope.launch {
                 runCatching { repo.observePresets().first() }.onSuccess { existing ->
-                    sessionDay.value = firstFreeWeekday(existing.mapNotNull { it.scheduledDay }.toSet())
+                    sessionDay.value = firstFreeWeekday(existing.flatMap { it.weekdays }.toSet())
                 }
             }
         }
@@ -323,7 +323,6 @@ class ProgramBuilderViewModel(
         daysPerWeek.value = days
     }
 
-    private fun planned(existing: List<WorkoutPreset>): List<PlannedPreset> = existing.map { it.toPlanned() }
 
     /** Read from the model so the settled template and rite picks are in it. */
     fun answersNow(): List<Any?> = listOf(
@@ -392,7 +391,7 @@ class ProgramBuilderViewModel(
                     )
                 }
                 "session" -> {
-                    val week = planned(presets.value)
+                    val week = presets.value.flatMap { it.toPlannedWeek() }
                     val preset = ProgramGenerator.session(
                         request(), sessionKind.value, sessionDay.value, week, cat, strengthNow(),
                     )
@@ -416,17 +415,18 @@ class ProgramBuilderViewModel(
                     Generated(RoutinePlan(listOf(preset)))
                 }
                 "improve" -> {
-                    val all = planned(presets.value)
-                    val ids = presets.value.map { it.id }
+                    val saved = presets.value
                     val sel = selectedPresetId.value
-                    val index = ids.indexOf(sel)
-                    val target = all.getOrNull(index)
+                    val selected = saved.firstOrNull { it.id == sel }
+                    val target = selected?.toPlannedWeek()?.firstOrNull()
                     if (target == null) {
                         // Thrown, not set: the fold below owns the error line,
                         // and a returned null would clear it.
                         throw MessageException(UiText.themed(R.string.builder_error_pick_rite, R.string.builder_error_pick_rite__t))
                     } else {
-                        val rest = all.filterIndexed { i, _ -> i != index }
+                        val rest = saved.flatMap { preset ->
+                            preset.toPlannedWeek().drop(if (preset.id == sel) 1 else 0)
+                        }
                         Generated(
                             plan = null,
                             improvement = ProgramGenerator.improve(target, rest, request(), cat, strengthNow()),
@@ -567,7 +567,7 @@ class ProgramBuilderViewModel(
         val plan = _plan.value ?: return
         if (_saving.value) return
         // Adding keeps her cycle, so the new week must not land on days it already uses.
-        val taken = presets.value.mapNotNull { it.scheduledDay }.toSet()
+        val taken = presets.value.flatMap { it.weekdays }.toSet()
         val placed = plan.avoidingDays(taken)
         if (placed == null) {
             val needed = plan.presets.count { it.scheduledDay != null }
@@ -625,9 +625,11 @@ internal fun proposalCoveragePresets(
     improvingId: Long?,
 ): List<PlannedPreset> = scheduledRoutine(
     when (mode) {
-        "improve" -> listOfNotNull(improved) + saved.filter { it.id != improvingId }.map { it.toPlanned() }
-        // A week or pattern is added to the saved cycle by default (the primary action), so it joins it.
-        else -> proposed.orEmpty() + saved.map { it.toPlanned() }
+        "improve" -> listOfNotNull(improved).flatMap { planned ->
+            val days = saved.firstOrNull { it.id == improvingId }?.weekdays.orEmpty()
+            days.ifEmpty { setOfNotNull(planned.scheduledDay) }.map { planned.copy(scheduledDay = it) }
+        } + saved.filter { it.id != improvingId }.flatMap { it.toPlannedWeek() }
+        else -> proposed.orEmpty() + saved.flatMap { it.toPlannedWeek() }
     },
 ) { it.scheduledDay }
 
@@ -639,7 +641,7 @@ internal fun proposalCoveragePresets(
 internal fun WorkoutPreset.toPlanned(): PlannedPreset = PlannedPreset(
     name = name,
     note = note,
-    scheduledDay = scheduledDay,
+    scheduledDay = weekdays.minOrNull(),
     entries = working.map {
         PlannedEntry(
             exerciseName = it.exerciseName,
@@ -651,6 +653,9 @@ internal fun WorkoutPreset.toPlanned(): PlannedPreset = PlannedPreset(
         )
     },
 )
+
+internal fun WorkoutPreset.toPlannedWeek(): List<PlannedPreset> =
+    weekdays.ifEmpty { setOfNotNull(scheduledDay) }.map { day -> toPlanned().copy(scheduledDay = day) }
 
 /** The first ISO weekday (1 = Monday) not in [taken], or null (unscheduled) when all seven are. */
 internal fun firstFreeWeekday(taken: Set<Int>): Int? = (1..7).firstOrNull { it !in taken }
@@ -1044,7 +1049,7 @@ fun ProgramBuilderScreen(
                     primary = UiText.themed(R.string.builder_add_rite, R.string.builder_add_rite__t).asString(),
                     onPrimary = {
                         // The first free day is ticked, unless the cycle has none.
-                        pickedDay = defaultRiteDay(sessionDay, presets.mapNotNull { it.scheduledDay }.toSet())
+                        pickedDay = defaultRiteDay(sessionDay, presets.flatMap { it.weekdays }.toSet())
                         daySheetOpen = true
                     },
                     primaryEnabled = !saving,

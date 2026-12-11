@@ -210,7 +210,7 @@ class StatsViewModel(private val repo: Repository) : ViewModel() {
         StatsUi(
             loaded = true,
             stats = stats,
-            scheduledDays = presets.mapNotNull { it.scheduledDay }.toSet(),
+            scheduledDays = presets.flatMap { it.weekdays }.toSet(),
             sessions = history.map { it.first }.sortedBy { it.startedAtMs },
             healthDays = healthDays,
             exercises = exercises.associateBy { it.id },

@@ -142,6 +142,7 @@ import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.domain.UnlockedTitle
 import com.ironvellum.app.domain.Circle
 import com.ironvellum.app.domain.WorkoutPreset
+import com.ironvellum.app.domain.ScheduleDays
 import com.ironvellum.app.domain.SessionAudience
 import com.ironvellum.app.domain.WeighIn
 import com.ironvellum.app.domain.WorkoutCsvWriter
@@ -614,11 +615,13 @@ class Repository(
     ) { presets, exercises, attachments ->
         val names = exercises.associate { it.id to it.name }
         presets.map { pw ->
+            val schedule = ScheduleDays.decode(pw.preset.scheduledDaysMask, pw.preset.scheduledDay)
             WorkoutPreset(
                 id = pw.preset.id,
                 name = pw.preset.name,
                 note = pw.preset.note,
-                scheduledDay = pw.preset.scheduledDay,
+                scheduledDay = schedule.minOrNull(),
+                scheduledDays = schedule,
                 importKey = pw.preset.importKey,
                 preparation = attachments.filter { it.presetId == pw.preset.id }.associate {
                     PreparationKind.valueOf(it.kind) to PreparationChoice(PreparationMode.valueOf(it.mode), it.routineId)
@@ -663,17 +666,20 @@ class Repository(
         scheduledDay: Int?,
         entries: List<PresetDraftEntry>,
         preparation: Map<PreparationKind, PreparationChoice>? = null,
+        scheduledDays: Set<Int>? = null,
     ): Long = db.withTransaction {
+        val days = scheduledDays ?: setOfNotNull(scheduledDay)
+        val mask = ScheduleDays.encode(days)
+        val firstDay = days.minOrNull()
         if (presetId != null) sessionDao.liveSession()?.takeIf { it.presetId == presetId }?.let { preparations.ensureSession(it.id) }
         val id = if (presetId == null) {
-            presetDao.insertPreset(PresetEntity(name = name, note = note, scheduledDay = scheduledDay))
+            presetDao.insertPreset(PresetEntity(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask))
         } else {
             val existing = checkNotNull(presetDao.presetWithEntries(presetId)?.preset)
-            presetDao.updatePreset(existing.copy(name = name, note = note, scheduledDay = scheduledDay))
+            presetDao.updatePreset(existing.copy(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask))
             presetDao.clearEntries(presetId)
             presetId
         }
-        // Warm-ups lead the rite, so the trial's warm-up step and the rite list agree on the order whatever the caller sent.
         val ordered = entries.filter { it.warmup } + entries.filterNot { it.warmup }
         // A group is kept only while its members are neighbours: a number left by a removal or a reorder is dropped here.
         // A warm-up is never in one.
@@ -842,11 +848,14 @@ class Repository(
                 warmup = true,
             )
         }.orEmpty()
+        val priorSchedule = kept?.preset?.let { ScheduleDays.decode(it.scheduledDaysMask, it.scheduledDay) }.orEmpty()
+        val schedule = if (priorSchedule.minOrNull() == preset.scheduledDay) priorSchedule else setOfNotNull(preset.scheduledDay)
         return savePreset(
             presetId = presetId,
             name = preset.name,
             note = Evidence.split(preset.note).first,
             scheduledDay = preset.scheduledDay,
+            scheduledDays = schedule,
             entries = keptWarmups + preset.entries.map { entry ->
                 val exerciseId = idByName.getValue(entry.exerciseName)
                 val occurrence = seen.getOrDefault(exerciseId, 0)
@@ -880,7 +889,13 @@ class Repository(
         if (before.any { it.id == live?.presetId }) preparations.ensureSession(checkNotNull(live).id)
         before.forEach { snapshot ->
             val current = checkNotNull(presetDao.presetWithEntries(snapshot.id)?.preset)
-            presetDao.updatePreset(current.copy(name = snapshot.name, note = snapshot.note, scheduledDay = snapshot.scheduledDay, importKey = snapshot.importKey))
+            presetDao.updatePreset(current.copy(
+                name = snapshot.name,
+                note = snapshot.note,
+                scheduledDay = snapshot.weekdays.minOrNull(),
+                scheduledDaysMask = ScheduleDays.encode(snapshot.weekdays),
+                importKey = snapshot.importKey,
+            ))
             presetDao.clearEntries(snapshot.id)
             presetDao.insertEntries(snapshot.entries.map { entry ->
                 PresetEntryEntity(
@@ -904,12 +919,13 @@ class Repository(
      */
     suspend fun sharedRoutine(): List<RoutineCode.SharedWorkout> =
         observePresets().first()
-            .sortedWith(compareBy<WorkoutPreset> { it.scheduledDay ?: Int.MAX_VALUE }.thenBy { it.name })
+            .sortedWith(compareBy<WorkoutPreset> { it.weekdays.minOrNull() ?: Int.MAX_VALUE }.thenBy { it.name })
             .map { preset ->
                 RoutineCode.SharedWorkout(
                     name = preset.name,
                     note = Evidence.split(preset.note).first,
-                    scheduledDay = preset.scheduledDay,
+                    scheduledDay = preset.weekdays.minOrNull(),
+                    scheduledDays = preset.weekdays,
                     // Like a superset or a scheme, a warm-up exercise stays with the rite it was made in.
                     entries = preset.working.map { entry ->
                         RoutineCode.SharedEntry(
@@ -965,7 +981,8 @@ class Repository(
                 PlannedPresetRows(
                     name = workout.name,
                     note = Evidence.split(workout.note).first,
-                    scheduledDay = if (replace) workout.scheduledDay else null,
+                    scheduledDay = if (replace) workout.weekdays.minOrNull() else null,
+                    scheduledDays = if (replace) workout.weekdays else emptySet(),
                     entries = entries,
                 )
             }
@@ -1023,6 +1040,7 @@ class Repository(
         val note: String,
         val scheduledDay: Int?,
         val entries: List<PlannedEntryRows>,
+        val scheduledDays: Set<Int> = setOfNotNull(scheduledDay),
     )
 
     private data class PlannedEntryRows(
@@ -1052,7 +1070,12 @@ class Repository(
             }
             resolved.forEach { preset ->
                 val presetId = presetDao.insertPreset(
-                    PresetEntity(name = preset.name, note = preset.note, scheduledDay = preset.scheduledDay),
+                    PresetEntity(
+                        name = preset.name,
+                        note = preset.note,
+                        scheduledDay = preset.scheduledDays.minOrNull(),
+                        scheduledDaysMask = ScheduleDays.encode(preset.scheduledDays),
+                    ),
                 )
                 presetDao.insertEntries(
                     preset.entries.mapIndexed { position, entry ->
@@ -2215,8 +2238,9 @@ class Repository(
         val today = LocalDate.now().dayOfWeek.value
         val todayStart = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val questBonus = doneSets.isNotEmpty() && session.presetId?.let { pid ->
-            presetDao.presetWithEntries(pid)?.preset?.scheduledDay == today &&
-                sessionDao.countCompletedSince(pid, todayStart) == 0
+            presetDao.presetWithEntries(pid)?.preset?.let {
+                today in ScheduleDays.decode(it.scheduledDaysMask, it.scheduledDay)
+            } == true && sessionDao.countCompletedSince(pid, todayStart) == 0
         } == true
         val book = xpBook(scoring, excludeSessionId = sessionId, beforeMs = session.startedAtMs)
         val breakdown = scoring.breakdown(doneSets, latestBodyweight, book, trialFacts(session, scoring, book, doneSets, questBonus))
@@ -3714,9 +3738,9 @@ class Repository(
         val planned = presets.associate { pw ->
             pw.preset.id to pw.working.groupBy { it.exerciseId }.mapValues { (_, rows) -> rows.sumOf { it.targetSets } }
         }
-        val days = presets.associate { it.preset.id to it.preset.scheduledDay }
+        val days = presets.associate { it.preset.id to ScheduleDays.decode(it.preset.scheduledDaysMask, it.preset.scheduledDay) }
         val changes = withContext(kotlinx.coroutines.Dispatchers.Default) {
-            XpRescore.reprice(history, scoring.exercises, bodyweightAt, planned::get, days::get)
+            XpRescore.reprice(history, scoring.exercises, bodyweightAt, planned::get, { days[it].orEmpty() })
         }
         val total = profileDao.get()?.totalXp ?: 0L
         return XpRescore.plan(changes, total, (gachaDao.get() ?: GachaStateEntity()).rollLevelMark)
@@ -3777,6 +3801,7 @@ class Repository(
                     name = pw.preset.name,
                     note = pw.preset.note,
                     scheduledDay = pw.preset.scheduledDay,
+                    scheduledDays = ScheduleDays.decode(pw.preset.scheduledDaysMask, pw.preset.scheduledDay),
                     importKey = pw.preset.importKey,
                     preparation = preparations.choices(pw.preset.id),
                     entries = pw.entries.sortedBy { it.position }.map { it.toPresetEntry(names) },
@@ -4091,7 +4116,13 @@ class Repository(
                 val presetIdByOldId = mutableMapOf<Long, Long>()
                 archive.presets.forEach { preset ->
                     val newPresetId = presetDao.insertPreset(
-                        PresetEntity(name = preset.name, note = preset.note, scheduledDay = preset.scheduledDay, importKey = preset.importKey),
+                        PresetEntity(
+                            name = preset.name,
+                            note = preset.note,
+                            scheduledDay = preset.weekdays.minOrNull(),
+                            scheduledDaysMask = ScheduleDays.encode(preset.weekdays),
+                            importKey = preset.importKey,
+                        ),
                     )
                     preset.id.takeIf { it > 0 }?.let { presetIdByOldId[it] = newPresetId }
                     presetDao.insertEntries(

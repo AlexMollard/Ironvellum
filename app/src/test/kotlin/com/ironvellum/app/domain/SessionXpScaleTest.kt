@@ -76,7 +76,7 @@ class SessionXpScaleTest {
         .map { (session, sets) ->
             val book = SessionXp(exercises, history, bodyweightAt, excludeSessionId = session.id, beforeMs = session.startedAtMs)
             val done = sets.filter { it.done && !it.warmup }
-            val quest = XpRescore.questEarned(session, sets, history, { (it % 7 + 1).toInt() }, zone)
+            val quest = XpRescore.questEarned(session, sets, history, { setOf((it % 7 + 1).toInt()) }, zone)
             val facts = book.factsFor(session, done, mapOf(1L to 3), quest, zone)
             XpRescore.Change(
                 sessionId = session.id,
@@ -90,7 +90,7 @@ class SessionXpScaleTest {
         }
 
     private fun reprice(history: List<Pair<WorkoutSession, List<SessionSet>>>) =
-        XpRescore.reprice(history, exercises, bodyweightAt, { mapOf(1L to 3) }, { (it % 7 + 1).toInt() }, zone)
+        XpRescore.reprice(history, exercises, bodyweightAt, { mapOf(1L to 3) }, { setOf((it % 7 + 1).toInt()) }, zone)
 
     @Test
     fun `the rescore prices every trial exactly as a fresh book per trial would`() {

@@ -96,7 +96,7 @@ internal fun firstBegins(kind: DayKind, isToday: Boolean, firstRun: Boolean, has
  * start the lifter in the middle of it.
  */
 internal fun firstCycleRite(presets: List<WorkoutPreset>): WorkoutPreset? =
-    presets.filter { it.scheduledDay != null }.minByOrNull { it.scheduledDay!! }
+    presets.filter { it.weekdays.isNotEmpty() }.minByOrNull { it.weekdays.minOrNull()!! }
 
 /** One movement in the day card: its [value] reads "3×7" before, "4/5" under way, "3/3 · 90 kg × 7" sealed. */
 internal data class DayRow(

@@ -39,12 +39,12 @@ class WorkoutBoardTest {
     @Test
     fun `only an edit the lifter made counts as unsaved`() {
         val entry = EditorEntry(7, "Pull-up", "3", "10", "", "")
-        val loaded = EditorUi(presetId = 1, name = "Pull", scheduledDay = 3, entries = listOf(entry))
+        val loaded = EditorUi(presetId = 1, name = "Pull", scheduledDays = setOf(3), entries = listOf(entry))
         // The catalogue arriving is not an edit.
         assertFalse(editorChanged(loaded, loaded.copy(exercises = listOf(Exercise(name = "X", muscleGroup = MuscleGroup.PULL, isWeighted = false)))))
         assertTrue(editorChanged(loaded, loaded.copy(name = "Pull A")))
         assertTrue(editorChanged(loaded, loaded.copy(note = "slow")))
-        assertTrue(editorChanged(loaded, loaded.copy(scheduledDay = null)))
+        assertTrue(editorChanged(loaded, loaded.copy(scheduledDays = setOf(3, 5))))
         assertTrue(editorChanged(loaded, loaded.copy(entries = listOf(entry.copy(reps = "8")))))
         assertTrue(editorChanged(loaded, loaded.copy(entries = emptyList())))
     }

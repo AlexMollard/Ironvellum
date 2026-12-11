@@ -64,7 +64,7 @@ class XpRescoreTest {
     private fun reprice(
         h: List<Pair<WorkoutSession, List<SessionSet>>> = history,
         planned: (Long) -> Map<Long, Int>? = { null },
-        scheduled: (Long) -> Int? = { null },
+        scheduled: (Long) -> Set<Int> = { emptySet() },
     ) = XpRescore.reprice(h, exercises, { 80.0 }, planned, scheduled, zone)
 
     /** What a seal would have paid trial [index] of [h]: the same pricer, fed only what came before it. */
@@ -104,12 +104,12 @@ class XpRescoreTest {
         val monday2 = trial(2, monday, xp = 0, presetId = 7).let { (s, sets) -> s.copy(startedAtMs = s.startedAtMs + 4_000_000L, completedAtMs = s.completedAtMs!! + 4_000_000L) to sets }
         val h = listOf(monday1, monday2)
         // Rite 7 is scheduled for Monday (1): only the first Monday trial of it earns the bonus.
-        val changes = reprice(h, scheduled = { if (it == 7L) 1 else null })
+        val changes = reprice(h, scheduled = { if (it == 7L) setOf(1) else emptySet() })
         assertEquals(priced(h, 0, quest = true), changes[0].newXp)
         assertEquals(priced(h, 1, quest = false), changes[1].newXp)
-        assertEquals(Xp.QUEST_BONUS, changes[0].newXp - reprice(h, scheduled = { null })[0].newXp)
+        assertEquals(Xp.QUEST_BONUS, changes[0].newXp - reprice(h, scheduled = { emptySet() })[0].newXp)
         // The wrong day of the week pays none.
-        assertEquals(reprice(h, scheduled = { null })[0].newXp, reprice(h, scheduled = { 2 })[0].newXp)
+        assertEquals(reprice(h, scheduled = { emptySet() })[0].newXp, reprice(h, scheduled = { setOf(2) })[0].newXp)
     }
 
     @Test

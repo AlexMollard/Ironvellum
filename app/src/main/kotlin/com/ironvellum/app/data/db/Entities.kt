@@ -32,6 +32,8 @@ data class PresetEntity(
     val name: String,
     val note: String,
     val scheduledDay: Int?,
+    /** Seven-bit ISO weekday mask; [scheduledDay] remains the oldest day for legacy readers. */
+    val scheduledDaysMask: Int = 0,
     val importKey: String? = null,
 )
 

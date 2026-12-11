@@ -25,7 +25,7 @@ object RoutineCode {
     const val PREFIX = "IVR1:"
 
     /** Format revision inside the payload; the prefix and this move together. */
-    private const val FORMAT = 1
+    private const val FORMAT = 2
 
     /** Inflated JSON cap. Real routines are a few KB; the cap stops a tiny
      *  "zip bomb" code from ballooning memory during decode. */
@@ -54,7 +54,10 @@ object RoutineCode {
         val note: String,
         val scheduledDay: Int?,
         val entries: List<SharedEntry>,
-    )
+        val scheduledDays: Set<Int> = setOfNotNull(scheduledDay),
+    ) {
+        val weekdays: Set<Int> get() = scheduledDays.ifEmpty { setOfNotNull(scheduledDay) }
+    }
 
     /**
      * Why [workouts] cannot go out as a code, or null when they can. [encode]
@@ -79,7 +82,9 @@ object RoutineCode {
             if (w > 0) json.append(',')
             json.append("{\"n\":").appendQuoted(workout.name)
             json.append(",\"t\":").appendQuoted(workout.note)
-            json.append(",\"d\":").append(workout.scheduledDay?.toString() ?: "null")
+            json.append(",\"d\":[")
+            workout.weekdays.sorted().forEachIndexed { i, day -> if (i > 0) json.append(','); json.append(day) }
+            json.append(']')
             json.append(",\"e\":[")
             workout.entries.forEachIndexed { e, entry ->
                 if (e > 0) json.append(',')
@@ -221,7 +226,7 @@ object RoutineCode {
     private fun read(json: String): List<SharedWorkout> {
         val root = Parser(json).parseDocument() as? Map<*, *> ?: bad(Msg.BAD_LAYOUT)
         val version = (root["v"] as? Double)?.toInt()
-        if (version != FORMAT) {
+        if (version !in 1..FORMAT) {
             throw CodeException(Words.text(UiText.res(R.string.routinecode_other_version)))
         }
         val workouts = root["w"] as? List<*> ?: bad(Msg.BAD_NO_RITES)
@@ -233,9 +238,13 @@ object RoutineCode {
             val o = raw as? Map<*, *> ?: bad(Msg.BAD_UNREADABLE_RITE)
             val name = (o["n"] as? String)?.trim().orEmpty()
             if (name.isEmpty()) bad(Msg.BAD_RITE_NO_NAME)
-            val day = when (val d = o["d"]) {
-                null -> null
-                is Double -> d.toInt().takeIf { it.toDouble() == d && it in 1..7 } ?: bad(Msg.BAD_INVALID_DAY)
+            val days = when (val d = o["d"]) {
+                null -> emptySet()
+                is Double -> setOf(d.toInt().takeIf { it.toDouble() == d && it in 1..7 } ?: bad(Msg.BAD_INVALID_DAY))
+                is List<*> -> d.map { raw ->
+                    val day = raw as? Double ?: bad(Msg.BAD_INVALID_DAY)
+                    day.toInt().takeIf { it.toDouble() == day && it in 1..7 } ?: bad(Msg.BAD_INVALID_DAY)
+                }.toSet()
                 else -> bad(Msg.BAD_INVALID_DAY)
             }
             val entries = o["e"] as? List<*> ?: bad(Msg.BAD_RITE_NO_EXERCISES)
@@ -247,7 +256,8 @@ object RoutineCode {
             SharedWorkout(
                 name = name.take(NAME_MAX),
                 note = (o["t"] as? String).orEmpty().take(NOTE_MAX),
-                scheduledDay = day,
+                scheduledDay = days.minOrNull(),
+                scheduledDays = days,
                 entries = entries.map { entryRaw -> readEntry(entryRaw) },
             )
         }

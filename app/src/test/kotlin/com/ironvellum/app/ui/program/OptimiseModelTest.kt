@@ -314,4 +314,13 @@ class OptimiseModelTest {
         assertEquals("Drop 1 set from Dips", titleFor(trim, trim.options.single()))
         assertTrue(ChangeOp.SetSets("Dips", 2) is ChangeOp)
     }
+    @Test
+    fun `recurring rites count each occurrence without offering a collapsing day move`() {
+        val recurring = saved(rite("Mobility", 1, entry("Plank", 2)))
+            .copy(scheduledDays = setOf(1, 3, 5))
+        val optimiser = OptimiseInput(listOf(recurring), request, catalogue, StrengthProfile())
+        assertEquals(listOf(1, 3, 5), optimiser.coverageWeek.map { it.scheduledDay })
+        assertTrue(buildReport(optimiser).spread == null)
+    }
+
 }

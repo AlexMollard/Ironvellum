@@ -74,6 +74,14 @@ class WeekDoneDaysTest {
         assertEquals(setOf(3), weekDoneDays(listOf(trial(2, sunday.minusDays(5))), cycle, sunday, zone).keys)
     }
 
+
+    @Test
+    fun `a recurring rite ticks only the occurrences actually completed`() {
+        val monday = thursday.minusDays(3)
+        val routine = WorkoutPreset(id = 8, name = "Stretch", scheduledDay = 1, scheduledDays = setOf(1, 2, 3, 4, 5))
+        val done = weekDoneDays(listOf(trial(8, monday), trial(8, thursday)), listOf(routine), thursday, zone)
+        assertEquals(setOf(1, 4), done.keys)
+    }
     @Test
     fun `an imported or free workout ticks the weekday it happened on`() {
         // Tuesday of the week of Thursday 1 Oct, imported with no rite, as the Stats calendar marks it.

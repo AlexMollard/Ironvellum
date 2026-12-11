@@ -162,7 +162,7 @@ data class EditorUi(
     val presetId: Long? = null,
     val name: String = "",
     val note: String = "",
-    val scheduledDay: Int? = null,
+    val scheduledDays: Set<Int> = emptySet(),
     val entries: List<EditorEntry> = emptyList(),
     val exercises: List<Exercise> = emptyList(),
     /** The lifter's latest body weight, which the Sets sheet's preview takes a bodyweight lift's back-off off. */
@@ -238,7 +238,7 @@ class PresetEditorViewModel(
                     presetId = presetId,
                     name = existing.name,
                     note = existing.note,
-                    scheduledDay = existing.scheduledDay,
+                    scheduledDays = existing.weekdays,
                     entries = existing.entries.map { entry ->
                         EditorEntry(
                             exerciseId = entry.exerciseId,
@@ -273,8 +273,12 @@ class PresetEditorViewModel(
         draft = _ui.value.copy(note = value)
     }
 
+    fun setScheduledDays(value: Set<Int>) {
+        draft = _ui.value.copy(scheduledDays = value)
+    }
+
     fun setScheduledDay(value: Int?) {
-        draft = _ui.value.copy(scheduledDay = value)
+        setScheduledDays(setOfNotNull(value))
     }
 
     fun addEntry(exercise: Exercise) {
@@ -384,7 +388,8 @@ class PresetEditorViewModel(
                     presetId = current.presetId,
                     name = current.name.trim(),
                     note = current.note.trim(),
-                    scheduledDay = current.scheduledDay,
+                    scheduledDay = current.scheduledDays.minOrNull(),
+                    scheduledDays = current.scheduledDays,
                     preparation = current.preparation,
                     entries = current.entries.map {
                         val metric = current.exercises.firstOrNull { exercise -> exercise.id == it.exerciseId }?.metric
@@ -505,15 +510,15 @@ internal fun EditorUi.canSave(): Boolean =
 internal fun editorChanged(baseline: EditorUi, current: EditorUi): Boolean =
     baseline.name != current.name ||
         baseline.note != current.note ||
-        baseline.scheduledDay != current.scheduledDay ||
+        baseline.scheduledDays != current.scheduledDays ||
         baseline.entries != current.entries ||
         baseline.preparation != current.preparation
 
 
-/** The cycle day as the Day row shows it. */
+/** The cycle days as the Day row shows them. */
 @Composable
-private fun dayName(day: Int?): String = day?.let { DayNames.full(it) } ?: stringResource(R.string.preseteditor_no_day)
-
+private fun dayName(days: Set<Int>): String =
+    days.sorted().joinToString(" · ") { DayNames.short(it).orEmpty() }.ifEmpty { stringResource(R.string.preseteditor_no_day) }
 /** Sets cap at 30 and reps at 500 when saved, so two and three digits. */
 private const val SETS_DIGITS = 2
 private const val REPS_DIGITS = 3
@@ -771,7 +776,7 @@ fun PresetEditorScreen(
                 Spacer(Modifier.height(6.dp))
                 ListRow(
                     label = stringResource(R.string.preseteditor_day_label),
-                    value = dayName(ui.scheduledDay),
+                    value = dayName(ui.scheduledDays),
                     icon = Icons.Outlined.CalendarMonth,
                     onClick = { pickingDay = true },
                 )
@@ -1026,21 +1031,20 @@ fun PresetEditorScreen(
             title = { Text(stringResource(R.string.preseteditor_day_label)) },
             text = {
                 Column {
-                    (1..7).map { it to DayNames.full(it).orEmpty() }.plus(null to stringResource(R.string.preseteditor_no_day)).forEach { (day, label) ->
-                        val selected = ui.scheduledDay == day
+                    (1..7).forEach { day ->
+                        val selected = day in ui.scheduledDays
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 52.dp)
-                                .clickable(role = Role.RadioButton) {
-                                    viewModel.setScheduledDay(day)
-                                    pickingDay = false
+                                .clickable(role = Role.Checkbox) {
+                                    viewModel.setScheduledDays(if (selected) ui.scheduledDays - day else ui.scheduledDays + day)
                                 }
                                 .semantics { this.selected = selected },
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                label,
+                                DayNames.full(day).orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = IronvellumColors.Ink,
                                 modifier = Modifier.weight(1f),
@@ -1053,7 +1057,9 @@ fun PresetEditorScreen(
                     }
                 }
             },
-            confirmButton = { IronvellumButton(label = stringResource(R.string.preseteditor_close_button), onClick = { pickingDay = false }, quiet = true) },
+            confirmButton = {
+                IronvellumButton(label = stringResource(R.string.preseteditor_close_button), onClick = { pickingDay = false }, quiet = true)
+            },
         )
     }
 

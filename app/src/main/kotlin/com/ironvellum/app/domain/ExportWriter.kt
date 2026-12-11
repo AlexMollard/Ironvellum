@@ -19,7 +19,8 @@ object ExportWriter {
     // 14: the lifter's progress photos as rows (kind, day, workout start, pose, file name, taken time): never the
     // pictures, never in the cloud copy. Absent in an older archive, which a restore reads as "keep this device's photos".
     // 16: preserves imported workout provenance so restoring a backup does not make repeat imports create copies.
-    const val FORMAT_VERSION = 16
+    // 17: a rite's complete weekday set; older readers must reject rather than keep only the legacy first day.
+    const val FORMAT_VERSION = 17
 
     /**
      * Version of the `settings` section, written beside it as `settingsVersion`. Kept apart from
@@ -314,7 +315,10 @@ object ExportWriter {
             append("{\"id\":").append(preset.id)
             append(",\"name\":").appendEscaped(preset.name)
             append(",\"note\":").appendEscaped(preset.note)
-            append(",\"scheduledDay\":").appendNullable(preset.scheduledDay) { append(it) }
+            append(",\"scheduledDay\":").appendNullable(preset.weekdays.minOrNull()) { append(it) }
+            append(",\"scheduledDays\":[")
+            preset.weekdays.sorted().forEachIndexed { i, day -> if (i > 0) append(','); append(day) }
+            append(']')
             preset.importKey?.let { append(",\"importKey\":"); appendEscaped(it) }
             if (preset.preparation.isNotEmpty()) {
                 append(",\"preparation\":[")

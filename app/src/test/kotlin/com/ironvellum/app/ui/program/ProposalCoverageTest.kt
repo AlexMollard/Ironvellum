@@ -6,6 +6,7 @@ import com.ironvellum.app.domain.ProgramRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.ironvellum.app.domain.WorkoutPreset
 
 /**
  * The Forge chip ("2 below minimum") and the coverage page it opens count the UNSAVED proposal through one
@@ -57,5 +58,12 @@ class ProposalCoverageTest {
     fun `the Train card counts the same gaps the page does`() {
         // PresetsScreen reads coverageTally(ProgramRules.coverage(...)).gaps; the page reads loadsOf(...).
         assertEquals(coverageTally(ProgramRules.coverage(sample)).gaps, coverageTally(loadsOf(sample)).gaps)
+    }
+
+    @Test
+    fun `improving a recurring rite previews every occurrence`() {
+        val saved = WorkoutPreset(id = 7, name = "Push", scheduledDay = 1, scheduledDays = setOf(1, 3, 5))
+        val plan = proposalCoveragePresets("improve", null, sample.single(), listOf(saved), saved.id)
+        assertEquals(listOf(1, 3, 5), plan.map { it.scheduledDay })
     }
 }

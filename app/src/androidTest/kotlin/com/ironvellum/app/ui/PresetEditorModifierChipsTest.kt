@@ -137,6 +137,20 @@ class PresetEditorModifierChipsTest {
         assertEquals("", vm.ui.first().entries[0].modifiers)
     }
 
+    @Test
+    fun theDayPickerSelectsSeveralWeekdays() {
+        showEditor()
+        compose.onNodeWithText("Day").performClick()
+        compose.onNodeWithText("Monday").performClick()
+        compose.onNodeWithText("Wednesday").performClick()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(setOf(1, 3), vm.ui.value.scheduledDays)
+        compose.onNodeWithText("Day").performClick()
+        compose.onNodeWithText("Monday").performClick()
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(setOf(3), vm.ui.value.scheduledDays)
+    }
+
     private fun showEditor() {
         compose.activityRule.scenario.onActivity { activity ->
             activity.setContent { IronvellumTheme { PresetEditorScreen(null, onDone = {}, viewModel = vm) } }

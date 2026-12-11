@@ -127,8 +127,7 @@ internal fun widgetState(
     recentOf: List<Pair<WorkoutSession, List<SessionSet>>> = emptyList(),
 ): WidgetState {
     val day = today.dayOfWeek.value
-    val rite = presets.firstOrNull { it.scheduledDay == day }
-    // Today's tick: was this day's scheduled rite sealed this week (taken early counts).
+    val rite = presets.firstOrNull { day in it.weekdays }
     val weekDone = weekDoneDays(completed, presets, today, zone)
     val sealed = weekDone[day]
     val kind = dayKind(presets.isNotEmpty(), rite, isToday = true, live = live, sealed = sealed)
@@ -139,14 +138,14 @@ internal fun widgetState(
     val liveWork = if (kind == DayKind.LIVE) setsOf(live!!.id).filter { !it.warmup } else emptyList()
     val sealedWork = if (kind == DayKind.SEALED) setsOf(sealed!!.id).filter { !it.warmup && it.done } else emptyList()
     val next = (1..7).map { (day - 1 + it) % 7 + 1 }
-        .firstNotNullOfOrNull { d -> presets.firstOrNull { it.scheduledDay == d } }
-        ?.let { NextRite(it.name, it.scheduledDay!!) }
+        .firstNotNullOfOrNull { d -> presets.firstOrNull { d in it.weekdays }?.let { it to d } }
+        ?.let { (preset, nextDay) -> NextRite(preset.name, nextDay) }
     val recorded = if (kind == DayKind.SEALED) recordSets(sealed!!, sealedWork) else emptyList()
     val weekStartDate = today.with(DayOfWeek.MONDAY)
     val weekStartMs = weekStartDate.atStartOfDay(zone).toInstant().toEpochMilli()
     val weekTrials = completed.filter { (it.completedAtMs ?: 0L) >= weekStartMs }
     fun worked(t: WorkoutSession) = setsOf(t.id).count { it.done && !it.warmup }
-    val nextPreset = next?.let { n -> presets.firstOrNull { it.scheduledDay == n.day } }
+    val nextPreset = next?.let { n -> presets.firstOrNull { n.day in it.weekdays } }
     return WidgetState(
         kind = kind,
         title = when (kind) {
@@ -171,7 +170,7 @@ internal fun widgetState(
         week = DayOfWeek.entries.map { d ->
             when {
                 d.value in weekDone -> DayMark.DONE
-                presets.any { it.scheduledDay == d.value } -> DayMark.PLANNED
+                presets.any { d.value in it.weekdays } -> DayMark.PLANNED
                 else -> DayMark.FREE
             }
         },
@@ -195,7 +194,7 @@ internal fun widgetState(
         } else emptyList(),
         dates = (0..6).map { weekStartDate.plusDays(it.toLong()).dayOfMonth },
         dayNames = (1..7).map { d ->
-            weekDone[d]?.let { it.title.ifBlank { null } ?: it.label } ?: presets.firstOrNull { it.scheduledDay == d }?.name
+            weekDone[d]?.let { it.title.ifBlank { null } ?: it.label } ?: presets.firstOrNull { d in it.weekdays }?.name
         },
         daySets = (0..6).map { i ->
             weekTrials
@@ -203,7 +202,7 @@ internal fun widgetState(
                 .sumOf(::worked)
         },
         weekDone = weekDone.size,
-        weekPlanned = (1..7).count { d -> d in weekDone || presets.any { it.scheduledDay == d } },
+        weekPlanned = (1..7).count { d -> d in weekDone || presets.any { d in it.weekdays } },
         weekSets = weekTrials.sumOf(::worked),
         weekMinutes = weekTrials.sumOf { t -> t.completedAtMs?.let { ((it - t.startedAtMs) / 60_000L).toInt().coerceAtLeast(0) } ?: 0 },
     )
@@ -285,7 +284,7 @@ internal suspend fun loadWidgetState(context: android.content.Context, repo: Rep
         repo.observeWorkout(s.id).first()?.let { sets[s.id] = it.second }
     }
     // Today's duration figure needs the lifter's pace: the newest few sealed trials with their sets.
-    val rite = presets.firstOrNull { it.scheduledDay == today.dayOfWeek.value }
+    val rite = presets.firstOrNull { today.dayOfWeek.value in it.weekdays }
     val catalogue = repo.observeExercises().first()
     val metricsByName = catalogue.associate { it.name to it.metric }
     var estimate: (WorkoutPreset) -> Int? = { null }

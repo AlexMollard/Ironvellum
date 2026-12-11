@@ -7,7 +7,7 @@ import com.ironvellum.app.ui.train.EditorUi
 
 /** Navigation arguments and editor recovery use only Bundle-supported values. Never save a preview to Room. */
 internal fun EditorUi.preparationDraft() = Bundle().apply {
-    putString("name", name); putString("note", note); scheduledDay?.let { putInt("day", it) }
+    putString("name", name); putString("note", note); putIntArray("days", scheduledDays.sorted().toIntArray())
     putParcelableArrayList("entries", ArrayList(entries.map { entry -> Bundle().apply {
         putLong("id", entry.exerciseId); putString("name", entry.exerciseName); putString("sets", entry.sets)
         putString("reps", entry.reps); putString("weight", entry.weight); putString("modifiers", entry.modifiers)
@@ -22,7 +22,8 @@ internal fun EditorUi.preparationDraft() = Bundle().apply {
 @Suppress("DEPRECATION")
 internal fun EditorUi.withPreparationDraft(bundle: Bundle): EditorUi = copy(
     name = bundle.getString("name").orEmpty(), note = bundle.getString("note").orEmpty(),
-    scheduledDay = if (bundle.containsKey("day")) bundle.getInt("day") else null,
+    scheduledDays = bundle.getIntArray("days")?.toSet()
+        ?: if (bundle.containsKey("day")) setOf(bundle.getInt("day")) else emptySet(),
     entries = bundle.getParcelableArrayList<Bundle>("entries").orEmpty().map { entry ->
         EditorEntry(
             exerciseId = entry.getLong("id"), exerciseName = entry.getString("name").orEmpty(),

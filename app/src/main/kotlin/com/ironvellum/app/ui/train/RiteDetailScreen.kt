@@ -123,7 +123,7 @@ fun RiteDetailScreen(
                 if (preset == null) return@Column
                 // "Wed · 6 exercises · ~54 min": the day folded into the plan line, no chip.
                 val plan = listOfNotNull(
-                    preset.scheduledDay?.let { dayLabel(it).lowercase().replaceFirstChar { c -> c.uppercase() } },
+                    preset.weekdays.takeIf { it.isNotEmpty() }?.let { dayLabel(it).lowercase().replaceFirstChar { c -> c.uppercase() } },
                     // A warm-up exercise is not one of the rite's exercises: it is listed apart, under its own heading.
                     UiText.plural(R.plurals.common_exercises_count, preset.working.size).asString(),
                     SessionClock.planLine(preset.toPlanned().entries, ui.focus, ui.pace.secondsPerSet(preset), com.ironvellum.app.data.TrialPrefs(androidx.compose.ui.platform.LocalContext.current)::restPreferences) { entry -> exercises.firstOrNull { it.name == entry.exerciseName }?.metric }

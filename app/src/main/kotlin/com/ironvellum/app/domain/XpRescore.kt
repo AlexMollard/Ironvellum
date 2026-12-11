@@ -97,7 +97,7 @@ object XpRescore {
         exercises: Map<Long, Exercise>,
         bodyweightAt: (Long) -> Double,
         plannedSets: (Long) -> Map<Long, Int>?,
-        scheduledDay: (Long) -> Int?,
+        scheduledDays: (Long) -> Set<Int>,
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<Change> {
         val timeline = SessionXp.Timeline(exercises, history, bodyweightAt)
@@ -107,7 +107,7 @@ object XpRescore {
             .map { (session, sets) ->
                 val book = timeline.before(session.startedAtMs)
                 val done = sets.filter { it.done && !it.warmup }
-                val quest = questEarned(session, sets, history, scheduledDay, zone)
+                val quest = questEarned(session, sets, history, scheduledDays, zone)
                 val facts = book.factsFor(session, done, session.presetId?.let(plannedSets), quest, zone)
                 val bodyweight = bodyweightAt(session.startedAtMs).takeIf { it > 0.0 }
                 Change(
@@ -130,14 +130,14 @@ object XpRescore {
         session: WorkoutSession,
         sets: List<SessionSet>,
         history: List<Pair<WorkoutSession, List<SessionSet>>>,
-        scheduledDay: (Long) -> Int?,
+        scheduledDays: (Long) -> Set<Int>,
         zone: ZoneId,
     ): Boolean {
         val presetId = session.presetId ?: return false
         val sealedAt = session.completedAtMs ?: return false
         if (sets.none { it.done }) return false
         val day = Instant.ofEpochMilli(sealedAt).atZone(zone).toLocalDate()
-        if (scheduledDay(presetId) != day.dayOfWeek.value) return false
+        if (day.dayOfWeek.value !in scheduledDays(presetId)) return false
         val dayStart = day.atStartOfDay(zone).toInstant().toEpochMilli()
         return history.none { (other, _) ->
             val at = other.completedAtMs

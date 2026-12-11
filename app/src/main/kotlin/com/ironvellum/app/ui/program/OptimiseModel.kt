@@ -61,6 +61,7 @@ internal data class OptimiseInput(
     /** The rites Weekly coverage counts, so the numbers here are the numbers there. */
     val counted: List<WorkoutPreset> = scheduledRoutine(saved) { it.scheduledDay }
     val week: List<PlannedPreset> = counted.map { it.toPlanned() }
+    val coverageWeek: List<PlannedPreset> = counted.flatMap { it.toPlannedWeek() }
     val ids: List<Long> = counted.map { it.id }
 }
 
@@ -150,11 +151,11 @@ internal data class OptimiseReport(
 
 internal fun buildReport(input: OptimiseInput): OptimiseReport {
     val week = input.week
-    val loads = loadsOf(week)
+    val loads = loadsOf(input.coverageWeek)
     val tally = coverageTally(loads)
     val gaps = tally.notTrained + tally.below.sortedBy { loads[it]?.weekly ?: 0.0 }
 
-    val heavy = ProgramGenerator.easing(week, input.request, input.catalogue, input.strength).map { suggestion ->
+    val heavy = ProgramGenerator.easing(input.coverageWeek, input.request, input.catalogue, input.strength).map { suggestion ->
         HeavyFinding(suggestion.muscle, suggestion.load, suggestion.options.map { easingChange(it, suggestion.muscle, input) })
     }
 
@@ -365,6 +366,7 @@ internal fun tightLine(pair: Recovery.TightPair): String = Words.text(
 
 private fun spreadChange(input: OptimiseInput): OptChange? {
     val week = input.week
+    if (input.counted.any { it.weekdays.size > 1 }) return null
     val tight = Recovery.tightPairs(week)
     if (tight.isEmpty()) return null
     // shortcut: rites are matched by name, so a week with two rites of one name is left alone;
@@ -407,7 +409,7 @@ internal fun recoveryRites(input: OptimiseInput): List<RecoveryRite> {
         val week = input.week
         val index = input.counted.indexOfFirst { it.id == finding.presetId }
         val causeIndex = finding.cause?.presetId?.let { id -> input.counted.indexOfFirst { it.id == id } } ?: -1
-        val move = moveFor(week, index, causeIndex)
+        val move = if (index >= 0 && input.counted[index].weekdays.size > 1) null else moveFor(week, index, causeIndex)
         val trimEntry = if (causeIndex >= 0) {
             week[causeIndex].entries.firstOrNull { it.exerciseName.equals(finding.cause?.exerciseName, true) && it.sets >= 2 }
         } else {

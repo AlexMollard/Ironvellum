@@ -60,10 +60,10 @@ class RecapViewModel(
 
     val ui: StateFlow<RecapUi> = combine(repo.observeHistory(), repo.observeExercises(), repo.observePresets(), repo.observeStats()) { history, exercises, presets, stats ->
         val today = LocalDate.now()
-        val plan = presets.filter { it.scheduledDay != null }.map { it.toPlanned() }
+        val plan = presets.flatMap { preset -> preset.weekdays.map { day -> preset.toPlanned().copy(scheduledDay = day) } }
         RecapUi(
             recap = WeeklyRecap.build(history, exercises.associateBy { it.id }, SetRecords.bodyweightLookup(stats), plan, weekStart, today),
-            todayRite = presets.firstOrNull { it.scheduledDay == today.dayOfWeek.value },
+            todayRite = presets.firstOrNull { today.dayOfWeek.value in it.weekdays },
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecapUi())
 

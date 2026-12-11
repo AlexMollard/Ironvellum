@@ -258,7 +258,7 @@ internal data class DayConflict(val placements: List<DayPlacement>, val fitsArou
  * can say so instead of offering a move that cannot happen.
  */
 internal fun dayConflict(plan: RoutinePlan, saved: List<WorkoutPreset>): DayConflict {
-    val takenBy = saved.filter { it.scheduledDay != null }.groupBy { it.scheduledDay!! }.mapValues { it.value.first().name }
+    val takenBy = saved.flatMap { preset -> preset.weekdays.map { it to preset.name } }.toMap()
     val placed = plan.avoidingDays(takenBy.keys)
     val rows = plan.presets.mapIndexedNotNull { i, rite ->
         val day = rite.scheduledDay ?: return@mapIndexedNotNull null

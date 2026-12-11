@@ -98,6 +98,6 @@ object FatigueAdvice {
             if (main.isEmpty() || main.any { triggers(report.levelAt(it, atMs)) }) null
             else preset to main.maxOf { report.residual(it, atMs) }
         }
-        .minWithOrNull(compareBy<Pair<WorkoutPreset, Double>> { it.second }.thenBy { it.first.scheduledDay ?: 8 }.thenBy { it.first.name })
+        .minWithOrNull(compareBy<Pair<WorkoutPreset, Double>> { it.second }.thenBy { it.first.weekdays.minOrNull() ?: 8 }.thenBy { it.first.name })
         ?.first
 }

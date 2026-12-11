@@ -247,14 +247,22 @@ internal fun weekDoneDays(
     zone: ZoneId,
 ): Map<Int, WorkoutSession> {
     val weekStart = today.with(DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli()
-    val sealed = presets.mapNotNull { preset ->
-        val day = preset.scheduledDay ?: return@mapNotNull null
-        TrainFocus.sealing(preset, sessions, weekStart)?.let { day to it }
+    val sealed = presets.flatMap { preset ->
+        preset.weekdays.mapNotNull { day ->
+            val session = if (preset.weekdays.size > 1) {
+                sessions.filter { trial ->
+                    trial.presetId == preset.id && trial.completedAtMs?.let { completed ->
+                        Instant.ofEpochMilli(completed).atZone(zone).dayOfWeek.value == day && completed >= weekStart
+                    } == true
+                }.maxByOrNull { it.completedAtMs ?: 0L }
+            } else {
+                TrainFocus.sealing(preset, sessions, weekStart)
+            }
+            session?.let { day to it }
+        }
     }.toMap()
-    // An imported or free workout belongs to no rite, so it ticks the weekday it happened on: the same
-    // "a workout happened that day" the Stats calendar marks (see trialDay).
     val free = sessions
-        .filter { it.presetId == null && it.completedAtMs != null && it.completedAtMs!! >= weekStart }
+        .filter { it.presetId == null && (it.completedAtMs ?: Long.MIN_VALUE) >= weekStart }
         .sortedBy { it.completedAtMs }
         .associateBy { trialDay(it, zone).dayOfWeek.value }
     return free + sealed
@@ -293,7 +301,7 @@ internal fun lastWeekRecap(
 ): WeeklyRecap? {
     val start = WeeklyRecap.weekStartOf(today).minusDays(7)
     if (!RecapSchedule.showsOnToday(today, PeriodStats.workoutsIn(history, start, start.plusDays(7), zone))) return null
-    val plan = presets.filter { it.scheduledDay != null }.map { it.toPlanned() }
+    val plan = presets.flatMap { preset -> preset.weekdays.map { day -> preset.toPlanned().copy(scheduledDay = day) } }
     return WeeklyRecap.build(history, exercises.associateBy { it.id }, bodyweightAt, plan, start, today, zone)
 }
 
@@ -971,7 +979,7 @@ internal fun TodayContent(
             WeekRail(
                 selectedDay = selectedDay,
                 today = today.dayOfWeek.value,
-                scheduled = ui.presets.mapNotNull { it.scheduledDay }.toSet(),
+                scheduled = ui.presets.flatMap { it.weekdays }.toSet(),
                 done = ui.weekDone.keys,
                 onSelect = swipe.selectDay,
                 dayOffset = swipe.dayOffset,
@@ -1022,15 +1030,13 @@ private fun TodayDayBody(
     dismissals: FatigueAdviceDismissals?,
 ) {
     val actions = if (displayed) pageActions else TodayActions()
-    val selectedPreset = ui.presets.firstOrNull { it.scheduledDay == selectedDay }
+    val selectedPreset = ui.presets.firstOrNull { selectedDay in it.weekdays }
     val isTodaySelected = selectedDay == today.dayOfWeek.value
-    // The tick, the card and the sealed state all answer one question: was THIS
-    // day's scheduled rite sealed this week. A rite taken early is not offered
-    // again on its day, and a sealed past day reads as sealed.
     val sealedTrial = ui.weekDone[selectedDay]
-    // The next scheduled rite after the selected day, wrapping the week.
-    val nextRite = (1..7).map { (selectedDay - 1 + it) % 7 + 1 }
-        .firstNotNullOfOrNull { day -> ui.presets.firstOrNull { it.scheduledDay == day } }
+    val next = (1..7).map { (selectedDay - 1 + it) % 7 + 1 }
+        .firstNotNullOfOrNull { day -> ui.presets.firstOrNull { day in it.weekdays }?.let { it to day } }
+    val nextRite = next?.first
+    val nextRiteDay = next?.second
     val liveTrial = live
     val kind = dayKind(ui.presets.isNotEmpty(), selectedPreset, isTodaySelected, liveTrial, sealedTrial)
     val liveWork = liveSets.filter { !it.warmup }
@@ -1118,8 +1124,8 @@ private fun TodayDayBody(
                         corner = { SealedRiteGlyph(sets = glyphSets, date = formatDate(trial.completedAtMs ?: trial.startedAtMs, "EEE d MMM"), thud = thud) },
                     )
                     rows()
-                    nextRite?.takeIf { it.id != rite.id }?.let { next ->
-                        NextLink(next, chevron = false) { actions.onSelectDay(next.scheduledDay!!) }
+                    nextRite?.let { next ->
+                        NextLink(next, nextRiteDay!!, chevron = false) { actions.onSelectDay(nextRiteDay) }
                     }
                 }
                 DayKind.BEGIN, DayKind.PLANNED -> {
@@ -1187,7 +1193,7 @@ private fun TodayDayBody(
                         },
                         lead = { LedgerMotif() },
                     )
-                    nextRite?.let { next -> NextLink(next, chevron = true) { actions.onSelectDay(next.scheduledDay!!) } }
+                    nextRite?.let { next -> NextLink(next, nextRiteDay!!, chevron = true) { actions.onSelectDay(nextRiteDay) } }
                 }
                 DayKind.NO_CYCLE -> {
                     RiteHeader(title = UiText.themed(R.string.today_no_cycle_title, R.string.today_no_cycle_title__t).asString(), narrator = narratorLine(kind), meta = null)
@@ -1710,8 +1716,7 @@ private fun MoreLine(hidden: Int, divider: Boolean, gutter: Boolean) {
 
 /** "Next: Full Body A · Fri", a quiet link that shows that day. */
 @Composable
-private fun NextLink(next: WorkoutPreset, chevron: Boolean, onClick: () -> Unit) {
-    val day = next.scheduledDay!!
+private fun NextLink(next: WorkoutPreset, day: Int, chevron: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 48.dp)

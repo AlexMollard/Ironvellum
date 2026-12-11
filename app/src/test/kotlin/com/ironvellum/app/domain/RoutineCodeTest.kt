@@ -61,6 +61,12 @@ class RoutineCodeTest {
         assertEquals(routine, RoutineCode.decode(code).getOrThrow())
     }
 
+
+    @Test
+    fun `round trip preserves several scheduled weekdays`() {
+        val workouts = listOf(routine.first().copy(scheduledDays = setOf(1, 3, 5)))
+        assertEquals(workouts, RoutineCode.decode(RoutineCode.encode(workouts)).getOrThrow())
+    }
     @Test
     fun `round trip keeps null day and null load distinct from zero`() {
         val decoded = RoutineCode.decode(RoutineCode.encode(routine)).getOrThrow()
