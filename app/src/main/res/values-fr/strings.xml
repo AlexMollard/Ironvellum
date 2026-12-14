@@ -6929,4 +6929,18 @@
     <string name="manual_deload_workout__t">Commencer un rite allégé</string>
     <string name="manual_deload_session_title">Décharge · %1$s</string>
     <string name="manual_deload_session_title__t">Rite allégé · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">Pyramide inversée</string>
+    <string name="setssheet_role_pyramid">Séries descendantes</string>
+    <string name="setssheet_pyramidsets_fewer_description">Moins de séries descendantes</string>
+    <string name="setssheet_pyramidsets_more_description">Plus de séries descendantes</string>
+    <string name="setssheet_pyramidpercent_label">Chaque série est plus légère de</string>
+    <string name="setssheet_pyramidpercent_fewer_description">Baisse de charge plus faible à chaque série</string>
+    <string name="setssheet_pyramidpercent_more_description">Baisse de charge plus forte à chaque série</string>
+    <string name="setssheet_pyramidreps_label">Ajouter des répétitions par série</string>
+    <string name="setssheet_pyramidreps_fewer_description">Augmentation de répétitions plus faible</string>
+    <string name="setssheet_pyramidreps_more_description">Augmentation de répétitions plus forte</string>
+    <string name="scheme_type_reverse_pyramid">Pyramide inversée</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="one">Série principale + %1$d série descendante</item><item quantity="many">Série principale + %1$d séries descendantes</item><item quantity="other">Série principale + %1$d séries descendantes</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="one">%1$d étape · −%2$d%% de charge · +%3$d reps</item><item quantity="many">%1$d étapes · −%2$d%% de charge · +%3$d reps chacune</item><item quantity="other">%1$d étapes · −%2$d%% de charge · +%3$d reps chacune</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">pyramide inversée, %1$d étape</item><item quantity="many">pyramide inversée, %1$d étapes</item><item quantity="other">pyramide inversée, %1$d étapes</item></plurals>
 </resources>

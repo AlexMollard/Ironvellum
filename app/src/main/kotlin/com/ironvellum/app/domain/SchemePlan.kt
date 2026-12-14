@@ -112,6 +112,11 @@ object SchemePlan {
         val body = lift.movedBodyKg
         return floorToKit((body + from) * keep - body, lift)
     }
+    /** One descending set, lighter than the set before it and with the configured rep increase. */
+    fun pyramid(fromKg: Double?, fromReps: Int, scheme: SetScheme, lift: LiftLoading): PlannedSet {
+        val reps = (fromReps + scheme.pyramidRepStep).coerceAtMost(SetScheme.WORKING_REPS_MAX)
+        return PlannedSet(SetKind.BACKOFF, reps, drop(fromKg, scheme.pyramidPercent, lift), reps..reps)
+    }
 
     /** One set of a lift as [dropLoads] reads it. [edited]: the lifter set its load by hand, so it is theirs. */
     data class DropRow(val isDrop: Boolean, val done: Boolean, val weightKg: Double?, val edited: Boolean)
@@ -145,17 +150,21 @@ object SchemePlan {
         top: TopSuggestion? = null,
     ): List<PlannedSet> {
         val topKg = top?.weightKg ?: entryKg
-        val topReps = top?.reps ?: if (scheme.type == SchemeType.TOP_BACKOFF) scheme.topReps.first else entryReps
+        val topReps = top?.reps ?: if (scheme.isTopScheme) scheme.topReps.first else entryReps
         var previousKg = entryKg
+        var previousReps = entryReps
         val out = mutableListOf<PlannedSet>()
         for (kind in scheme.kinds(entrySets)) {
-            val set = when (kind) {
-                SetKind.TOP -> PlannedSet(kind, topReps, topKg, scheme.repsRange(kind))
-                SetKind.BACKOFF -> backoff(topKg, topReps, scheme, lift)
-                SetKind.DROP -> PlannedSet(kind, entryReps, drop(previousKg, scheme.dropPercent, lift))
+            val set = when {
+                kind == SetKind.TOP -> PlannedSet(kind, topReps, topKg, scheme.repsRange(kind))
+                kind == SetKind.BACKOFF && scheme.type == SchemeType.REVERSE_PYRAMID ->
+                    pyramid(previousKg, previousReps, scheme, lift)
+                kind == SetKind.BACKOFF -> backoff(topKg, topReps, scheme, lift)
+                kind == SetKind.DROP -> PlannedSet(kind, entryReps, drop(previousKg, scheme.dropPercent, lift))
                 else -> PlannedSet(kind, entryReps, entryKg, scheme.repsRange(kind))
             }
             previousKg = set.weightKg
+            previousReps = set.reps
             out += set
         }
         return out
@@ -179,7 +188,7 @@ object SchemePlan {
     }
 
     /** The rest a top set suggests: the scheme's own, 3:00 by default. */
-    fun restAfterTop(scheme: SetScheme?): Int = scheme?.takeIf { it.type == SchemeType.TOP_BACKOFF }?.restAfterTopSec ?: SetScheme.DEFAULT_TOP_REST_SEC
+    fun restAfterTop(scheme: SetScheme?): Int = scheme?.takeIf { it.isTopScheme }?.restAfterTopSec ?: SetScheme.DEFAULT_TOP_REST_SEC
 
     // ----------------------------------------------------------------- rounding
     /** More support makes the effective body load lighter; never invent unknown support or bodyweight. */

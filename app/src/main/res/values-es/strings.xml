@@ -6929,4 +6929,18 @@
     <string name="manual_deload_workout__t">Empezar como rito ligero</string>
     <string name="manual_deload_session_title">Descarga · %1$s</string>
     <string name="manual_deload_session_title__t">Rito ligero · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">Pirámide inversa</string>
+    <string name="setssheet_role_pyramid">Series descendentes</string>
+    <string name="setssheet_pyramidsets_fewer_description">Menos series descendentes</string>
+    <string name="setssheet_pyramidsets_more_description">Más series descendentes</string>
+    <string name="setssheet_pyramidpercent_label">Cada serie es más ligera en</string>
+    <string name="setssheet_pyramidpercent_fewer_description">Menor reducción de carga por serie</string>
+    <string name="setssheet_pyramidpercent_more_description">Mayor reducción de carga por serie</string>
+    <string name="setssheet_pyramidreps_label">Añadir repeticiones por serie</string>
+    <string name="setssheet_pyramidreps_fewer_description">Menor aumento de repeticiones por serie</string>
+    <string name="setssheet_pyramidreps_more_description">Mayor aumento de repeticiones por serie</string>
+    <string name="scheme_type_reverse_pyramid">Pirámide inversa</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="one">Serie principal + %1$d serie descendente</item><item quantity="many">Serie principal + %1$d series descendentes</item><item quantity="other">Serie principal + %1$d series descendentes</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="one">%1$d paso · −%2$d%% de carga · +%3$d repeticiones</item><item quantity="many">%1$d pasos · −%2$d%% de carga · +%3$d repeticiones cada uno</item><item quantity="other">%1$d pasos · −%2$d%% de carga · +%3$d repeticiones cada uno</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">pirámide inversa, %1$d paso</item><item quantity="many">pirámide inversa, %1$d pasos</item><item quantity="other">pirámide inversa, %1$d pasos</item></plurals>
 </resources>

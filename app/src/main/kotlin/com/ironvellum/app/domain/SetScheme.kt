@@ -8,6 +8,7 @@ import com.ironvellum.app.data.Words
 enum class SchemeType(val wire: String, @StringRes private val labelRes: Int) {
     STRAIGHT("straight", R.string.scheme_type_straight),
     TOP_BACKOFF("top_backoff", R.string.scheme_type_top_backoff),
+    REVERSE_PYRAMID("reverse_pyramid", R.string.scheme_type_reverse_pyramid),
     DROPS("drops", R.string.scheme_type_drops),
     CUSTOM("custom", R.string.scheme_type_custom);
 
@@ -42,6 +43,9 @@ data class SetScheme(
     val backoffFixedKg: Double? = null,
     val backoffPercent: Int = DEFAULT_BACKOFF_PERCENT,
     val backoffReps: IntRange = 6..8,
+    val pyramidSets: Int = 2,
+    val pyramidPercent: Int = DEFAULT_BACKOFF_PERCENT,
+    val pyramidRepStep: Int = 2,
     val dropSets: Int = 1,
     val dropCount: Int = 1,
     val dropPercent: Int = DEFAULT_DROP_PERCENT,
@@ -58,10 +62,12 @@ data class SetScheme(
     val workingReps: IntRange? = null,
 ) {
     val isStraight: Boolean get() = type == SchemeType.STRAIGHT
+    val isTopScheme: Boolean get() = type == SchemeType.TOP_BACKOFF || type == SchemeType.REVERSE_PYRAMID
 
     /** The working sets the scheme makes (warm-ups and drops excluded), or [entrySets] when the scheme leaves it to the entry. */
     fun workingSets(entrySets: Int): Int = when (type) {
         SchemeType.TOP_BACKOFF -> 1 + backoffSets
+        SchemeType.REVERSE_PYRAMID -> 1 + pyramidSets
         SchemeType.CUSTOM -> custom.count { it != SetKind.DROP }.coerceAtLeast(1)
         else -> entrySets
     }
@@ -70,6 +76,7 @@ data class SetScheme(
     fun kinds(entrySets: Int): List<SetKind> = when (type) {
         SchemeType.STRAIGHT -> List(entrySets) { SetKind.WORKING }
         SchemeType.TOP_BACKOFF -> listOf(SetKind.TOP) + List(backoffSets) { SetKind.BACKOFF }
+        SchemeType.REVERSE_PYRAMID -> listOf(SetKind.TOP) + List(pyramidSets) { SetKind.BACKOFF }
         SchemeType.DROPS -> buildList {
             val firstDropper = (entrySets - dropSets).coerceAtLeast(0)
             for (i in 0 until entrySets) {
@@ -83,6 +90,7 @@ data class SetScheme(
     /** The scheme with its set counts made to fit an entry of [sets] working sets (a Forge rewrite changed the count). */
     fun fitTo(sets: Int): SetScheme = when (type) {
         SchemeType.TOP_BACKOFF -> copy(backoffSets = (sets - 1).coerceIn(1, MAX_BACKOFF_SETS))
+        SchemeType.REVERSE_PYRAMID -> copy(pyramidSets = (sets - 1).coerceIn(1, MAX_BACKOFF_SETS))
         SchemeType.DROPS -> copy(dropSets = dropSets.coerceAtMost(sets.coerceAtLeast(1)))
         SchemeType.CUSTOM -> if (workingSets(sets) == sets) this else SetScheme(warmupRamp = warmupRamp)
         else -> this
@@ -97,7 +105,7 @@ data class SetScheme(
 
     /** The reps range the lift's [kind] set is planned in, or null when it takes the entry's own reps. */
     fun repsRange(kind: SetKind): IntRange? = when {
-        type == SchemeType.TOP_BACKOFF && kind == SetKind.TOP -> topReps
+        isTopScheme && kind == SetKind.TOP -> topReps
         type == SchemeType.TOP_BACKOFF && kind == SetKind.BACKOFF -> backoffReps
         kind == SetKind.WORKING && (type == SchemeType.STRAIGHT || type == SchemeType.DROPS) -> workingReps
         else -> null
@@ -120,6 +128,11 @@ data class SetScheme(
             backoffPercent = if (backoffFixedKg != null) DEFAULT_BACKOFF_PERCENT else backoffPercent,
             backoffReps = backoffReps, restAfterTopSec = restAfterTopSec, warmupRamp = warmupRamp,
         )
+        SchemeType.REVERSE_PYRAMID -> SetScheme(
+            type = type, topReps = topReps, topRir = topRir, pyramidSets = pyramidSets,
+            pyramidPercent = pyramidPercent, pyramidRepStep = pyramidRepStep,
+            restAfterTopSec = restAfterTopSec, warmupRamp = warmupRamp,
+        )
         SchemeType.DROPS -> SetScheme(
             type = type, dropSets = dropSets, dropCount = dropCount, dropPercent = dropPercent, warmupRamp = warmupRamp,
             workingReps = workingReps,
@@ -135,6 +148,11 @@ data class SetScheme(
                 append(";tr=").append(rangeText(topReps)).append(";rir=").append(rangeText(topRir))
                 append(";bo=").append(backoffSets).append(";br=").append(rangeText(backoffReps))
                 if (backoffFixedKg != null) append(";bf=").append(kgText(backoffFixedKg)) else append(";bp=").append(backoffPercent)
+                append(";rt=").append(restAfterTopSec)
+            }
+            SchemeType.REVERSE_PYRAMID -> {
+                append(";tr=").append(rangeText(topReps)).append(";rir=").append(rangeText(topRir))
+                append(";ps=").append(pyramidSets).append(";pp=").append(pyramidPercent).append(";pr=").append(pyramidRepStep)
                 append(";rt=").append(restAfterTopSec)
             }
             SchemeType.DROPS -> append(";ds=").append(dropSets).append(";dc=").append(dropCount).append(";dp=").append(dropPercent)
@@ -192,6 +210,9 @@ data class SetScheme(
                 backoffFixedKg = fields["bf"]?.toDoubleOrNull()?.takeIf { it >= 0.0 && it.isFinite() },
                 backoffPercent = int("bp", base.backoffPercent, PERCENT_RANGE),
                 backoffReps = range("br", base.backoffReps, REPS_RANGE),
+                pyramidSets = int("ps", base.pyramidSets, 1..MAX_BACKOFF_SETS),
+                pyramidPercent = int("pp", base.pyramidPercent, PERCENT_RANGE),
+                pyramidRepStep = int("pr", base.pyramidRepStep, 1..20),
                 dropSets = int("ds", base.dropSets, 1..MAX_CUSTOM_SETS),
                 dropCount = int("dc", base.dropCount, 1..MAX_DROPS),
                 dropPercent = int("dp", base.dropPercent, PERCENT_RANGE),
@@ -276,7 +297,7 @@ private class SchemeFields(private val text: String) {
     }
 
     companion object {
-        private val keys = arrayOf("t", "tr", "rir", "bo", "bf", "bp", "br", "ds", "dc", "dp", "ck", "rt", "wr", "rr")
+        private val keys = arrayOf("t", "tr", "rir", "bo", "bf", "bp", "br", "ps", "pp", "pr", "ds", "dc", "dp", "ck", "rt", "wr", "rr")
     }
 }
 
@@ -302,6 +323,7 @@ object SchemeText {
     fun summary(scheme: SetScheme, sets: Int): String? = when (scheme.type) {
         SchemeType.STRAIGHT -> null
         SchemeType.TOP_BACKOFF -> Words.text(UiText.plural(R.plurals.scheme_summary_top_backoffs, scheme.backoffSets))
+        SchemeType.REVERSE_PYRAMID -> Words.text(UiText.plural(R.plurals.scheme_summary_reverse_pyramid, scheme.pyramidSets))
         SchemeType.DROPS -> Words.text(
             UiText.res(
                 R.string.scheme_summary_drops,
@@ -322,6 +344,11 @@ object SchemeText {
      */
     fun figure(scheme: SetScheme, sets: Int, reps: Int, kg: Double?, load: ((Double) -> String)?, hold: Boolean = false): String {
         fun at(v: Double?) = if (load != null && v != null) " @" + load(v) else ""
+        if (scheme.type == SchemeType.REVERSE_PYRAMID) {
+            return rangeText(scheme.topReps) + at(kg) + " · " + Words.text(
+                UiText.plural(R.plurals.scheme_figure_reverse_pyramid, scheme.pyramidSets, scheme.pyramidSets, scheme.pyramidPercent, scheme.pyramidRepStep),
+            )
+        }
         if (scheme.type != SchemeType.TOP_BACKOFF) {
             val repsText = scheme.repsRange(SetKind.WORKING)?.let(::rangeText) ?: reps.toString()
             val shown = if (hold) Words.text(UiText.res(R.string.scheme_figure_seconds, repsText)) else repsText
@@ -336,6 +363,7 @@ object SchemeText {
     fun clause(scheme: SetScheme, sets: Int): String = when (scheme.type) {
         SchemeType.STRAIGHT -> Words.text(UiText.res(R.string.scheme_clause_straight, sets))
         SchemeType.TOP_BACKOFF -> Words.text(UiText.plural(R.plurals.scheme_clause_top_backoffs, scheme.backoffSets))
+        SchemeType.REVERSE_PYRAMID -> Words.text(UiText.plural(R.plurals.scheme_clause_reverse_pyramid, scheme.pyramidSets))
         SchemeType.DROPS -> Words.text(UiText.res(R.string.scheme_clause_drops, last(scheme.dropSets), times(scheme.dropCount), scheme.dropPercent))
         SchemeType.CUSTOM -> Words.text(UiText.plural(R.plurals.scheme_clause_custom, scheme.custom.size))
     }
@@ -348,12 +376,16 @@ object SchemeText {
             else -> (1f - scheme.backoffPercent / 100f).coerceIn(0.4f, 0.95f)
         }
         var chain = 0.8f
+        var pyramid = 1f
         val out = mutableListOf<SchemeBar>()
         if (scheme.warmupRamp) out += SchemeBar(SetKind.WARMUP, 0.45f)
         for (kind in kinds) {
             val level = when (kind) {
                 SetKind.TOP -> 1f
-                SetKind.BACKOFF -> backoffLevel
+                SetKind.BACKOFF -> if (scheme.type == SchemeType.REVERSE_PYRAMID) {
+                    pyramid *= 1f - scheme.pyramidPercent / 100f
+                    pyramid.coerceIn(0.2f, 0.95f)
+                } else backoffLevel
                 SetKind.DROP -> {
                     chain *= 1f - scheme.dropPercent / 100f
                     chain

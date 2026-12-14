@@ -149,6 +149,24 @@ class SetSchemeTrialTest {
     }
 
     @Test
+    fun reversePyramidRefillsEachWaitingSetFromTheOneBeforeIt() = runBlocking {
+        val scheme = SetScheme(
+            type = SchemeType.REVERSE_PYRAMID, topReps = 6..6,
+            pyramidSets = 2, pyramidPercent = 10, pyramidRepStep = 2,
+        )
+        val rite = save(row, 3, 6, 100.0, scheme)
+        val session = repo.startSessionFromPreset(rite)
+        val sets = setsOf(session, row)
+        assertEquals(listOf(100.0, 90.0, 80.0), sets.map { it.weightKg })
+        assertEquals(listOf(6, 8, 10), sets.map { it.reps })
+        repo.updateSet(sets[0].id, reps = 5, weightKg = 120.0, done = true)
+        repo.updateSet(sets[1].id, reps = 9, weightKg = 100.0, done = false)
+        repo.updateSet(sets[0].id, reps = 6, weightKg = 120.0, done = true)
+        assertEquals(listOf(120.0, 100.0, 90.0), setsOf(session, row).map { it.weightKg })
+        assertEquals(listOf(6, 9, 11), setsOf(session, row).map { it.reps })
+    }
+
+    @Test
     fun aBackoffTheLifterMovedByHandStaysWhereTheySetIt() = runBlocking {
         val rite = save(row, 3, 4, 80.0, topBackoff)
         val session = repo.startSessionFromPreset(rite)

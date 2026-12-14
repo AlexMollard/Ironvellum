@@ -6197,4 +6197,18 @@
     <string name="manual_deload_workout__t">以轻量仪式开始</string>
     <string name="manual_deload_session_title">减量 · %1$s</string>
     <string name="manual_deload_session_title__t">轻量仪式 · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">倒金字塔</string>
+    <string name="setssheet_role_pyramid">递减组</string>
+    <string name="setssheet_pyramidsets_fewer_description">减少递减组</string>
+    <string name="setssheet_pyramidsets_more_description">增加递减组</string>
+    <string name="setssheet_pyramidpercent_label">每组减轻重量</string>
+    <string name="setssheet_pyramidpercent_fewer_description">降低每组的减重幅度</string>
+    <string name="setssheet_pyramidpercent_more_description">提高每组的减重幅度</string>
+    <string name="setssheet_pyramidreps_label">每组增加次数</string>
+    <string name="setssheet_pyramidreps_fewer_description">减少每组增加的次数</string>
+    <string name="setssheet_pyramidreps_more_description">增加每组增加的次数</string>
+    <string name="scheme_type_reverse_pyramid">倒金字塔</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">顶组 + %1$d 个递减组</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d 阶 · 负重−%2$d%% · 每阶+%3$d 次</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">倒金字塔 %1$d 阶</item></plurals>
 </resources>

@@ -6563,4 +6563,18 @@
     <string name="manual_deload_workout__t">Als leichteren Ritus starten</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>
     <string name="manual_deload_session_title__t">Leichter Ritus · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">Umgekehrte Pyramide</string>
+    <string name="setssheet_role_pyramid">Absteigende Sätze</string>
+    <string name="setssheet_pyramidsets_fewer_description">Weniger absteigende Sätze</string>
+    <string name="setssheet_pyramidsets_more_description">Mehr absteigende Sätze</string>
+    <string name="setssheet_pyramidpercent_label">Jeder Satz ist leichter um</string>
+    <string name="setssheet_pyramidpercent_fewer_description">Kleinere Lastsenkung pro Satz</string>
+    <string name="setssheet_pyramidpercent_more_description">Größere Lastsenkung pro Satz</string>
+    <string name="setssheet_pyramidreps_label">Wdh. pro Satz hinzufügen</string>
+    <string name="setssheet_pyramidreps_fewer_description">Kleinere Wiederholungssteigerung pro Satz</string>
+    <string name="setssheet_pyramidreps_more_description">Größere Wiederholungssteigerung pro Satz</string>
+    <string name="scheme_type_reverse_pyramid">Umgekehrte Pyramide</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="one">Topsatz + %1$d absteigender Satz</item><item quantity="other">Topsatz + %1$d absteigende Sätze</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="one">%1$d Stufe · −%2$d%% Last · +%3$d Wdh.</item><item quantity="other">%1$d Stufen · −%2$d%% Last · +%3$d Wdh. je Stufe</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">umgekehrte Pyramide, %1$d Stufe</item><item quantity="other">umgekehrte Pyramide, %1$d Stufen</item></plurals>
 </resources>

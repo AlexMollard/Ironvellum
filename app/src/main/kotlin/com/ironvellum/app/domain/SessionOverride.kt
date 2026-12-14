@@ -53,6 +53,9 @@ object Lighten {
             SchemeType.TOP_BACKOFF ->
                 if (scheme.backoffSets > 1) entry.copy(scheme = scheme.copy(backoffSets = scheme.backoffSets - 1))
                 else entry.copy(targetSets = 1, scheme = SetScheme(warmupRamp = scheme.warmupRamp))
+            SchemeType.REVERSE_PYRAMID ->
+                if (scheme.pyramidSets > 1) entry.copy(scheme = scheme.copy(pyramidSets = scheme.pyramidSets - 1))
+                else entry.copy(targetSets = 1, scheme = SetScheme(warmupRamp = scheme.warmupRamp))
             SchemeType.CUSTOM -> {
                 val kinds = scheme.custom
                 val drop = kinds.indexOfLast { it == SetKind.BACKOFF }.takeIf { it >= 0 } ?: kinds.indexOfLast { it != SetKind.DROP }
@@ -70,6 +73,12 @@ object Lighten {
                 scheme = scheme.copy(
                     topReps = down(scheme.topReps),
                     backoffReps = down(scheme.backoffReps),
+                    topRir = (scheme.topRir.first + 1)..(scheme.topRir.last + 1),
+                ),
+            )
+            SchemeType.REVERSE_PYRAMID -> entry.copy(
+                scheme = scheme.copy(
+                    topReps = down(scheme.topReps),
                     topRir = (scheme.topRir.first + 1)..(scheme.topRir.last + 1),
                 ),
             )

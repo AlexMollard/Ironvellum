@@ -70,6 +70,18 @@ class SetsSheetTest {
     }
 
     @Test
+    fun choosingReversePyramidSavesDescendingSteps() {
+        show(entry)
+        compose.onNodeWithText("Reverse pyramid").performScrollTo().performClick()
+        compose.onNodeWithText("YOU'LL DO", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(SchemeType.REVERSE_PYRAMID, done!!.scheme.type)
+        assertEquals(2, done!!.scheme.pyramidSets)
+        assertEquals(10, done!!.scheme.pyramidPercent)
+        assertEquals(2, done!!.scheme.pyramidRepStep)
+    }
+
+    @Test
     fun theOwnersPullUpPlanReadsBackExactly() {
         val owner = entry.copy(
             sets = "4",

@@ -1166,7 +1166,7 @@ class Repository(
         val name = exercise?.name ?: ""
         val lever = Progression.leverFor(name, exercise?.isWeighted ?: false, metric)
         val scheme = SetScheme.decode(entry.setScheme)
-        val assistedTop = BodyShare.isAssisted(name) && scheme.type == SchemeType.TOP_BACKOFF
+        val assistedTop = BodyShare.isAssisted(name) && scheme.isTopScheme
         // A drop and a back-off are lighter by design: the engine reads the sets that carry the prescription, or the
         // last set of a trial would be taken for where the lifter had got to.
         // Like with like: an assisted pull-up's history never prescribes the plain pull-up, nor the reverse.
@@ -1228,7 +1228,7 @@ class Repository(
         exercise ?: return null
         val metric = runCatching { ExerciseMetric.valueOf(exercise.metric) }.getOrDefault(ExerciseMetric.REPS)
         val scheme = SetScheme.decode(entry.setScheme)
-        if (metric == ExerciseMetric.REPS && scheme.type == SchemeType.TOP_BACKOFF && !BodyShare.isAssisted(exercise.name)) {
+        if (metric == ExerciseMetric.REPS && scheme.isTopScheme && !BodyShare.isAssisted(exercise.name)) {
             val top = SchemePlan.suggestTop(
                 lastTopMark(entry.exerciseId, entry.modifiers, nth), scheme.topReps, entry.targetWeightKg,
                 nextTopLoad(liftLoadingFor(exercise, loadKit())),
@@ -1590,7 +1590,7 @@ class Repository(
      * fixed load), else the plain default, 10% lighter, which is what "Make set 1 a top set" promises.
      */
     private suspend fun backoffSchemeFor(sessionId: Long, block: BlockKey): SetScheme =
-        presetScheme(sessionId, block).takeIf { it.type == SchemeType.TOP_BACKOFF } ?: SetScheme(type = SchemeType.TOP_BACKOFF)
+        presetScheme(sessionId, block).takeIf { it.isTopScheme } ?: SetScheme(type = SchemeType.TOP_BACKOFF)
 
     /**
      * After a top set is logged: the back-offs still to do take their load from it, by the lift's percent (or fixed
@@ -1598,13 +1598,30 @@ class Repository(
      * lifter moved by hand on a waiting back-off stays as they set it.
      */
     private suspend fun refillBackoffs(top: SetLogEntity) {
-        val rows = sessionDao.setsFor(top.sessionId).filter { it.blockKey == top.blockKey }
-        val waiting = rows.filter { it.setKind() == SetKind.BACKOFF && !it.done && it.setIndex > top.setIndex }
-        if (waiting.isEmpty()) return
+        val rows = sessionDao.setsFor(top.sessionId)
+            .filter { it.blockKey == top.blockKey && it.setKind() == SetKind.BACKOFF && it.setIndex > top.setIndex && !it.done }
+            .sortedBy { it.setIndex }
+        if (rows.isEmpty()) return
         val exercise = exerciseDao.byId(top.exerciseId) ?: return
         val lift = liftLoadingFor(exercise, loadKit())
-        val backoff = SchemePlan.backoff(top.weightKg, top.reps, backoffSchemeFor(top.sessionId, top.blockKey), lift)
-        waiting.forEach { row ->
+        val scheme = backoffSchemeFor(top.sessionId, top.blockKey)
+        if (scheme.type == SchemeType.REVERSE_PYRAMID) {
+            var previousKg = top.weightKg
+            var previousReps = top.reps
+            rows.forEach { row ->
+                val planned = SchemePlan.pyramid(previousKg, previousReps, scheme, lift)
+                val updated = row.copy(
+                    weightKg = if (carryEdits.edited(row.id, CarryFigure.LOAD)) row.weightKg else planned.weightKg,
+                    reps = if (carryEdits.edited(row.id, CarryFigure.REPS)) row.reps else planned.reps,
+                )
+                sessionDao.updateSet(updated)
+                previousKg = updated.weightKg
+                previousReps = updated.reps
+            }
+            return
+        }
+        val backoff = SchemePlan.backoff(top.weightKg, top.reps, scheme, lift)
+        rows.forEach { row ->
             sessionDao.updateSet(
                 row.copy(
                     weightKg = if (carryEdits.edited(row.id, CarryFigure.LOAD)) row.weightKg else backoff.weightKg,

@@ -31,6 +31,7 @@ import kotlinx.serialization.json.encodeToStream
     val topRange: ReadRange?, val topRir: ReadRange?, val backoffSets: Int?, val backoffRange: ReadRange?,
     val backoffFixedKg: Double?, val backoffPercent: Int?, val restAfterTopSec: Int?,
     val dropSets: Int?, val dropCount: Int?, val dropPercent: Int?, val customKinds: List<SetKind>?,
+    val pyramidSets: Int? = null, val pyramidPercent: Int? = null, val pyramidRepStep: Int? = null,
 )
 @Serializable internal data class ReadEntry(
     val order: Int, val position: Int, val exerciseKey: String, val sets: Int, val target: ReadTarget,

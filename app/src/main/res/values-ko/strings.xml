@@ -6197,4 +6197,18 @@
     <string name="manual_deload_workout__t">가벼운 의식으로 시작</string>
     <string name="manual_deload_session_title">디로드 · %1$s</string>
     <string name="manual_deload_session_title__t">가벼운 의식 · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">리버스 피라미드</string>
+    <string name="setssheet_role_pyramid">하강 세트</string>
+    <string name="setssheet_pyramidsets_fewer_description">하강 세트 줄이기</string>
+    <string name="setssheet_pyramidsets_more_description">하강 세트 늘리기</string>
+    <string name="setssheet_pyramidpercent_label">세트마다 무게 감소</string>
+    <string name="setssheet_pyramidpercent_fewer_description">세트마다 무게 감소를 줄이기</string>
+    <string name="setssheet_pyramidpercent_more_description">세트마다 무게 감소를 늘리기</string>
+    <string name="setssheet_pyramidreps_label">세트마다 횟수 추가</string>
+    <string name="setssheet_pyramidreps_fewer_description">세트마다 횟수 증가 줄이기</string>
+    <string name="setssheet_pyramidreps_more_description">세트마다 횟수 증가 늘리기</string>
+    <string name="scheme_type_reverse_pyramid">리버스 피라미드</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">탑 세트 + 하강 세트 %1$d</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d단계 · 무게 −%2$d%% · 단계마다 +%3$d회</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">리버스 피라미드 %1$d단계</item></plurals>
 </resources>

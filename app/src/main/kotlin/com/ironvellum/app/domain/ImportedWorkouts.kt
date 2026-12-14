@@ -44,22 +44,25 @@ object ImportedWorkouts {
                     ExerciseMetric.ATTEMPTS_GRADE, ExerciseMetric.REPS -> it.reps
                 }
             }
-            val scheme = if (metric == ExerciseMetric.REPS && inferredScheme.type == SchemeType.TOP_BACKOFF) {
+            val scheme = if (metric == ExerciseMetric.REPS && inferredScheme.isTopScheme) {
                 val backoffs = done.filter { it.kind == SetKind.BACKOFF }
                     .ifEmpty { work.filter { it.kind == SetKind.BACKOFF } }
                 val topReps = RoutineUpdate.medianDown(figures).coerceIn(SetScheme.REPS_RANGE)
-                val backoffReps = RoutineUpdate.medianDown(backoffs.map { it.reps }).coerceIn(SetScheme.REPS_RANGE)
-                val unweighted = !exercise.isWeighted && !BodyShare.isAssisted(exercise.name)
-                // The original prescription is unknown; single-value ranges start at the recorded summary.
-                inferredScheme.copy(
-                    topReps = topReps..topReps,
-                    backoffReps = backoffReps..backoffReps,
-                    backoffFixedKg = RoutineUpdate.mostUsedLoad(backoffs.map { row ->
-                        val load = row.weightKg
-                        if (load == null && unweighted) 0.0
-                        else load?.takeIf { it.isFinite() && it >= 0.0 }
-                    }),
-                )
+                if (inferredScheme.type == SchemeType.REVERSE_PYRAMID) {
+                    inferredScheme.copy(topReps = topReps..topReps)
+                } else {
+                    val backoffReps = RoutineUpdate.medianDown(backoffs.map { it.reps }).coerceIn(SetScheme.REPS_RANGE)
+                    val unweighted = !exercise.isWeighted && !BodyShare.isAssisted(exercise.name)
+                    inferredScheme.copy(
+                        topReps = topReps..topReps,
+                        backoffReps = backoffReps..backoffReps,
+                        backoffFixedKg = RoutineUpdate.mostUsedLoad(backoffs.map { row ->
+                            val load = row.weightKg
+                            if (load == null && unweighted) 0.0
+                            else load?.takeIf { it.isFinite() && it >= 0.0 }
+                        }),
+                    )
+                }
             } else inferredScheme
             PresetEntry(exerciseId = first.exerciseId, exerciseName = first.exerciseName,
                 targetSets = represented.count { it.kind != SetKind.DROP }.coerceAtLeast(1),

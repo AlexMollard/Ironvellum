@@ -108,10 +108,10 @@ internal fun SchemeBars(bars: List<SchemeBar>, modifier: Modifier = Modifier, he
 internal fun schemeBars(scheme: SetScheme, sets: Int): List<SchemeBar> = SchemeText.bars(scheme, sets.coerceAtLeast(1))
 
 /**
- * The one "Sets for <lift>" sheet. A row of four tiles picks the scheme (Straight, Top set + back-offs, Drops,
- * Custom), "You'll do" draws the sets the trial will make, and the settings of the chosen scheme sit in one card per
- * role of set. Done hands back the entry with the scheme, and the set count, reps and load it implies; dismissing
- * keeps the entry as it was.
+ * The one "Sets for <lift>" sheet. A row of scheme tiles picks the scheme (Straight, Top set + back-offs, Reverse
+ * pyramid, Drops, Custom), "You'll do" draws the sets the trial will make, and the settings of the chosen scheme sit
+ * in one card per role of set. Done hands back the entry with the scheme, and the set count, reps and load it implies;
+ * dismissing keeps the entry as it was.
  */
 @Composable
 internal fun SetsSheet(
@@ -173,20 +173,15 @@ internal fun SetsSheet(
                             ) {
                                 scheme = when (type) {
                                     SchemeType.CUSTOM -> scheme.copy(type = type, custom = scheme.custom.ifEmpty { scheme.kinds(setCount) })
-                                    SchemeType.TOP_BACKOFF -> scheme.copy(type = type).fitTo(setCount)
+                                    SchemeType.TOP_BACKOFF, SchemeType.REVERSE_PYRAMID -> scheme.copy(type = type).fitTo(setCount)
                                     else -> scheme.copy(type = type)
                                 }
                             }
                         }
                     }
                 }
-                // Four tiles share one row until large text makes their names break inside a word: then two rows of two.
-                if (LocalDensity.current.fontScale > 1.3f) {
-                    tiles(SchemeType.entries.take(2))
-                    tiles(SchemeType.entries.drop(2))
-                } else {
-                    tiles(SchemeType.entries)
-                }
+                tiles(SchemeType.entries.take(3))
+                tiles(SchemeType.entries.drop(3))
                 if (inSuperset) Text(stringResource(R.string.setssheet_not_in_superset), style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted)
                 if (suggestion.type != scheme.type && !(inSuperset && suggestion.type == SchemeType.DROPS)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
@@ -199,13 +194,11 @@ internal fun SetsSheet(
                     SchemeType.TOP_BACKOFF -> TopBackoffCards(
                         scheme, {
                             scheme = it
-                            // The set count follows the back-offs, so flipping to another scheme and back keeps it.
                             sets = it.workingSets(setCount).toString()
                         },
                         weight, { weight = it }, entry.exerciseName, worn, lift,
                         fixedMode,
                         { on ->
-                            // Unknown machine support stays blank until the lifter supplies a fixed load.
                             if (on) fixedText = SchemePlan.seedFixedBackoff(DecimalInput.parse(weight), scheme, lift)
                                 ?.let(::formatSteppedFigure).orEmpty()
                             fixedMode = on
@@ -213,6 +206,10 @@ internal fun SetsSheet(
                         fixedText, { fixedText = it },
                         effective,
                     )
+                    SchemeType.REVERSE_PYRAMID -> ReversePyramidCards(scheme, {
+                        scheme = it
+                        sets = it.workingSets(setCount).toString()
+                    }, weight, { weight = it }, entry.exerciseName, worn, lift)
                     else -> {
                         RoleCard(
                             stringResource(if (scheme.type == SchemeType.DROPS) R.string.setssheet_role_working else R.string.setssheet_role_every),
@@ -276,10 +273,10 @@ internal fun SetsSheet(
                         if (scheme.type == SchemeType.CUSTOM) CustomSets(scheme, inSuperset) { scheme = scheme.copy(custom = it) }
                     }
                 }
-                MoreLink(stringResource(if (scheme.type == SchemeType.TOP_BACKOFF) R.string.setssheet_rest_ramp_label else R.string.setssheet_ramp_label), more) { more = !more }
+                MoreLink(stringResource(if (scheme.isTopScheme) R.string.setssheet_rest_ramp_label else R.string.setssheet_ramp_label), more) { more = !more }
                 if (more) {
-                    RoleCard(stringResource(if (scheme.type == SchemeType.TOP_BACKOFF) R.string.setssheet_rest_ramp_label else R.string.setssheet_ramp_label), null, IronvellumColors.Bracket) {
-                        if (scheme.type == SchemeType.TOP_BACKOFF) {
+                    RoleCard(stringResource(if (scheme.isTopScheme) R.string.setssheet_rest_ramp_label else R.string.setssheet_ramp_label), null, IronvellumColors.Bracket) {
+                        if (scheme.isTopScheme) {
                             IntStepper(
                                 stringResource(R.string.setssheet_toprest_label), scheme.restAfterTopSec,
                                 stringResource(R.string.setssheet_toprest_fewer_description), stringResource(R.string.setssheet_toprest_more_description),
@@ -310,7 +307,7 @@ internal fun SetsSheet(
                         entry.copy(
                             scheme = chosen,
                             sets = chosen.workingSets(setCount).toString(),
-                            reps = if (chosen.type == SchemeType.TOP_BACKOFF) chosen.topReps.first.toString() else reps,
+                            reps = if (chosen.isTopScheme) chosen.topReps.first.toString() else reps,
                             weight = weight,
                         ),
                     )
@@ -325,6 +322,7 @@ internal fun SetsSheet(
 private fun glyph(type: SchemeType): List<SchemeBar> = when (type) {
     SchemeType.STRAIGHT -> List(3) { SchemeBar(SetKind.WORKING, 0.8f) }
     SchemeType.TOP_BACKOFF -> listOf(SchemeBar(SetKind.WARMUP, 0.45f), SchemeBar(SetKind.TOP, 1f), SchemeBar(SetKind.BACKOFF, 0.85f), SchemeBar(SetKind.BACKOFF, 0.85f))
+    SchemeType.REVERSE_PYRAMID -> listOf(SchemeBar(SetKind.TOP, 1f), SchemeBar(SetKind.BACKOFF, 0.8f), SchemeBar(SetKind.BACKOFF, 0.6f))
     SchemeType.DROPS -> List(3) { SchemeBar(SetKind.WORKING, 0.8f) } + listOf(SchemeBar(SetKind.DROP, 0.6f), SchemeBar(SetKind.DROP, 0.45f))
     SchemeType.CUSTOM -> listOf(
         SchemeBar(SetKind.WARMUP, 0.4f), SchemeBar(SetKind.WARMUP, 0.6f), SchemeBar(SetKind.TOP, 1f),
@@ -337,6 +335,7 @@ private fun SchemeType.tileLabel() = stringResource(
     when (this) {
         SchemeType.STRAIGHT -> R.string.setssheet_tile_straight
         SchemeType.TOP_BACKOFF -> R.string.setssheet_tile_top_backoff
+        SchemeType.REVERSE_PYRAMID -> R.string.setssheet_tile_reverse_pyramid
         SchemeType.DROPS -> R.string.setssheet_tile_drops
         SchemeType.CUSTOM -> R.string.setssheet_tile_custom
     },
@@ -422,6 +421,49 @@ private fun MoreLink(label: String, open: Boolean, onClick: () -> Unit) {
             tint = IronvellumColors.SystemGreen,
             modifier = Modifier.size(18.dp),
         )
+    }
+}
+
+@Composable
+private fun ReversePyramidCards(
+    scheme: SetScheme,
+    onScheme: (SetScheme) -> Unit,
+    weight: String,
+    onWeight: (String) -> Unit,
+    exerciseName: String,
+    worn: LoadKit?,
+    lift: LiftLoading,
+) {
+    val bodyweight = lift.bodyweightLift
+    RoleCard(stringResource(R.string.setssheet_role_top), UiText.plural(R.plurals.common_sets_count, 1).asString(), SetKind.TOP.tint()) {
+        LoadTargetStepper(
+            weight, loadGridLb(exerciseName), false, worn,
+            label = stringResource(if (bodyweight) R.string.setssheet_load_added_label else R.string.setssheet_load_label),
+            emptyText = LoadTargetStepperPlaceholder(bodyweight), onKgText = onWeight, unit = lift.unit,
+        )
+        IntRangeStepper(
+            stringResource(R.string.setssheet_reps_label), scheme.topReps, 1, SetScheme.REPS_RANGE.last,
+            stringResource(R.string.setssheet_topreps_fewer_description), stringResource(R.string.setssheet_topreps_more_description),
+            stringResource(R.string.setssheet_topreps_top_fewer_description), stringResource(R.string.setssheet_topreps_top_more_description),
+        ) { onScheme(scheme.copy(topReps = it)) }
+        EffortChips(scheme.topRir) { onScheme(scheme.copy(topRir = it)) }
+    }
+    RoleCard(stringResource(R.string.setssheet_role_pyramid), UiText.plural(R.plurals.common_sets_count, scheme.pyramidSets).asString(), SetKind.BACKOFF.tint()) {
+        IntStepper(
+            stringResource(R.string.setssheet_sets_label), scheme.pyramidSets,
+            stringResource(R.string.setssheet_pyramidsets_fewer_description), stringResource(R.string.setssheet_pyramidsets_more_description),
+            1, SetScheme.MAX_BACKOFF_SETS,
+        ) { onScheme(scheme.copy(pyramidSets = it)) }
+        IntStepper(
+            stringResource(R.string.setssheet_pyramidpercent_label), scheme.pyramidPercent,
+            stringResource(R.string.setssheet_pyramidpercent_fewer_description), stringResource(R.string.setssheet_pyramidpercent_more_description),
+            SetScheme.PERCENT_RANGE.first, SetScheme.PERCENT_RANGE.last, step = 5, unit = "%",
+        ) { onScheme(scheme.copy(pyramidPercent = it)) }
+        IntStepper(
+            stringResource(R.string.setssheet_pyramidreps_label), scheme.pyramidRepStep,
+            stringResource(R.string.setssheet_pyramidreps_fewer_description), stringResource(R.string.setssheet_pyramidreps_more_description),
+            1, 20,
+        ) { onScheme(scheme.copy(pyramidRepStep = it)) }
     }
 }
 

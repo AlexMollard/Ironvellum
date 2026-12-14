@@ -330,4 +330,28 @@ class SetSchemeTest {
         assertEquals("3 × 30s", SchemeText.figure(SetScheme(), 3, 30, null, kg, hold = true))
         assertEquals("3 × 7", SchemeText.figure(SetScheme(type = SchemeType.DROPS), 3, 7, null, null))
     }
+    @Test
+    fun `reverse pyramid stores and plans each descending step from the set before it`() {
+        val pyramid = SetScheme(
+            type = SchemeType.REVERSE_PYRAMID,
+            topReps = 6..6,
+            pyramidSets = 2,
+            pyramidPercent = 10,
+            pyramidRepStep = 2,
+        )
+        assertEquals(pyramid, SetScheme.decode(pyramid.encode()))
+        assertEquals(listOf(SetKind.TOP, SetKind.BACKOFF, SetKind.BACKOFF), pyramid.kinds(99))
+        val plan = SchemePlan.plan(pyramid, 3, 6, 100.0, LiftLoading(stepKg = 2.5))
+        assertEquals(listOf(6, 8, 10), plan.map { it.reps })
+        assertEquals(listOf(100.0, 90.0, 80.0), plan.map { it.weightKg })
+    }
+
+    @Test
+    fun `reverse pyramid never invents a missing bodyweight load`() {
+        val pyramid = SetScheme(type = SchemeType.REVERSE_PYRAMID, topReps = 6..6, pyramidSets = 2)
+        val plan = SchemePlan.plan(pyramid, 3, 6, null, LiftLoading(stepKg = 2.5, bodyweightLift = true))
+        assertEquals(listOf(6, 8, 10), plan.map { it.reps })
+        assertTrue(plan.all { it.weightKg == null })
+    }
+
 }

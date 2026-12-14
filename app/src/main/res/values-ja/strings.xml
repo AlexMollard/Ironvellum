@@ -6197,4 +6197,18 @@
     <string name="manual_deload_workout__t">軽い儀式として開始</string>
     <string name="manual_deload_session_title">デロード · %1$s</string>
     <string name="manual_deload_session_title__t">軽い儀式 · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">リバースピラミッド</string>
+    <string name="setssheet_role_pyramid">減量セット</string>
+    <string name="setssheet_pyramidsets_fewer_description">減量セットを減らす</string>
+    <string name="setssheet_pyramidsets_more_description">減量セットを増やす</string>
+    <string name="setssheet_pyramidpercent_label">各セットの減量率</string>
+    <string name="setssheet_pyramidpercent_fewer_description">各セットの減量を小さくする</string>
+    <string name="setssheet_pyramidpercent_more_description">各セットの減量を大きくする</string>
+    <string name="setssheet_pyramidreps_label">各セットの増加回数</string>
+    <string name="setssheet_pyramidreps_fewer_description">各セットの回数増加を小さくする</string>
+    <string name="setssheet_pyramidreps_more_description">各セットの回数増加を大きくする</string>
+    <string name="scheme_type_reverse_pyramid">リバースピラミッド</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">トップセット + 減量セット%1$d</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d段階 · 負荷−%2$d%% · 毎段階+%3$d回</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">リバースピラミッド%1$d段階</item></plurals>
 </resources>

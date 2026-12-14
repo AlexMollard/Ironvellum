@@ -2215,6 +2215,30 @@
     <string name="preseteditor_superset_none">None</string>
     <string name="preseteditor_superset_add_hint">Add another exercise to link it.</string>
     <string name="preseteditor_close_button">Close</string>
+
+    <string name="setssheet_tile_reverse_pyramid">Reverse pyramid</string>
+    <string name="setssheet_role_pyramid">Descending sets</string>
+    <string name="setssheet_pyramidsets_fewer_description">Fewer descending sets</string>
+    <string name="setssheet_pyramidsets_more_description">More descending sets</string>
+    <string name="setssheet_pyramidpercent_label">Each set is lighter by</string>
+    <string name="setssheet_pyramidpercent_fewer_description">Smaller load drop each set</string>
+    <string name="setssheet_pyramidpercent_more_description">Larger load drop each set</string>
+    <string name="setssheet_pyramidreps_label">Add reps each set</string>
+    <string name="setssheet_pyramidreps_fewer_description">Smaller rep increase each set</string>
+    <string name="setssheet_pyramidreps_more_description">Larger rep increase each set</string>
+    <string name="scheme_type_reverse_pyramid">Reverse pyramid</string>
+    <plurals name="scheme_summary_reverse_pyramid">
+        <item quantity="one">Top set + %1$d descending set</item>
+        <item quantity="other">Top set + %1$d descending sets</item>
+    </plurals>
+    <plurals name="scheme_figure_reverse_pyramid">
+        <item quantity="one">%1$d step · −%2$d%% load · +%3$d reps</item>
+        <item quantity="other">%1$d steps · −%2$d%% load · +%3$d reps each</item>
+    </plurals>
+    <plurals name="scheme_clause_reverse_pyramid">
+        <item quantity="one">reverse pyramid, %1$d step</item>
+        <item quantity="other">reverse pyramid, %1$d steps</item>
+    </plurals>
     <string name="manual_deload_week_on">Deload week on</string>
     <string name="manual_deload_week_on__t">Deload week on</string>
     <string name="manual_deload_week_off">Deload this week</string>

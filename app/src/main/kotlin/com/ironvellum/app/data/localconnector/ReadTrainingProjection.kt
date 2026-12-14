@@ -186,9 +186,15 @@ private fun IntRange.wire() = ReadRange(first, last)
 internal fun readScheme(raw: String?): ReadScheme {
     raw?.let { readText(it, empty = true) }
     val s = SetScheme.decode(raw)
-    val top = s.takeIf { it.type == SchemeType.TOP_BACKOFF }
+    val top = s.takeIf { it.isTopScheme }
+    val backoff = s.takeIf { it.type == SchemeType.TOP_BACKOFF }
+    val pyramid = s.takeIf { it.type == SchemeType.REVERSE_PYRAMID }
     val drops = s.takeIf { it.type == SchemeType.DROPS }
-    return ReadScheme(s.type.wire,s.warmupRamp,s.workingReps?.wire(),top?.topReps?.wire(),top?.topRir?.wire(),
-        top?.backoffSets,top?.backoffReps?.wire(),top?.backoffFixedKg,top?.takeIf { it.backoffFixedKg == null }?.backoffPercent,
-        top?.restAfterTopSec,drops?.dropSets,drops?.dropCount,drops?.dropPercent,s.takeIf { it.type == SchemeType.CUSTOM }?.custom)
+    return ReadScheme(
+        s.type.wire, s.warmupRamp, s.workingReps?.wire(), top?.topReps?.wire(), top?.topRir?.wire(),
+        backoff?.backoffSets, backoff?.backoffReps?.wire(), backoff?.backoffFixedKg,
+        backoff?.takeIf { it.backoffFixedKg == null }?.backoffPercent, top?.restAfterTopSec,
+        drops?.dropSets, drops?.dropCount, drops?.dropPercent, s.takeIf { it.type == SchemeType.CUSTOM }?.custom,
+        pyramid?.pyramidSets, pyramid?.pyramidPercent, pyramid?.pyramidRepStep,
+    )
 }

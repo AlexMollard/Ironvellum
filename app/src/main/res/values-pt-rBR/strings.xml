@@ -6929,4 +6929,18 @@
     <string name="manual_deload_workout__t">Começar como rito leve</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>
     <string name="manual_deload_session_title__t">Rito leve · %1$s</string>
+    <string name="setssheet_tile_reverse_pyramid">Pirâmide reversa</string>
+    <string name="setssheet_role_pyramid">Séries descendentes</string>
+    <string name="setssheet_pyramidsets_fewer_description">Menos séries descendentes</string>
+    <string name="setssheet_pyramidsets_more_description">Mais séries descendentes</string>
+    <string name="setssheet_pyramidpercent_label">Cada série fica mais leve em</string>
+    <string name="setssheet_pyramidpercent_fewer_description">Menor redução de carga por série</string>
+    <string name="setssheet_pyramidpercent_more_description">Maior redução de carga por série</string>
+    <string name="setssheet_pyramidreps_label">Adicionar repetições por série</string>
+    <string name="setssheet_pyramidreps_fewer_description">Menor aumento de repetições por série</string>
+    <string name="setssheet_pyramidreps_more_description">Maior aumento de repetições por série</string>
+    <string name="scheme_type_reverse_pyramid">Pirâmide reversa</string>
+    <plurals name="scheme_summary_reverse_pyramid"><item quantity="one">Série principal + %1$d série descendente</item><item quantity="many">Série principal + %1$d séries descendentes</item><item quantity="other">Série principal + %1$d séries descendentes</item></plurals>
+    <plurals name="scheme_figure_reverse_pyramid"><item quantity="one">%1$d etapa · −%2$d%% de carga · +%3$d reps</item><item quantity="many">%1$d etapas · −%2$d%% de carga · +%3$d reps cada</item><item quantity="other">%1$d etapas · −%2$d%% de carga · +%3$d reps cada</item></plurals>
+    <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">pirâmide reversa, %1$d etapa</item><item quantity="many">pirâmide reversa, %1$d etapas</item><item quantity="other">pirâmide reversa, %1$d etapas</item></plurals>
 </resources>

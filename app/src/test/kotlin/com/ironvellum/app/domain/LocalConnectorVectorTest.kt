@@ -54,6 +54,15 @@ class LocalConnectorVectorTest {
         assertNotEquals(readProgress(invalid.workouts, invalid.movements.associateBy { it.key }), invalid.progress)
     }
 
+    @Test fun reversePyramidSettingsAreExposedInTheReadContext() {
+        val scheme = readScheme("t=reverse_pyramid;tr=6;rir=0-1;ps=3;pp=12;pr=2;rt=180")
+        assertEquals("reverse_pyramid", scheme.type)
+        assertEquals(ReadRange(6, 6), scheme.topRange)
+        assertEquals(3, scheme.pyramidSets)
+        assertEquals(12, scheme.pyramidPercent)
+        assertEquals(2, scheme.pyramidRepStep)
+    }
+
     @Test fun sharedWireVectorsMatchProductionSerializerProgressAndEntireCatalogue() {
         val dataset = "b7553464-9b0a-47ea-bd63-94f1f2c5d171"
         val snapshot = "14a23d60-061f-4cd1-bd5e-dae345f37231"

@@ -31,7 +31,7 @@ object RoutineUpdate {
             }
 
         private val topScheme: Boolean
-            get() = before.scheme.type == SchemeType.TOP_BACKOFF || after.scheme.type == SchemeType.TOP_BACKOFF
+            get() = before.scheme.isTopScheme || after.scheme.isTopScheme
 
     /**
      * This change narrowed to [accepted]: every other field keeps its
@@ -77,6 +77,7 @@ object RoutineUpdate {
         after.type == SchemeType.CUSTOM -> false
         after.type == SchemeType.STRAIGHT -> before.type == SchemeType.STRAIGHT
         before.type == SchemeType.TOP_BACKOFF && after.type == SchemeType.TOP_BACKOFF -> after.backoffSets >= before.backoffSets
+        before.type == SchemeType.REVERSE_PYRAMID && after.type == SchemeType.REVERSE_PYRAMID -> after.pyramidSets >= before.pyramidSets
         before.type == SchemeType.DROPS && after.type == SchemeType.DROPS ->
             after.dropCount >= before.dropCount && after.dropSets >= before.dropSets
         else -> true
@@ -97,6 +98,9 @@ object RoutineUpdate {
             return if (planned.isStraight) planned else SetScheme(warmupRamp = ramp, workingReps = planned.workingReps)
         }
         if (kinds.size > 1 && kinds.first() == SetKind.TOP && kinds.drop(1).all { it == SetKind.BACKOFF }) {
+            if (planned.type == SchemeType.REVERSE_PYRAMID) {
+                return planned.copy(pyramidSets = (kinds.size - 1).coerceAtMost(SetScheme.MAX_BACKOFF_SETS))
+            }
             val base = if (planned.type == SchemeType.TOP_BACKOFF) {
                 planned
             } else {
@@ -204,7 +208,7 @@ object RoutineUpdate {
             // is an extra set on top of the count, not one of its sets.
             targetSets = block.count { it.kind != SetKind.DROP },
             // A top scheme keeps its reps as a range of its own, led by the entry's figure; so does a rep range.
-            targetReps = if (scheme.type == SchemeType.TOP_BACKOFF) {
+            targetReps = if (scheme.isTopScheme) {
                 scheme.topReps.first
             } else {
                 scheme.repsRange(SetKind.WORKING)?.first ?: medianDown(figures)
