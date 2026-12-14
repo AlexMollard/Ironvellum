@@ -36,10 +36,11 @@ class ExerciseLogCalculatorTest {
         seconds: Int? = null,
         label: String = "Pull day",
         title: String = "",
+        deload: Boolean = false,
     ) = ExerciseLogRow(
         sessionId = session, startedAtMs = day * DAY, label = label, title = title, exercisePosition = position,
         setIndex = set, reps = reps, weightKg = kg, modifiers = modifiers, durationSec = seconds,
-        distanceM = null, grade = null, kind = kind,
+        distanceM = null, grade = null, kind = kind, deload = deload,
     )
 
     @Test
@@ -66,6 +67,18 @@ class ExerciseLogCalculatorTest {
         assertEquals(5 * DAY, log.lastAtMs)
     }
 
+
+    @Test
+    fun `a deload session stays in history without claiming a record`() {
+        val exercise = Exercise(name = "Bench Press", muscleGroup = MuscleGroup.PUSH, isWeighted = true)
+        val log = ExerciseLogCalculator.build(exercise, listOf(
+            row(1, 1, set = 1, reps = 5, kg = 100.0),
+            row(2, 2, set = 1, reps = 12, kg = 100.0, deload = true),
+        ))
+        assertEquals(2, log.sessions.size)
+        assertFalse(log.sessions.first().blocks.single().record)
+        assertEquals(ProgramRules.e1rm(100.0, 5), log.bestE1rmKg!!, 0.0001)
+    }
     @Test
     fun `the same movement twice in one trial is two blocks each with its own modifiers`() {
         val log = ExerciseLogCalculator.build(

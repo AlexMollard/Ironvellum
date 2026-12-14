@@ -1,4 +1,7 @@
 package com.ironvellum.app.ui.dashboard
+import com.ironvellum.app.R
+import com.ironvellum.app.data.Words
+import com.ironvellum.app.domain.UiText
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -775,6 +778,7 @@ class TodayFitsTest {
         onRite: (Long) -> Unit = {},
         onPresets: () -> Unit = {},
         onMuscles: (com.ironvellum.app.ui.program.MusclesView) -> Unit = {},
+        onBeginDeload: (Long) -> Unit = {},
         onBegin: (Long) -> Unit = {},
     ) {
         val todayRite = rite(1, day = 1)
@@ -797,8 +801,7 @@ class TodayFitsTest {
                                     ui = DashboardUi(presets = listOf(todayRite)),
                                     selectedDay = 1, today = today, live = null, liveSets = emptyList(),
                                     bodyGap = null, strengthRank = "Iron", rankBreakdown = null,
-                                    veil = null, actions = TodayActions(onBeginPreset = onBegin),
-                                    nowMs = now, motion = false,
+                                    veil = null, actions = TodayActions(onBeginPreset = onBegin, onBeginDeload = onBeginDeload),
                                 )
                                 }
                             },
@@ -864,6 +867,15 @@ class TodayFitsTest {
             listOf(com.ironvellum.app.ui.program.MusclesView.FATIGUE, com.ironvellum.app.ui.program.MusclesView.COVERAGE),
             musclesOpened,
         )
+    }
+
+    @Test
+    fun todayCanBeginOneWorkoutAsDeload() {
+        var deloaded: Long? = null
+        showDashboardPanes(411, onBeginDeload = { deloaded = it })
+        val label = Words.text(UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t))
+        compose.onNodeWithText(label).assertIsDisplayed().performClick()
+        assertEquals(1L, deloaded)
     }
 
     @Test

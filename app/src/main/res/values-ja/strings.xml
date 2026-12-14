@@ -6187,4 +6187,14 @@
     <string name="local_ai_raw_share__t">JSONファイルを共有</string>
     <string name="local_ai_raw_save">コピーを保存</string>
     <string name="local_ai_raw_save__t">コピーを保存</string>
+    <string name="manual_deload_week_on">デロード週間オン</string>
+    <string name="manual_deload_week_on__t">デロード週間オン</string>
+    <string name="manual_deload_week_off">今週をデロードする</string>
+    <string name="manual_deload_week_off__t">今週をデロードする</string>
+    <string name="manual_deload_week_description">次の月曜日より前に始めるワークアウトに適用されます。保存済みのルーティンは変更されません。</string>
+    <string name="manual_deload_week_description__t">次の月曜日より前に始める儀式を軽くします。保存済みの儀式は変更されません。</string>
+    <string name="manual_deload_workout">デロードとして開始</string>
+    <string name="manual_deload_workout__t">軽い儀式として開始</string>
+    <string name="manual_deload_session_title">デロード · %1$s</string>
+    <string name="manual_deload_session_title__t">軽い儀式 · %1$s</string>
 </resources>

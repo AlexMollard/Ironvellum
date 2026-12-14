@@ -415,6 +415,10 @@ object Progression {
         return (Math.round(weightKg / step) * step).coerceAtLeast(step)
     }
 
+    /** Manual deload load on the lifter's real unit/grid, using the same 10% rule as a stall deload. */
+    fun deloadLoadKg(weightKg: Double, stepKg: Double, unit: LoadUnit, kit: LoadKit?): Double =
+        kit?.roundKg(weightKg * (1 - DELOAD_FRACTION), unit) ?: roundToStep(weightKg * (1 - DELOAD_FRACTION), stepKg, unit)
+
     /**
      * Recommendation from logged history, newest session first. Earlier
      * sessions are only read to count stalls at the current load.

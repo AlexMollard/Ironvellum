@@ -9,6 +9,10 @@ import com.ironvellum.app.domain.RoutinePlan
 import kotlinx.coroutines.flow.first
 import com.ironvellum.app.domain.ExportReader
 import kotlinx.coroutines.test.runTest
+import com.ironvellum.app.domain.SessionOverride
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -190,6 +194,57 @@ class RoutineSeedingTest {
         assertEquals(setOf(1, 3, 5), repo.observePresets().first().single { it.id == id }.weekdays)
         assertEquals(21, presetsByName().getValue("Daily stretch").preset.scheduledDaysMask)
         assertEquals(setOf(1, 3, 5), ExportReader.read(repo.exportArchive().json).getOrThrow().presets.single { it.id == id }.weekdays)
+    }
+
+    @Test
+    fun manualWorkoutAndWeekDeloadsDoNotEditTheRoutine() = runTest {
+        val week = FakeDeloadWeekStore()
+        val repo = Repository(db, deloadWeek = week)
+        repo.ensureSeeded()
+        val presetId = repo.savePreset(
+            presetId = null,
+            name = "Loaded",
+            note = "",
+            scheduledDay = 1,
+            entries = listOf(
+                Repository.PresetDraftEntry(
+                    exerciseId = db.exerciseDao().byName("Bench Press")!!.id,
+                    targetSets = 3,
+                    targetReps = 5,
+                    targetWeightKg = 100.0,
+                ),
+            ),
+        )
+
+        val oneWorkout = repo.startSessionFromPreset(presetId, SessionOverride(emptyMap(), deload = true))
+        assertTrue(repo.observeLiveSession().first()!!.deload)
+        assertEquals(90.0, repo.observeSessionSets(oneWorkout).first().first().weightKg!!, 0.0)
+        repo.abandonSession(oneWorkout)
+
+        week.setEnabled(true)
+        val inDeloadWeek = repo.startSessionFromPreset(presetId)
+        assertTrue(repo.observeLiveSession().first()!!.deload)
+        assertEquals(90.0, repo.observeSessionSets(inDeloadWeek).first().first().weightKg!!, 0.0)
+        assertEquals(100.0, presetsByName().getValue("Loaded").entries.single().targetWeightKg!!, 0.0)
+        repo.abandonSession(inDeloadWeek)
+        assertTrue(repo.observeSession(repo.startFreeformSession("Quick deload")).first()!!.deload)
+    }
+
+    private class FakeDeloadWeekStore : DeloadWeekStore {
+        private val state = MutableStateFlow(false)
+        override val enabled: StateFlow<Boolean> = state
+        override fun isEnabled(today: LocalDate): Boolean = state.value
+        override fun setEnabled(enabled: Boolean, today: LocalDate) { state.value = enabled }
+    }
+    @Test
+    fun deloadWeekExpiresOnTheNextMonday() {
+        val store = PrefsDeloadWeekStore(context)
+        val monday = LocalDate.of(2026, 12, 14)
+        store.setEnabled(true, monday)
+        assertTrue(PrefsDeloadWeekStore(context).isEnabled(monday))
+        assertTrue(store.isEnabled(monday.plusDays(6)))
+        assertEquals(false, store.isEnabled(monday.plusDays(7)))
+        store.setEnabled(false, monday.plusDays(7))
     }
 
     private companion object {

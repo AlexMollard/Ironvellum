@@ -1291,5 +1291,19 @@ class MigrationForwardTest {
             }
         }
     }
+    @Test
+    fun upgradeTo55DefaultsExistingSessionsToNormal() = runTest {
+        helper.createDatabase(dbName, 54).use { old ->
+            old.execSQL("INSERT INTO sessions(id,presetId,label,startedAtMs,completedAtMs,xpAwarded,strengthScore,title,note,privateNote,imported,audience,editedAtMs,sealedXp,durationOverrideSec) VALUES(7,NULL,'Normal',1000,2000,12,34,'','','',0,'profile',NULL,NULL,NULL)")
+        }
+        helper.runMigrationsAndValidate(dbName, 55, true, *IronvellumDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT label,deload FROM sessions WHERE id=7").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Normal", c.getString(0))
+                assertEquals(0, c.getInt(1))
+            }
+        }
+    }
+
 
 }

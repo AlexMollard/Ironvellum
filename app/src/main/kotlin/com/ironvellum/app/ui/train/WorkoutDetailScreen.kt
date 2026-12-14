@@ -208,7 +208,7 @@ class WorkoutDetailViewModel(
             excludeSessionId = sessionId,
             beforeMs = session.completedAtMs ?: session.startedAtMs,
         ) { metrics[it.exerciseId] }
-        SessionPeaks.of(hit.second, book, bodyweightAt(session.startedAtMs)) { byId[it.exerciseId] }
+        SessionPeaks.of(hit.second, book, bodyweightAt(session.startedAtMs), deload = session.deload) { byId[it.exerciseId] }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
@@ -392,7 +392,11 @@ fun WorkoutDetailScreen(
     ) {
         Spacer(Modifier.height(20.dp))
         PushedHeader(
-            if (draft != null) UiText.themed(R.string.workoutdetail_amend_title, R.string.workoutdetail_amend_title__t).asString() else ui.session?.let { it.title.ifBlank { it.label } } ?: Words.trial.c,
+            if (draft != null) UiText.themed(R.string.workoutdetail_amend_title, R.string.workoutdetail_amend_title__t).asString() else ui.session?.let { session ->
+                session.title.ifBlank { session.label }.let { title ->
+                    if (session.deload) UiText.themed(R.string.manual_deload_session_title, R.string.manual_deload_session_title__t, title).asString() else title
+                }
+            } ?: Words.trial.c,
             onBack = { if (draft != null) leaveAmend() else onBack() },
             actions = {
                 ui.session?.takeIf { draft == null }?.let { session ->

@@ -820,7 +820,7 @@ class SessionViewModel(
         _claiming.value = true
         // Judged on the live trial's own figures, by the rule its badges used.
         val byId = exercises.value.associateBy { it.id }
-        val peaks = SessionPeaks.of(ui.value.sets, peakBook.value, bodyweight.value) { byId[it.exerciseId] }
+        val peaks = SessionPeaks.of(ui.value.sets, peakBook.value, bodyweight.value, deload = ui.value.session?.deload == true) { byId[it.exerciseId] }
         viewModelScope.launch {
             runCatching { repo.completeSession(sessionId) }
                 .onSuccess {
@@ -1388,16 +1388,19 @@ fun SessionScreen(
     }
 
     // Once sealed the live trial is not drawn under the finish pages (the routine question opens over this screen,
+    val displayTitle = session.title.ifBlank { session.label }.let { title ->
+        if (session.deload) UiText.themed(R.string.manual_deload_session_title, R.string.manual_deload_session_title__t, title).asString() else title
+    }
     // and it read "Trial in progress" behind a sealed trial).
     if (completion != null || session.completedAtMs != null) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(UiText.themed(R.string.session_sealed_placeholder_title, R.string.session_sealed_placeholder_title__t).asString(), style = MaterialTheme.typography.titleMedium, color = IronvellumColors.Ink)
-            Text(session.title.ifBlank { session.label }, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
+            Text(displayTitle, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
         }
     } else Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TrialHeader(
-                title = session.title.ifBlank { session.label },
+                title = displayTitle,
                 gain = gain,
                 motion = animatorsOn(LocalContext.current),
                 onGainGone = { id -> if (gain?.serial == id) gain = null },

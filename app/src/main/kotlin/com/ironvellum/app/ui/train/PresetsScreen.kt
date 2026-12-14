@@ -87,6 +87,7 @@ import com.ironvellum.app.ui.program.MusclesView
 import com.ironvellum.app.ui.dashboard.trialLength
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.launchGuarded
+import com.ironvellum.app.domain.SessionOverride
 import com.ironvellum.app.ui.program.toPlanned
 import com.ironvellum.app.ui.theme.ChakraPetch
 import com.ironvellum.app.ui.theme.IronvellumColors
@@ -121,6 +122,13 @@ class PresetsViewModel(
      *  history/profile guesses, which said "beginner, strength" minutes
      *  after she accepted an INTERMEDIATE / MUSCLE week. */
     private val savedAnswers = com.ironvellum.app.data.ProgramAnswersStore.get(appContext)
+    val deloadWeek = repo.deloadWeekEnabled
+
+    init { repo.refreshDeloadWeek() }
+
+    fun setDeloadWeek(enabled: Boolean) = repo.setDeloadWeek(enabled)
+
+    fun refreshDeloadWeek() = repo.refreshDeloadWeek()
 
     /** Training age is derived once, not per emission; it only grows. */
     private val tierFlow = flow {
@@ -160,8 +168,10 @@ class PresetsViewModel(
     val live: StateFlow<com.ironvellum.app.domain.WorkoutSession?> = repo.observeLiveSession()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun begin(presetId: Long, onStarted: (Long) -> Unit) {
-        viewModelScope.launchGuarded("begin ${Words.rite.s}") { onStarted(repo.startSessionFromPreset(presetId)) }
+    fun begin(presetId: Long, onStarted: (Long) -> Unit, deload: Boolean = false) {
+        viewModelScope.launchGuarded("begin ${Words.rite.s}") {
+            onStarted(repo.startSessionFromPreset(presetId, SessionOverride(deload = deload, entries = emptyMap())))
+        }
     }
 
     fun beginQuick(onStarted: (Long) -> Unit) {
@@ -232,6 +242,10 @@ fun PresetsScreen(
     val coverage by coverageModel.ui.collectAsStateWithLifecycle()
     val dismissedHeavy = rememberDismissedHeavy()
     val live by viewModel.live.collectAsStateWithLifecycle()
+    val deloadWeek by viewModel.deloadWeek.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshDeloadWeek()
+    }
     var showNewChooser by rememberSaveable { mutableStateOf(false) }
     var showImport by rememberSaveable { mutableStateOf(false) }
     // Survives only the composition: a stale "Added 3 workouts" after leaving
@@ -304,6 +318,19 @@ fun PresetsScreen(
             // Sit with the list they add to and export.
             InkChip(stringResource(R.string.presets_new_button), clickLabel = UiText.themed(R.string.presets_new_description, R.string.presets_new_description__t).asString(), icon = Icons.Outlined.Add) { showNewChooser = true }
             InkChip(stringResource(R.string.common_share), clickLabel = UiText.themed(R.string.routineshare_share_title, R.string.routineshare_share_title__t).asString(), icon = Icons.Outlined.Share, onClick = share)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            InkChip(
+                UiText.themed(
+                    if (deloadWeek) R.string.manual_deload_week_on else R.string.manual_deload_week_off,
+                    if (deloadWeek) R.string.manual_deload_week_on__t else R.string.manual_deload_week_off__t,
+                ).asString(),
+                selected = deloadWeek,
+                description = UiText.themed(
+                    if (deloadWeek) R.string.manual_deload_week_on else R.string.manual_deload_week_off,
+                    if (deloadWeek) R.string.manual_deload_week_on__t else R.string.manual_deload_week_off__t,
+                ).asString() + ". " + UiText.themed(R.string.manual_deload_week_description, R.string.manual_deload_week_description__t).asString(),
+            ) { viewModel.setDeloadWeek(!deloadWeek) }
         }
         shareRefusal?.let { line ->
             Text(line, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.DangerRed, modifier = Modifier.padding(bottom = 8.dp))

@@ -30,7 +30,7 @@ class ExportReaderTest {
             ),
         ),
         sessions = listOf(
-            WorkoutSession(id = 3, presetId = 7, label = "Heavy Pull", startedAtMs = 100, completedAtMs = 200, xpAwarded = 85, strengthScore = 42) to
+            WorkoutSession(id = 3, presetId = 7, label = "Heavy Pull", startedAtMs = 100, completedAtMs = 200, deload = true, xpAwarded = 85, strengthScore = 42) to
                 listOf(
                     SessionSet(id = 9, exerciseId = 1, exerciseName = "Weighted Pull-up", setIndex = 0, reps = 5, weightKg = 20.5, modifiers = "deficit", done = true),
                     SessionSet(id = 10, exerciseId = 1, exerciseName = "Weighted Pull-up", setIndex = 1, reps = 4, weightKg = null, done = false),
@@ -124,7 +124,7 @@ class ExportReaderTest {
 
         assertEquals(2, archive.sessions.size)
         val (session, sets) = archive.sessions[0]
-        assertEquals(WorkoutSession(id = 3, presetId = 7, label = "Heavy Pull", startedAtMs = 100, completedAtMs = 200, xpAwarded = 85, strengthScore = 42), session)
+        assertEquals(WorkoutSession(id = 3, presetId = 7, label = "Heavy Pull", startedAtMs = 100, completedAtMs = 200, deload = true, xpAwarded = 85, strengthScore = 42), session)
         assertEquals(
             listOf(
                 SessionSet(id = 9, exerciseId = 1, exerciseName = "Weighted Pull-up", setIndex = 0, reps = 5, weightKg = 20.5, modifiers = "deficit", done = true),

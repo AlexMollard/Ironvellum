@@ -3,6 +3,7 @@ package com.ironvellum.app.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -113,5 +114,36 @@ class SessionOverrideTest {
         assertTrue(SessionOverride.decode("not an override").isEmpty)
         assertTrue(SessionOverride.NONE.isEmpty)
         assertFalse(back.isEmpty)
+    }
+    @Test
+    fun `manual deload lowers loads and trims bodyweight volume`() {
+        val weighted = SessionOverride(emptyMap(), deload = true).applyTo(entry(kg = 100.0), stepKg = 2.5)
+        assertEquals(90.0, weighted.targetWeightKg!!, 0.0)
+        assertEquals(3, weighted.targetSets)
+
+        val bodyweight = SessionOverride(emptyMap(), deload = true).applyTo(entry(kg = null))
+        assertEquals(2, bodyweight.targetSets)
+        assertNull(bodyweight.targetWeightKg)
+    }
+
+    @Test
+    fun `manual deload survives override encoding`() {
+        val decoded = SessionOverride.decode(SessionOverride(emptyMap(), deload = true).encode())
+        assertTrue(decoded.deload)
+        assertFalse(decoded.isEmpty)
+    }
+
+
+    @Test
+    fun `assisted and fixed backoff targets become easier too`() {
+        val assisted = SessionOverride(emptyMap(), deload = true).applyTo(entry(kg = 45.0), assisted = true, stepKg = 5.0)
+        assertEquals(50.0, assisted.targetWeightKg!!, 0.0)
+
+        val fixed = entry(kg = 100.0, scheme = SetScheme(type = SchemeType.TOP_BACKOFF, backoffFixedKg = 80.0))
+        val reduced = SessionOverride(emptyMap(), deload = true).applyTo(fixed, stepKg = 2.5)
+        assertEquals(90.0, reduced.targetWeightKg!!, 0.0)
+        assertEquals(72.5, reduced.scheme.backoffFixedKg!!, 0.0)
+        val unloadedBackoff = fixed.copy(scheme = fixed.scheme.copy(backoffFixedKg = 0.0))
+        assertEquals(0.0, SessionOverride(emptyMap(), deload = true).applyTo(unloadedBackoff, stepKg = 2.5).scheme.backoffFixedKg!!, 0.0)
     }
 }

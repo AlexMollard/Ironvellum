@@ -157,9 +157,9 @@ object WebSnapshotBuilder {
                 val name = set.exerciseName.ifBlank { exercise.name }.trim().lowercase()
                 rows.getOrPut(name) { exercise to mutableListOf() }.second.add(ExerciseSetRow(
                     session.id, at, SetRecords.position(set, sets), set.reps, set.weightKg,
-                    set.modifiers, set.done, set.durationSec, set.kind.name,
+                    set.modifiers, set.done, set.durationSec, set.kind.name, session.deload,
                 ))
-            }
+        }
         }
         return rows.values.map { (exercise, allRows) ->
             val shares = if (exercise.custom) exercise.shares else MuscleMap.profile(exercise.name)?.muscles.orEmpty()
@@ -300,8 +300,8 @@ object WebSnapshotBuilder {
         ) to earned
     }
 
-    internal fun prTags(sets: List<SessionSet>, book: RepBook, exercises: Map<Long, Exercise>): List<WebSnapshot.PrTag> =
-        SessionPeaks.of(sets, book, null) { exercises[it.exerciseId] }.take(6).map {
+    internal fun prTags(sets: List<SessionSet>, book: RepBook, exercises: Map<Long, Exercise>, deload: Boolean = false): List<WebSnapshot.PrTag> =
+        SessionPeaks.of(sets, book, null, deload) { exercises[it.exerciseId] }.take(6).map {
             WebSnapshot.PrTag(it.label, if (it.isHold) 0 else it.figure, it.weightKg, if (it.isHold) it.figure else null, it.exerciseName)
         }
 
@@ -313,7 +313,7 @@ object WebSnapshotBuilder {
             val at = session.completedAtMs ?: session.startedAtMs
             val body = bodyAt(session.startedAtMs).takeIf { it > 0.0 }
             val prior = ledger.first(index)
-            val peaks = SessionPeaks.of(sets, prior, body) { input.exercises[it.exerciseId] }
+            val peaks = SessionPeaks.of(sets, prior, body, deload = session.deload) { input.exercises[it.exerciseId] }
             val logged = HardSets.logged(at, sets, input.exercises)
             val hard = logged.count { HardSets.isHard(it.kind, it.rpe, it.done, it.reps, it.weightKg, it.bodyweight) }
             val muscleCredit = HardSets.inRange(logged, at, at + 1)

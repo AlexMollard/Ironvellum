@@ -43,9 +43,9 @@ object SessionPeaks {
         sets: List<SessionSet>,
         book: RepBook,
         bodyweightKg: Double?,
+        deload: Boolean = false,
         exerciseOf: (SessionSet) -> Exercise?,
-    ): List<Peak> =
-        RepMax.blocks(sets)
+    ): List<Peak> = if (deload) emptyList() else RepMax.blocks(sets)
             .sortedBy { block -> block.minOf { it.exercisePosition } }
             .mapNotNull { block ->
                 val exercise = exerciseOf(block.first())

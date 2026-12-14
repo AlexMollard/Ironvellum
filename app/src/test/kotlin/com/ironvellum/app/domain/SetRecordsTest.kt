@@ -20,6 +20,14 @@ class SetRecordsTest {
         assertNull(SetRecords.records(history, { 0.0 })["assisted pull-up" to 1])
     }
 
+    @Test
+    fun `manual deload workouts never replace records`() {
+        val normal = session(1, 1000) to listOf(set(setIndex = 1, reps = 5, weightKg = 100.0))
+        val deload = session(2, 2000).copy(deload = true) to listOf(set(setIndex = 1, reps = 20, weightKg = 100.0))
+        val records = SetRecords.records(listOf(normal, deload), bwAt)
+        assertEquals(5, records["pull-up" to 1]!!.reps)
+    }
+
 
     private val bw = 80.0
 

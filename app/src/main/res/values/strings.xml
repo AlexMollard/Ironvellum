@@ -2215,6 +2215,16 @@
     <string name="preseteditor_superset_none">None</string>
     <string name="preseteditor_superset_add_hint">Add another exercise to link it.</string>
     <string name="preseteditor_close_button">Close</string>
+    <string name="manual_deload_week_on">Deload week on</string>
+    <string name="manual_deload_week_on__t">Deload week on</string>
+    <string name="manual_deload_week_off">Deload this week</string>
+    <string name="manual_deload_week_off__t">Deload this week</string>
+    <string name="manual_deload_week_description">Affects workouts started before next Monday. Your saved routine is unchanged.</string>
+    <string name="manual_deload_week_description__t">Lightens trials begun before next Monday. Your saved rite stays unchanged.</string>
+    <string name="manual_deload_workout">Begin as deload</string>
+    <string name="manual_deload_workout__t">Begin as a lighter trial</string>
+    <string name="manual_deload_session_title">Deload · %1$s</string>
+    <string name="manual_deload_session_title__t">Lighter trial · %1$s</string>
     <string name="preseteditor_discard_title">Discard your changes?</string>
     <string name="preseteditor_discard_body">Unsaved edits to this routine will be lost.</string>
     <string name="preseteditor_discard_body__t">Unsaved edits to this rite will be lost.</string>

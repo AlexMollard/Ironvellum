@@ -68,6 +68,7 @@ object SetRecords {
         history
             .sortedBy { (session, _) -> session.startedAtMs }
             .forEach { (session, sets) ->
+                if (session.deload) return@forEach
                 if (excludeSessionId != null && session.id == excludeSessionId) return@forEach
                 if (beforeMs != null && (session.completedAtMs ?: session.startedAtMs) >= beforeMs) return@forEach
                 // A lift with a top set records that set alone; position still counts every set of the trial.

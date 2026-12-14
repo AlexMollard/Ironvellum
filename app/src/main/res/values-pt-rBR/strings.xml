@@ -6919,4 +6919,14 @@
     <string name="local_ai_raw_share__t">Compartilhar arquivo JSON</string>
     <string name="local_ai_raw_save">Salvar uma cópia</string>
     <string name="local_ai_raw_save__t">Salvar uma cópia</string>
+    <string name="manual_deload_week_on">Semana de deload ativa</string>
+    <string name="manual_deload_week_on__t">Semana de deload ativa</string>
+    <string name="manual_deload_week_off">Fazer deload nesta semana</string>
+    <string name="manual_deload_week_off__t">Fazer deload nesta semana</string>
+    <string name="manual_deload_week_description">Afeta os treinos iniciados antes da próxima segunda-feira. Sua rotina salva não será alterada.</string>
+    <string name="manual_deload_week_description__t">Alivia os ritos iniciados antes da próxima segunda-feira. Seu rito salvo não será alterado.</string>
+    <string name="manual_deload_workout">Começar como deload</string>
+    <string name="manual_deload_workout__t">Começar como rito leve</string>
+    <string name="manual_deload_session_title">Deload · %1$s</string>
+    <string name="manual_deload_session_title__t">Rito leve · %1$s</string>
 </resources>

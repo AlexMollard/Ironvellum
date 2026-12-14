@@ -87,6 +87,7 @@ object RepMax {
     ): RepBook {
         val out = HashMap<String, MutableList<Mark>>()
         for ((session, sets) in history) {
+            if (session.deload) continue
             if (excludeSessionId != null && session.id == excludeSessionId) continue
             if (beforeMs != null && (session.completedAtMs ?: session.startedAtMs) >= beforeMs) continue
             record(out, sets, metricOf)
@@ -103,7 +104,8 @@ object RepMax {
         private val trialOf = HashMap<String, MutableList<Int>>()
 
         init {
-            history.forEachIndexed { trial, (_, sets) ->
+            history.forEachIndexed { trial, (session, sets) ->
+                if (session.deload) return@forEachIndexed
                 val one = HashMap<String, MutableList<Mark>>()
                 record(one, sets, metricOf)
                 for ((key, added) in one) {
@@ -236,7 +238,7 @@ object RepMax {
         val book = HashMap<String, MutableList<Mark>>()
         val latest = LinkedHashMap<String, Recent>()
         val cutoff = nowMs - withinDays * 24L * 60 * 60 * 1000
-        for ((session, sets) in history.filter { it.first.completedAtMs != null }.sortedBy { it.first.startedAtMs }) {
+        for ((session, sets) in history.filter { it.first.completedAtMs != null && !it.first.deload }.sortedBy { it.first.startedAtMs }) {
             val at = session.completedAtMs ?: session.startedAtMs
             if (at >= cutoff) {
                 for (block in blocks(sets)) {

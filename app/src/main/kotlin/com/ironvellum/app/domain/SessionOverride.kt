@@ -1,9 +1,35 @@
 package com.ironvellum.app.domain
 
 /**
- * "Lighten" for one routine entry: one working set fewer (never below one) and one more rep in reserve. The app has
- * no stored target effort, so a rep in reserve is a rep off the target at the same load. A scheme with back-offs
- * loses its last back-off; a lift counted in anything but reps (a hold) only loses the set.
+ * A manual deload: weighted movements lose 10%; unloaded movements lose one working set. Assisted movements
+ * move one real load step toward easier work because assistance is harder when lower.
+ */
+object Deload {
+    fun apply(entry: PresetEntry, assisted: Boolean, stepKg: Double, unit: LoadUnit, kit: LoadKit?): PresetEntry {
+        val load = entry.targetWeightKg
+        val lighter = when {
+            load != null && assisted -> Progression.nextLoadKg(load, stepKg, unit)
+            load != null && load > 0.0 -> Progression.deloadLoadKg(load, stepKg, unit, kit)
+            else -> null
+        }
+        if (lighter != null) {
+            val fixed = entry.scheme.backoffFixedKg?.let {
+                if (it <= 0.0) 0.0
+                else if (assisted) Progression.nextLoadKg(it, stepKg, unit)
+                else Progression.deloadLoadKg(it, stepKg, unit, kit)
+            }
+            return entry.copy(
+                targetWeightKg = lighter,
+                scheme = if (fixed == null) entry.scheme else entry.scheme.copy(backoffFixedKg = fixed),
+            )
+        }
+        return Lighten.trimOneWorkingSet(entry)
+    }
+}
+
+/**
+ * "Lighten" for one routine entry: one working set fewer (never below one) and one more rep in reserve. The app
+ * has no stored target effort, so a rep in reserve is a rep off the target at the same load.
  */
 object Lighten {
 
@@ -17,6 +43,8 @@ object Lighten {
         val trimmed = trim(entry)
         return if (repsCounted) shiftReps(trimmed) else trimmed
     }
+
+    internal fun trimOneWorkingSet(entry: PresetEntry): PresetEntry = trim(entry)
 
     private fun trim(entry: PresetEntry): PresetEntry {
         if (!canTrim(entry)) return entry
@@ -64,31 +92,45 @@ data class EntryAdjust(val swap: Swap? = null, val lighten: Boolean = false) {
  * workout, so the end-of-workout "update the routine?" offer compares the workout with what it was meant to be
  * ([RiteSwap], [RoutineUpdate]) and stays quiet about these changes.
  */
-class SessionOverride(val entries: Map<Long, EntryAdjust>) {
+class SessionOverride(val entries: Map<Long, EntryAdjust>, val deload: Boolean = false) {
 
-    val isEmpty: Boolean get() = entries.values.all { it.isEmpty }
+    val isEmpty: Boolean get() = !deload && entries.values.all { it.isEmpty }
 
     /** [entry] as the workout starts it. [repsCounted] says whether the lift (after any swap) is counted in reps. */
-    fun applyTo(entry: PresetEntry, repsCounted: Boolean = true): PresetEntry {
-        val adjust = entries[entry.id] ?: return entry
+    fun applyTo(
+        entry: PresetEntry,
+        repsCounted: Boolean = true,
+        assisted: Boolean = false,
+        stepKg: Double = Progression.WEIGHT_STEP_KG,
+        unit: LoadUnit = LoadUnit.KG,
+        kit: LoadKit? = null,
+    ): PresetEntry {
         var out = entry
-        adjust.swap?.let {
-            out = out.copy(
-                exerciseId = it.exerciseId, exerciseName = it.exerciseName, modifiers = it.modifiers,
-                targetSets = it.sets, targetReps = it.reps, targetWeightKg = it.weightKg, scheme = SetScheme(),
-            )
+        entries[entry.id]?.let { adjust ->
+            adjust.swap?.let {
+                out = out.copy(
+                    exerciseId = it.exerciseId, exerciseName = it.exerciseName, modifiers = it.modifiers,
+                    targetSets = it.sets, targetReps = it.reps, targetWeightKg = it.weightKg, scheme = SetScheme(),
+                )
+            }
+            if (adjust.lighten) out = Lighten.apply(out, repsCounted)
         }
-        return if (adjust.lighten) Lighten.apply(out, repsCounted) else out
+        return if (deload) Deload.apply(out, assisted, stepKg, unit, kit) else out
     }
 
-    fun encode(): String = entries.filterValues { !it.isEmpty }.entries.joinToString("\n") { (id, a) ->
-        val s = a.swap
-        listOf(
-            id.toString(), if (a.lighten) "1" else "0",
-            s?.exerciseId?.toString().orEmpty(), s?.exerciseName?.clean().orEmpty(), s?.modifiers?.clean().orEmpty(),
-            s?.sets?.toString().orEmpty(), s?.reps?.toString().orEmpty(), s?.weightKg?.toString().orEmpty(),
-        ).joinToString("\t")
-    }
+    fun encode(): String = buildList {
+        if (deload) add("D\t1")
+        entries.filterValues { !it.isEmpty }.forEach { (id, a) ->
+            val s = a.swap
+            add(
+                listOf(
+                    id.toString(), if (a.lighten) "1" else "0",
+                    s?.exerciseId?.toString().orEmpty(), s?.exerciseName?.clean().orEmpty(), s?.modifiers?.clean().orEmpty(),
+                    s?.sets?.toString().orEmpty(), s?.reps?.toString().orEmpty(), s?.weightKg?.toString().orEmpty(),
+                ).joinToString("\t"),
+            )
+        }
+    }.joinToString("\n")
 
     private fun String.clean() = replace('\t', ' ').replace('\n', ' ')
 
@@ -98,8 +140,13 @@ class SessionOverride(val entries: Map<Long, EntryAdjust>) {
         /** Anything unreadable reads as no override. */
         fun decode(text: String?): SessionOverride {
             if (text.isNullOrBlank()) return NONE
+            var deload = false
             val map = text.lines().mapNotNull { line ->
                 val f = line.split('\t')
+                if (f.size == 2 && f[0] == "D" && f[1] == "1") {
+                    deload = true
+                    return@mapNotNull null
+                }
                 if (f.size < 8) return@mapNotNull null
                 val id = f[0].toLongOrNull() ?: return@mapNotNull null
                 val swap = f[2].toLongOrNull()?.let { exerciseId ->
@@ -110,7 +157,7 @@ class SessionOverride(val entries: Map<Long, EntryAdjust>) {
                 }
                 id to EntryAdjust(swap, f[1] == "1")
             }.toMap()
-            return SessionOverride(map)
+            return SessionOverride(map, deload)
         }
     }
 }

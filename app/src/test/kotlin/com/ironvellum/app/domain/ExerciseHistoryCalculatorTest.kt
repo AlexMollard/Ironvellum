@@ -67,6 +67,15 @@ class ExerciseHistoryCalculatorTest {
         assertEquals(-20.0, signed.entries.single().weightKg!!, 0.0)
     }
 
+    @Test
+    fun `deload rows stay in history but cannot become the peak`() {
+        val normal = row(1, 1, reps = 5, weightKg = 100.0)
+        val deload = row(2, 2, reps = 12, weightKg = 100.0, deload = true)
+        val history = ExerciseHistoryCalculator.build(pullUp, listOf(normal, deload), 80.0)
+        assertEquals(2, history.completedSets)
+        assertEquals(5, history.peak!!.reps)
+    }
+
     private val pullUp = Exercise(id = 1, name = "Pull-up", muscleGroup = MuscleGroup.PULL, isWeighted = true)
 
     private fun row(
@@ -76,6 +85,7 @@ class ExerciseHistoryCalculatorTest {
         reps: Int,
         weightKg: Double?,
         done: Boolean = true,
+        deload: Boolean = false,
     ) = ExerciseSetRow(
         sessionId = sessionId,
         atMs = atMs,
@@ -84,6 +94,7 @@ class ExerciseHistoryCalculatorTest {
         weightKg = weightKg,
         modifiers = "",
         done = done,
+        deload = deload,
     )
 
     @Test

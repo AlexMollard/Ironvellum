@@ -22,6 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ironvellum.app.data.IronvellumDatabase
 import com.ironvellum.app.data.Repository
 import com.ironvellum.app.data.SeededDb
+import com.ironvellum.app.data.PrefsDeloadWeekStore
 import com.ironvellum.app.ui.program.MuscleCoverageViewModel
 import com.ironvellum.app.ui.program.MuscleFatigueViewModel
 import kotlinx.coroutines.runBlocking
@@ -167,6 +168,30 @@ class TrainMusclesCardTest {
         assertEquals(MusclesView.COVERAGE, view)
         driver.click("MUSCLES RIGHT NOW")
         assertEquals(MusclesView.FATIGUE, view)
+    }
+
+    @Test
+    fun trainCanEnableTheCurrentDeloadWeek(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dbName = "train-deload-${java.util.UUID.randomUUID()}.db"
+        SeededDb.fresh(context, dbName)
+        val db = IronvellumDatabase.create(context, dbName)
+        val store = PrefsDeloadWeekStore(context)
+        store.setEnabled(false)
+        val repo = Repository(db, deloadWeek = store)
+        try {
+            repo.ensureSeeded()
+            repo.savePreset(null, "Deload fixture", "", LocalDate.now().dayOfWeek.value, emptyList())
+            showTrainAtWidth(411f, repo, {}, {})
+            driver.awaitText("Deload fixture")
+            compose.onNodeWithText("Deload this week", useUnmergedTree = true).performClick()
+            compose.waitForIdle()
+            assertTrue(store.isEnabled())
+        } finally {
+            store.setEnabled(false)
+            db.close()
+            context.deleteDatabase(dbName)
+        }
     }
 
     private fun showTrainAtWidth(

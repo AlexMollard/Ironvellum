@@ -240,7 +240,7 @@ interface SessionDao {
      */
     @Query(
         "SELECT s.* FROM set_logs s JOIN sessions x ON s.sessionId = x.id " +
-            "WHERE s.exerciseId = :exerciseId AND s.done = 1 AND x.completedAtMs IS NOT NULL " +
+            "WHERE s.exerciseId = :exerciseId AND s.done = 1 AND x.completedAtMs IS NOT NULL AND x.deload = 0 " +
             "ORDER BY x.startedAtMs DESC, s.id DESC",
     )
     suspend fun doneSetsNewestFirst(exerciseId: Long): List<SetLogEntity>
@@ -315,7 +315,7 @@ interface SessionDao {
     @Query(
         "SELECT e.name AS exerciseName, s.weightKg AS weightKg, s.reps AS reps, s.modifiers AS modifiers " +
             "FROM set_logs s JOIN sessions x ON s.sessionId = x.id JOIN exercises e ON e.id = s.exerciseId " +
-            "WHERE s.done = 1 AND s.weightKg > 0 AND x.completedAtMs IS NOT NULL",
+            "WHERE s.done = 1 AND s.weightKg > 0 AND x.completedAtMs IS NOT NULL AND x.deload = 0",
     )
     suspend fun completedLoadedSets(): List<LiftSetRow>
 
@@ -364,7 +364,7 @@ interface SessionDao {
 
     /** Every logged set for one movement, joined with its session timestamp, newest first. */
     @Query(
-        "SELECT s.sessionId AS sessionId, x.startedAtMs AS atMs, s.setIndex AS setIndex, " +
+        "SELECT s.sessionId AS sessionId, x.startedAtMs AS atMs, x.deload AS deload, s.setIndex AS setIndex, " +
             "s.reps AS reps, s.weightKg AS weightKg, s.modifiers AS modifiers, s.done AS done, " +
             "s.durationSec AS durationSec, s.kind AS kind " +
             "FROM set_logs s JOIN sessions x ON s.sessionId = x.id " +
@@ -377,7 +377,7 @@ interface SessionDao {
      * exerciseId index on set_logs, then one primary-key probe per trial; warm-ups are stored unticked so done=1 drops them.
      */
     @Query(
-        "SELECT s.sessionId AS sessionId, x.startedAtMs AS startedAtMs, x.label AS label, x.title AS title, " +
+        "SELECT s.sessionId AS sessionId, x.startedAtMs AS startedAtMs, x.label AS label, x.title AS title, x.deload AS deload, " +
             "s.exercisePosition AS exercisePosition, s.setIndex AS setIndex, s.reps AS reps, s.weightKg AS weightKg, " +
             "s.modifiers AS modifiers, s.durationSec AS durationSec, s.distanceM AS distanceM, s.grade AS grade, s.kind AS kind " +
             "FROM set_logs s JOIN sessions x ON s.sessionId = x.id " +

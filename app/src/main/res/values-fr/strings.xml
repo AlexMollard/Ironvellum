@@ -6919,4 +6919,14 @@
     <string name="local_ai_raw_share__t">Partager le fichier JSON</string>
     <string name="local_ai_raw_save">Enregistrer une copie</string>
     <string name="local_ai_raw_save__t">Enregistrer une copie</string>
+    <string name="manual_deload_week_on">Semaine de décharge activée</string>
+    <string name="manual_deload_week_on__t">Semaine de décharge activée</string>
+    <string name="manual_deload_week_off">Faire une décharge cette semaine</string>
+    <string name="manual_deload_week_off__t">Faire une décharge cette semaine</string>
+    <string name="manual_deload_week_description">S’applique aux entraînements commencés avant lundi prochain. Votre programme enregistré reste inchangé.</string>
+    <string name="manual_deload_week_description__t">Allège les rites commencés avant lundi prochain. Votre rite enregistré reste inchangé.</string>
+    <string name="manual_deload_workout">Commencer en décharge</string>
+    <string name="manual_deload_workout__t">Commencer un rite allégé</string>
+    <string name="manual_deload_session_title">Décharge · %1$s</string>
+    <string name="manual_deload_session_title__t">Rite allégé · %1$s</string>
 </resources>

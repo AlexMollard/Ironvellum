@@ -373,6 +373,7 @@ object Xp {
     data class TrialFacts(
         /** False for an imported trial: it earns the sets and the completion bonus, no other bonus. */
         val earnsBonuses: Boolean = true,
+        val allowPeaks: Boolean = true,
         val quest: Boolean = false,
         val weekCovered: Boolean = false,
         val welcomeBack: Boolean = false,

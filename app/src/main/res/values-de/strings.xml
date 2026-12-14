@@ -6553,4 +6553,14 @@
     <string name="local_ai_raw_share__t">JSON-Datei teilen</string>
     <string name="local_ai_raw_save">Kopie speichern</string>
     <string name="local_ai_raw_save__t">Kopie speichern</string>
+    <string name="manual_deload_week_on">Deload-Woche an</string>
+    <string name="manual_deload_week_on__t">Deload-Woche an</string>
+    <string name="manual_deload_week_off">Diese Woche deloaden</string>
+    <string name="manual_deload_week_off__t">Diese Woche deloaden</string>
+    <string name="manual_deload_week_description">Gilt für Workouts, die vor dem nächsten Montag beginnen. Dein gespeicherter Plan bleibt unverändert.</string>
+    <string name="manual_deload_week_description__t">Erleichtert Riten, die vor dem nächsten Montag beginnen. Dein gespeicherter Ritus bleibt unverändert.</string>
+    <string name="manual_deload_workout">Als Deload starten</string>
+    <string name="manual_deload_workout__t">Als leichteren Ritus starten</string>
+    <string name="manual_deload_session_title">Deload · %1$s</string>
+    <string name="manual_deload_session_title__t">Leichter Ritus · %1$s</string>
 </resources>

@@ -6187,4 +6187,14 @@
     <string name="local_ai_raw_share__t">分享 JSON 文件</string>
     <string name="local_ai_raw_save">保存副本</string>
     <string name="local_ai_raw_save__t">保存副本</string>
+    <string name="manual_deload_week_on">减量周已开启</string>
+    <string name="manual_deload_week_on__t">减量周已开启</string>
+    <string name="manual_deload_week_off">本周减量</string>
+    <string name="manual_deload_week_off__t">本周减量</string>
+    <string name="manual_deload_week_description">适用于下周一之前开始的训练。已保存的例程不会改变。</string>
+    <string name="manual_deload_week_description__t">减轻下周一之前开始的仪式。已保存的仪式不会改变。</string>
+    <string name="manual_deload_workout">以减量训练开始</string>
+    <string name="manual_deload_workout__t">以轻量仪式开始</string>
+    <string name="manual_deload_session_title">减量 · %1$s</string>
+    <string name="manual_deload_session_title__t">轻量仪式 · %1$s</string>
 </resources>

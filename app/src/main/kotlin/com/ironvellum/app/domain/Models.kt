@@ -172,6 +172,8 @@ data class WorkoutSession(
     val completedAtMs: Long? = null,
     /** User-set elapsed duration for a completed workout logged after the fact; null keeps timestamp duration. */
     val durationOverrideSec: Int? = null,
+    /** This workout was a manual or scheduled week deload. */
+    val deload: Boolean = false,
 
     val xpAwarded: Int = 0,
     val strengthScore: Int = 0,
@@ -294,6 +296,7 @@ data class ExerciseSetRow(
     val durationSec: Int? = null,
     /** The set's [SetKind] by enum name, as stored; a top set is the one a lift's records and chart follow. */
     val kind: String = "WORKING",
+    val deload: Boolean = false,
 )
 
 /** One session's contribution to an exercise's record. */
@@ -320,6 +323,7 @@ data class ExerciseSetEntry(
     val modifiers: String,
     val done: Boolean,
     val score: Double,
+    val deload: Boolean = false,
     val kind: SetKind = SetKind.WORKING,
     /** Epley estimate of the marked load; null for a hold, or an unloaded set; reps past [ProgramRules.MAX_E1RM_REPS] count as 12. */
     val e1rmKg: Double? = null,
@@ -446,6 +450,7 @@ object ExerciseHistoryCalculator {
                 weightKg = r.weightKg,
                 modifiers = r.modifiers,
                 done = r.done,
+                deload = r.deload,
                 kind = SetKind.fromName(r.kind),
                 e1rmKg = if (byE1rm) e1rmOf(r) else null,
                 // Same suppression as hold tonnage below: an activity metric's
@@ -470,7 +475,7 @@ object ExerciseHistoryCalculator {
         val counted = done.groupBy { it.sessionId }.values.flatMap { sets ->
             PeakSets.topOnlyOrElse(sets, { it.kind == SetKind.TOP }) { sets }
         }
-        val knownCounted = counted.filter { !invalidExternalLoad(it.weightKg) && (!assisted || knownLoad(it) != null) }
+        val knownCounted = counted.filter { !it.deload && !invalidExternalLoad(it.weightKg) && (!assisted || knownLoad(it) != null) }
         val heaviest = knownCounted.maxByOrNull { loadOf(it) * 1000 + it.reps }
         val bestSet = knownCounted.maxByOrNull { it.reps * loadOf(it) }
         val bestScored = knownCounted.maxByOrNull { it.score }
@@ -486,7 +491,7 @@ object ExerciseHistoryCalculator {
         }
         fun peakValue(e: ExerciseSetEntry): Double = if (byE1rm) e.e1rmKg ?: 0.0 else e.score
         val peakSets = entries.groupBy { it.sessionId }.values.flatMap { counting(it) }
-        val peak = peakSets.filter { peakValue(it) > 0.0 }.maxByOrNull { peakValue(it) }
+        val peak = peakSets.filter { !it.deload && peakValue(it) > 0.0 }.maxByOrNull { peakValue(it) }
 
         val series = entries
             .groupBy { it.sessionId }

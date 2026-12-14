@@ -18,6 +18,7 @@ data class ExerciseLogRow(
     val distanceM: Double?,
     val grade: String?,
     val kind: String,
+    val deload: Boolean = false,
 )
 
 /** One set as the history tab shows it. [figure] is the number the movement is judged by: reps, or seconds for a hold. */
@@ -198,15 +199,15 @@ object ExerciseLogCalculator {
             val marked = HashSet<String>()
             val blocks = scored.map { s ->
                 val earlier = priorBest[s.key]
-                val isRecord = s.value != null && earlier != null && s.value > earlier && s.value == sessionBest[s.key] && marked.add(s.key)
+                val isRecord = !head.deload && s.value != null && earlier != null && s.value > earlier && s.value == sessionBest[s.key] && marked.add(s.key)
                 if (isRecord) s.block.copy(record = true) else s.block
             }
-            for ((key, value) in sessionBest) priorBest[key] = maxOf(priorBest[key] ?: 0.0, value)
+            if (!head.deload) for ((key, value) in sessionBest) priorBest[key] = maxOf(priorBest[key] ?: 0.0, value)
             val peak = blocks.mapNotNull { b -> b.bestIndex?.let { b.sets[it] } }.maxByOrNull(::score)
             if (peak != null) {
                 trend += ExerciseLogPoint(head.startedAtMs, score(peak))
-                if (bestSet == null || score(peak) >= score(bestSet)) bestSet = peak
-                peak.e1rmKg?.let { bestE1rm = maxOf(bestE1rm ?: 0.0, it) }
+                if (!head.deload && (bestSet == null || score(peak) >= score(bestSet))) bestSet = peak
+                if (!head.deload) peak.e1rmKg?.let { bestE1rm = maxOf(bestE1rm ?: 0.0, it) }
             }
             built += ExerciseLogSession(head.sessionId, head.startedAtMs, head.title.ifBlank { head.label }, blocks)
         }

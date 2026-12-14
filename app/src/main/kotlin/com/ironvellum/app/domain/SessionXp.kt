@@ -49,6 +49,7 @@ class SessionXp private constructor(
 
     /** Best e1RM and longest hold before this trial. */
     val history: Xp.History = knownHistory ?: others
+        .filterNot { (session, _) -> session.deload }
         .sortedBy { (session, _) -> session.startedAtMs }
         .fold(Xp.History.EMPTY) { acc, (session, sets) -> acc.afterTrial(exercises, bodyweightAt, session, sets) }
 
@@ -85,15 +86,15 @@ class SessionXp private constructor(
             lastBeforeMs = beforeMs
             while (folded < sorted.size && sorted[folded].first.startedAtMs < beforeMs) {
                 val (session, sets) = sorted[folded++]
-                history = history.afterTrial(exercises, bodyweightAt, session, sets)
+                if (!session.deload) history = history.afterTrial(exercises, bodyweightAt, session, sets)
             }
             return SessionXp(exercises, bodyweightAt, coverageMuscles, sorted.subList(0, folded), history, ledger.first(folded))
         }
     }
 
     /** Movements ([Variation.liftKey]) whose done sets set a new peak by [RepMax], with what each pays. */
-    fun peakLifts(sets: List<SessionSet>, bodyweightKg: Double?): Map<String, Xp.PeakAward> =
-        SessionPeaks.of(sets, peakBook, bodyweightKg) { exercises[it.exerciseId] }
+    fun peakLifts(sets: List<SessionSet>, bodyweightKg: Double?, allowPeaks: Boolean = true): Map<String, Xp.PeakAward> =
+        SessionPeaks.of(sets, peakBook, bodyweightKg, deload = !allowPeaks) { exercises[it.exerciseId] }
             .associate { it.liftKey to Xp.PeakAward(it.xp, it.kind.label) }
 
     private fun isStrength(set: SessionSet) = exercises[set.exerciseId]?.metric?.isStrength != false
@@ -135,7 +136,7 @@ class SessionXp private constructor(
             sets = strength.map(::effortOf),
             bodyweightKg = bodyweightKg,
             history = history,
-            peakLifts = if (trial.earnsBonuses) peakLifts(ticked, bodyweightKg) else emptyMap(),
+            peakLifts = if (trial.earnsBonuses && trial.allowPeaks) peakLifts(ticked, bodyweightKg) else emptyMap(),
             doneSetCount = doneSetCount,
             trial = trial,
             extra = activityLines(ticked, bodyweightKg),
@@ -207,7 +208,7 @@ class SessionXp private constructor(
         quest: Boolean,
         zone: ZoneId = ZoneId.systemDefault(),
     ): Xp.TrialFacts {
-        if (session.imported) return Xp.TrialFacts(earnsBonuses = false)
+        if (session.imported) return Xp.TrialFacts(earnsBonuses = false, allowPeaks = false)
         val earlier = others.filter { (other, _) -> isBefore(other, session) }
         val weekStart = weekStartOf(session.startedAtMs, zone)
         val sameWeek = earlier.filter { (other, _) -> weekStartOf(other.startedAtMs, zone) == weekStart }
@@ -217,6 +218,7 @@ class SessionXp private constructor(
         val firstOfWeek = sameWeek.isEmpty()
         return Xp.TrialFacts(
             quest = quest,
+            allowPeaks = !session.deload,
             weekCovered = weekCovered(session, sets, sameWeek, weekStart, zone),
             welcomeBack = welcomeBack,
             firstOfWeek = firstOfWeek,

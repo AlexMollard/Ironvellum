@@ -21,7 +21,7 @@ class BackupRulesTest {
     private val sources = File("src/main/kotlin")
 
     /** Meaningless, or actively wrong, without the database beside it (health_write: the Health Connect grant does not survive a reinstall). */
-    private val dbDependent = setOf("cloud_auth_choices", "onboarding", "program_answers", "reminders", "auto_backup", "warmup", "inbox_notifier", "warband_payout", "circle_payout", "rank_state", "health_write", "health_resume", "weekly_recap", "suggestion_dismissals")
+    private val dbDependent = setOf("cloud_auth_choices", "onboarding", "program_answers", "reminders", "auto_backup", "warmup", "inbox_notifier", "warband_payout", "circle_payout", "rank_state", "health_write", "health_resume", "weekly_recap", "suggestion_dismissals", "manual_deload_week")
 
     /** Safe to restore alone: appearance, a custom backend URL/key or a seen-this-hint flag, not training state. */
     // ai_sharing remembers only an allowlisted app package and rechecks eligibility on this device.

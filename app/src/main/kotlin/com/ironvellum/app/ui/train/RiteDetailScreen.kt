@@ -57,6 +57,7 @@ import com.ironvellum.app.domain.PresetEntry
 import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.program.ExerciseInspection
+import com.ironvellum.app.ui.dashboard.QuietLink
 import com.ironvellum.app.ui.program.RiteMusclesSheet
 import com.ironvellum.app.ui.program.toPlanned
 import com.ironvellum.app.ui.theme.ChakraPetch
@@ -83,6 +84,7 @@ fun RiteDetailScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
+    val deloadWeek by viewModel.deloadWeek.collectAsStateWithLifecycle()
     val metrics = remember(exercises) { exercises.associate { it.name to it.metric } }
     var inspected by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     val preset = ui.presets.firstOrNull { it.id == presetId }
@@ -175,11 +177,23 @@ fun RiteDetailScreen(
         // off screen. A trial of this rite already under way is continued.
         if (preset != null) {
             val resume = live?.takeIf { it.presetId == preset.id }
-            IronvellumButton(
-                label = stringResource(if (resume != null) R.string.ritedetail_continue_button else R.string.ritedetail_begin_button, preset.name),
-                onClick = { if (resume != null) onStartSession(resume.id) else viewModel.begin(preset.id, onStartSession) },
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = GROUP_GAP, bottom = SECTION_GAP),
-            )
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = GROUP_GAP, bottom = SECTION_GAP)) {
+                IronvellumButton(
+                    label = when {
+                        resume != null -> stringResource(R.string.ritedetail_continue_button, preset.name)
+                        deloadWeek -> UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString()
+                        else -> stringResource(R.string.ritedetail_begin_button, preset.name)
+                    },
+                    onClick = { if (resume != null) onStartSession(resume.id) else viewModel.begin(preset.id, onStartSession) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (resume == null && !deloadWeek) {
+                    QuietLink(
+                        UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString(),
+                        { viewModel.begin(preset.id, onStartSession, deload = true) },
+                    )
+                }
+            }
         }
     }
 

@@ -190,6 +190,7 @@ object ExportReader {
         startedAtMs = o.long("startedAtMs") ?: fail("session missing startedAtMs"),
         completedAtMs = o.long("completedAtMs"),
         durationOverrideSec = o.int("durationOverrideSec")?.takeIf { it > 0 },
+        deload = o.bool("deload") ?: false,
         xpAwarded = o.int("xpAwarded") ?: 0,
         strengthScore = o.int("strengthScore") ?: 0,
         // Absent in v1/v2 archives, so default rather than fail — an older

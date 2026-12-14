@@ -59,6 +59,7 @@ class IronvellumApp : Application() {
             photoStore = com.ironvellum.app.data.PhotoStore(this),
             warmupStore = com.ironvellum.app.data.WarmupStore(this),
             trialPrefs = com.ironvellum.app.data.TrialPrefs(this),
+            deloadWeek = com.ironvellum.app.data.PrefsDeloadWeekStore(this),
             archiveSettings = com.ironvellum.app.data.ArchiveSettings(this, permitted = { file ->
                 // A restored switch is only a wish: it turns on once this device has granted what it needs.
                 when (file) {

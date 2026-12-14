@@ -6919,4 +6919,14 @@
     <string name="local_ai_raw_share__t">Compartir archivo JSON</string>
     <string name="local_ai_raw_save">Guardar una copia</string>
     <string name="local_ai_raw_save__t">Guardar una copia</string>
+    <string name="manual_deload_week_on">Semana de descarga activada</string>
+    <string name="manual_deload_week_on__t">Semana de descarga activada</string>
+    <string name="manual_deload_week_off">Descargar esta semana</string>
+    <string name="manual_deload_week_off__t">Descargar esta semana</string>
+    <string name="manual_deload_week_description">Afecta a los entrenamientos que comiencen antes del próximo lunes. Tu rutina guardada no cambia.</string>
+    <string name="manual_deload_week_description__t">Aligera los ritos iniciados antes del próximo lunes. Tu rito guardado no cambia.</string>
+    <string name="manual_deload_workout">Empezar como descarga</string>
+    <string name="manual_deload_workout__t">Empezar como rito ligero</string>
+    <string name="manual_deload_session_title">Descarga · %1$s</string>
+    <string name="manual_deload_session_title__t">Rito ligero · %1$s</string>
 </resources>

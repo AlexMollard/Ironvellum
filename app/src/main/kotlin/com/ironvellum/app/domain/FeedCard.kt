@@ -79,7 +79,7 @@ object FeedCardJson {
         val logged = HardSets.logged(at, sets, exercises)
         val hard = logged.count { HardSets.isHard(it.kind, it.rpe, it.done, it.reps, it.weightKg, it.bodyweight) }
         val levels = HardSets.inRange(logged, at, at + 1).mapValues { (_, n) -> level(n) }.filterValues { it > 0 }
-        val prs = WebSnapshotBuilder.prTags(sets, book, exercises)
+        val prs = WebSnapshotBuilder.prTags(sets, book, exercises, session.deload)
         return FeedCard(hard, WorkoutShare.totals(sets, exercises).movedKg.toDouble(), prs, levels)
     }
 

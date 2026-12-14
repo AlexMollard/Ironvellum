@@ -20,7 +20,8 @@ object ExportWriter {
     // pictures, never in the cloud copy. Absent in an older archive, which a restore reads as "keep this device's photos".
     // 16: preserves imported workout provenance so restoring a backup does not make repeat imports create copies.
     // 17: a rite's complete weekday set; older readers must reject rather than keep only the legacy first day.
-    const val FORMAT_VERSION = 17
+    // 18: completed or live workouts can carry a manual deload marker.
+    const val FORMAT_VERSION = 18
 
     /**
      * Version of the `settings` section, written beside it as `settingsVersion`. Kept apart from
@@ -367,6 +368,7 @@ object ExportWriter {
             append(",\"startedAtMs\":").append(session.startedAtMs)
             append(",\"completedAtMs\":").appendNullable(session.completedAtMs) { append(it) }
             if (session.durationOverrideSec != null) append(",\"durationOverrideSec\":").append(session.durationOverrideSec)
+            if (session.deload) append(",\"deload\":true")
             append(",\"xpAwarded\":").append(session.xpAwarded)
             append(",\"strengthScore\":").append(session.strengthScore)
             append(",\"title\":").appendEscaped(session.title)

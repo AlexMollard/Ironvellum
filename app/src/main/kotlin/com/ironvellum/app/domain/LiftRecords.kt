@@ -91,7 +91,7 @@ object LiftRecords {
             val perSession = mutableListOf<Peak>()
         }
         val byLift = LinkedHashMap<String, Acc>()
-        for (session in sessions.sortedBy { it.startedAtMs }) {
+        for (session in sessions.filterNot { it.deload }.sortedBy { it.startedAtMs }) {
             val at = session.completedAtMs ?: session.startedAtMs
             val bodyweight = bodyweightAt(session.startedAtMs).takeIf { it > 0.0 }
             for ((key, best) in sessionBests(sessionSets[session.id].orEmpty(), exercises, bodyweight)) {
@@ -164,7 +164,7 @@ object LiftRecords {
     ): Scan {
         val before = HashMap<String, Double>()
         val inside = LinkedHashMap<String, Held>()
-        for ((session, sets) in history.sortedBy { it.first.completedAtMs ?: it.first.startedAtMs }) {
+        for ((session, sets) in history.filterNot { it.first.deload }.sortedBy { it.first.completedAtMs ?: it.first.startedAtMs }) {
             val at = session.completedAtMs ?: session.startedAtMs
             if (at >= toMs) break
             val bodyweight = bodyweightAt(session.startedAtMs).takeIf { it > 0.0 }

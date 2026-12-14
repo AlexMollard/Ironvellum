@@ -307,6 +307,7 @@ class Repository(
     warmupStore: WarmupStore? = null,
     /** Per-exercise rest follows successful custom-exercise renames and deletes. */
     private val trialPrefs: TrialPrefs? = null,
+    private val deloadWeek: DeloadWeekStore? = null,
 ) {
 
     internal val draftStore = DraftStore(db)
@@ -329,6 +330,16 @@ class Repository(
 
     /** The progress photos: device-only, never part of the cloud copy or the web snapshot. */
     val photoLibrary = PhotoLibrary(db.progressPhotoDao(), photoStore)
+
+    val deloadWeekEnabled = deloadWeek?.enabled ?: kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    fun setDeloadWeek(enabled: Boolean) {
+        deloadWeek?.setEnabled(enabled)
+    }
+
+    fun refreshDeloadWeek() {
+        deloadWeek?.isEnabled()
+    }
 
     /** The figures the lifter moved by hand in live trials, so a tick never overwrites them. */
     private val carryEdits = CarryEdits()
@@ -1380,12 +1391,15 @@ class Repository(
      * update the rite stays quiet about changes the lifter chose here.
      */
     suspend fun startSessionFromPreset(presetId: Long, override: SessionOverride = SessionOverride.NONE): Long {
+        val effective = if (deloadWeek?.isEnabled() == true && !override.deload) {
+            SessionOverride(override.entries, deload = true)
+        } else override
         var resumed = false
         val sessionId = db.withTransaction {
             claimLiveSession()?.let { resumed = true; return@withTransaction it }
-            startFromPreset(presetId, override)
+            startFromPreset(presetId, effective)
         }
-        if (!resumed) adjustments.put(sessionId, override)
+        if (!resumed) adjustments.put(sessionId, effective)
         return sessionId
     }
 
@@ -1397,6 +1411,7 @@ class Repository(
                 label = pw.preset.name,
                 startedAtMs = System.currentTimeMillis(),
                 completedAtMs = null,
+                deload = override.deload,
                 xpAwarded = 0,
             ),
         )
@@ -1450,14 +1465,22 @@ class Repository(
 
     /** This entry as [override] makes it for one workout; the entry itself is a row of the rite and is never written. */
     private suspend fun PresetEntryEntity.under(override: SessionOverride): PresetEntryEntity {
-        if (override.entries[id] == null) return this
+        if (override.entries[id] == null && !override.deload) return this
         val entry = PresetEntry(
             id = id, exerciseId = exerciseId, targetSets = targetSets, targetReps = targetReps, targetWeightKg = targetWeightKg,
             modifiers = modifiers, position = position, supersetGroup = supersetGroup, scheme = SetScheme.decode(setScheme), warmup = warmup,
         )
-        val lift = override.entries.getValue(id).swap?.exerciseId ?: exerciseId
-        val counted = runCatching { ExerciseMetric.valueOf(exerciseDao.byId(lift)?.metric ?: "REPS") }.getOrDefault(ExerciseMetric.REPS) == ExerciseMetric.REPS
-        val out = override.applyTo(entry, counted)
+        val liftId = override.entries[id]?.swap?.exerciseId ?: exerciseId
+        val exercise = exerciseDao.byId(liftId)
+        val metric = runCatching { ExerciseMetric.valueOf(exercise?.metric ?: "REPS") }.getOrDefault(ExerciseMetric.REPS)
+        val out = override.applyTo(
+            entry,
+            repsCounted = metric == ExerciseMetric.REPS,
+            assisted = BodyShare.isAssisted(exercise?.name ?: ""),
+            stepKg = Progression.weightStepKg(exercise?.muscleGroup ?: "", exercise?.name ?: ""),
+            unit = Units.forExercise(exercise?.name ?: ""),
+            kit = WornLoad.forLift(loadKit(), exercise?.name ?: "", exercise?.isWeighted, metric),
+        )
         return copy(
             exerciseId = out.exerciseId, targetSets = out.targetSets, targetReps = out.targetReps, targetWeightKg = out.targetWeightKg,
             modifiers = out.modifiers, setScheme = out.scheme.normalised().encode(),
@@ -1466,7 +1489,9 @@ class Repository(
 
     /** The working entries session [sessionId] began from: [pw]'s own, as that workout's [SessionOverride] changed them. */
     private suspend fun beganWith(sessionId: Long, pw: PresetWithEntries): List<PresetEntryEntity> {
-        val override = adjustments.get(sessionId)
+        val session = sessionDao.byId(sessionId)
+        val saved = adjustments.get(sessionId)
+        val override = if (session?.deload == true && !saved.deload) SessionOverride(saved.entries, deload = true) else saved
         return pw.working.map { it.under(override) }
     }
 
@@ -1715,6 +1740,7 @@ class Repository(
                 label = label.ifBlank { Words.openTrial.c },
                 startedAtMs = System.currentTimeMillis(),
                 completedAtMs = null,
+                deload = deloadWeek?.isEnabled() == true,
                 xpAwarded = 0,
             ),
         )
@@ -2755,6 +2781,7 @@ class Repository(
         startedAtMs = startedAtMs,
         completedAtMs = completedAtMs,
         durationOverrideSec = durationOverrideSec,
+        deload = deload,
         xpAwarded = xpAwarded,
         strengthScore = strengthScore,
         title = title,
@@ -4178,6 +4205,7 @@ class Repository(
                             startedAtMs = session.startedAtMs,
                             completedAtMs = session.completedAtMs,
                             durationOverrideSec = session.durationOverrideSec,
+                            deload = session.deload,
                             xpAwarded = session.xpAwarded,
                             strengthScore = session.strengthScore,
                             title = session.title,

@@ -324,9 +324,11 @@ class DashboardViewModel(
 ) : ViewModel() {
 
     private val selectedDay = MutableStateFlow(LocalDate.now().dayOfWeek.value)
+    val deloadWeek = repo.deloadWeekEnabled
 
     /** Returning to Today banks the away interval once, just as entering the Veil does. */
     fun collectVeil() {
+        repo.refreshDeloadWeek()
         viewModelScope.launchGuarded("collect veil essence") {
             repo.collectIdle(System.currentTimeMillis())
         }
@@ -497,8 +499,10 @@ class DashboardViewModel(
         viewModelScope.launchGuarded("begin ${Words.openTrial.s}") { onStarted(repo.startFreeformSession(Words.openTrial.c)) }
     }
 
-    fun beginPreset(presetId: Long, onStarted: (Long) -> Unit) {
-        viewModelScope.launchGuarded("begin ${Words.rite.s}") { onStarted(repo.startSessionFromPreset(presetId)) }
+    fun beginPreset(presetId: Long, onStarted: (Long) -> Unit, deload: Boolean = false) {
+        viewModelScope.launchGuarded("begin ${Words.rite.s}") {
+            onStarted(repo.startSessionFromPreset(presetId, SessionOverride(emptyMap(), deload)))
+        }
     }
 
     /** Begins [presetId] with today's [override] (Adjust on Today); the rite itself is not edited. */
@@ -616,6 +620,7 @@ fun DashboardScreen(
         }),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val deloadWeek by viewModel.deloadWeek.collectAsStateWithLifecycle()
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val selectedDay by viewModel.selected.collectAsStateWithLifecycle()
     // A cached process outlives midnight: the lifter opened the app Monday
@@ -701,6 +706,8 @@ fun DashboardScreen(
             onDismissPoses = { PhotoPrefs.dismissPrompt(appContext, LocalDate.now().toEpochDay()) },
             onSelectDay = viewModel::selectDay,
             onBeginPreset = { presetId -> viewModel.beginPreset(presetId, onStartSession) },
+            onBeginDeload = { presetId -> viewModel.beginPreset(presetId, onStartSession, deload = true) },
+            deloadWeek = deloadWeek,
             onBeginOpen = { viewModel.beginOpen(onStartSession) },
             onBeginAdjusted = { presetId, override -> viewModel.beginAdjusted(presetId, override, onStartSession) },
             swapsFor = { leans, routine, report, atMs -> viewModel.fatigueSwaps(appContext, leans, routine, report, atMs) },
@@ -836,6 +843,8 @@ internal class TodayActions(
     val onDismissPoses: () -> Unit = {},
     val onSelectDay: (Int) -> Unit = {},
     val onBeginPreset: (Long) -> Unit = {},
+    val onBeginDeload: (Long) -> Unit = {},
+    val deloadWeek: Boolean = false,
     val onBeginOpen: () -> Unit = {},
     /** Adjust today: begins the rite with this workout's changes. */
     val onBeginAdjusted: (Long, SessionOverride) -> Unit = { _, _ -> },
@@ -1170,11 +1179,19 @@ private fun TodayDayBody(
                             QuietLink(stringResource(R.string.fatigue_rest_anyway, rite.name), { actions.onBeginPreset(rite.id) })
                         } else {
                             IronvellumButton(
-                                label = stringResource(R.string.today_begin_button, rite.name),
+                                label = if (actions.deloadWeek) {
+                                    UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString()
+                                } else stringResource(R.string.today_begin_button, rite.name),
                                 onClick = { actions.onBeginPreset(rite.id) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                        }
+                            if (!actions.deloadWeek) {
+                                QuietLink(
+                                    UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString(),
+                                    { actions.onBeginDeload(rite.id) },
+                                )
+                            }
+                    }
                     }
                 }
                 DayKind.RESPITE -> {

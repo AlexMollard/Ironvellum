@@ -30,6 +30,20 @@ class RepMaxTest {
     private fun peaksOf(history: Map<String, List<RepMax.Mark>>, vararg today: SessionSet) =
         SessionPeaks.of(today.toList(), history, bodyweight) { catalogue[it.exerciseId] }
 
+    @Test
+    fun `a deload set never awards a peak`() {
+        val history = mapOf(RepMax.key(set("Pull-up", 1, 0, 10)) to listOf(m(10)))
+        assertTrue(SessionPeaks.of(listOf(set("Pull-up", 1, 0, 12)), history, bodyweight, deload = true) { catalogue[it.exerciseId] }.isEmpty())
+    }
+
+    @Test
+    fun `deload sessions never enter a peak history book`() {
+        val normal = WorkoutSession(id = 1, label = "normal", startedAtMs = 1, completedAtMs = 2) to listOf(set("Pull-up", 1, 0, 10))
+        val deload = WorkoutSession(id = 2, label = "deload", startedAtMs = 3, completedAtMs = 4, deload = true) to listOf(set("Pull-up", 1, 0, 20))
+        val marks = RepMax.book(listOf(normal, deload)).getValue(RepMax.key(normal.second.first()))
+        assertEquals(listOf(m(10)), marks)
+    }
+
     // ------------------------------------------------------------ the rule
 
     @Test
