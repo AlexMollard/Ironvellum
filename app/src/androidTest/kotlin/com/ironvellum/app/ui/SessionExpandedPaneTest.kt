@@ -186,6 +186,20 @@ class SessionExpandedPaneTest {
     }
 
     @Test
+    fun theActiveSetCanBeCollapsedAndReopenedWithoutLogging() {
+        showSession(400f)
+        compose.onNodeWithText("Close").performScrollTo().performClick()
+        compose.onNode(SemanticsMatcher("edit set 1") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 1"
+        }).assertIsDisplayed()
+        compose.onNode(SemanticsMatcher("edit set 1") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 1"
+        }).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Log set 1").assertIsDisplayed()
+        assertTrue(runBlocking { db.sessionDao().setsFor(sessionId).none { it.done } })
+    }
+
+    @Test
     fun weightedDurationUnitCanBePinnedWithoutChangingItsLoad() {
         val name = "Weighted Skipping"
         val previous = Units.overrideFor(name)

@@ -986,6 +986,7 @@ fun SessionScreen(
     var openOverride by rememberSaveable { mutableStateOf<Int?>(null) }
     // A logged set opened for editing or un-logging.
     var editingSetId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var collapsedSetId by rememberSaveable { mutableStateOf<Long?>(null) }
     var undo by remember { mutableStateOf<UndoPrompt?>(null) }
     var undoSerial by remember { mutableIntStateOf(0) }
     // An exercise with logged sets asks before it goes; one with none just offers Undo.
@@ -1271,7 +1272,8 @@ fun SessionScreen(
         val at = blocks.indexOfFirst { it.key == nextSet?.blockKey }
         if (nextSet != null && Supersets.runAt(groups, at) != null) openOverride = null
     }
-    LaunchedEffect(openBlock?.key) { editingSetId = null }
+    LaunchedEffect(openBlock?.key) { collapsedSetId = null; editingSetId = null }
+    LaunchedEffect(activeSet?.id) { collapsedSetId = null }
 
     val seekOpen = remember { BringIntoViewRequester() }
     LaunchedEffect(warmupAnchor ?: openBlock?.key, warmupAnchor != null) {
@@ -1563,6 +1565,7 @@ fun SessionScreen(
                                 modifiersEditable = modifiersEditable,
                                 activeSetId = if (activeSet?.blockKey == block.key) activeSet.id else null,
                                 editingSetId = editingSetId,
+                                collapsedSetId = collapsedSetId,
                                 newPeaks = newPeakSetIds(block.sets, metric, peakBook),
                                 canMoveUp = blockIdx > 0,
                                 canMoveDown = blockIdx < blocks.lastIndex,
@@ -1669,7 +1672,15 @@ fun SessionScreen(
                                 onTimedLog = { seconds -> logActive(seconds) },
                                 onTypeLoad = { editLoadFor = it },
                                 onTypeFigure = { set, kind -> typing = set to kind },
-                                onToggleEdit = { set -> editingSetId = if (editingSetId == set.id) null else set.id },
+                                onToggleEdit = { set ->
+                                    if (set.id == activeSet?.id) {
+                                        collapsedSetId = if (collapsedSetId == set.id) null else set.id
+                                        editingSetId = null
+                                    } else {
+                                        collapsedSetId = null
+                                        editingSetId = if (editingSetId == set.id) null else set.id
+                                    }
+                                },
                                 onSetKind = { set, kind -> viewModel.setKind(set.id, kind) },
                                 onWarmupDone = { set, done -> viewModel.setWarmupDone(set.id, done) },
                                 sharedWarmups = run != null,
@@ -2894,6 +2905,7 @@ internal fun OpenExerciseCard(
     modifiersEditable: Boolean,
     activeSetId: Long?,
     editingSetId: Long?,
+    collapsedSetId: Long? = null,
     newPeaks: Set<Long>,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -3095,6 +3107,7 @@ internal fun OpenExerciseCard(
             key(set.id) {
                 val state = when {
                     set.id == editingSetId -> RowState.EDITING
+                    set.id == collapsedSetId -> RowState.UPCOMING
                     set.warmup -> RowState.WARMUP
                     set.done -> RowState.DONE
                     set.id == activeSetId && editingSetId == null -> RowState.ACTIVE
@@ -3624,6 +3637,12 @@ private fun TrialSetRow(
                     onFill = { seconds -> onEdit(set.copy(durationSec = seconds)) },
                     modifier = Modifier.padding(start = 36.dp, end = 4.dp),
                 )
+            }
+            if (state == RowState.ACTIVE) {
+                Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    RowAction(stringResource(R.string.session_close_button), IronvellumColors.InkMuted, onToggleEdit)
+                }
             }
             if (state == RowState.EDITING) {
                 Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
