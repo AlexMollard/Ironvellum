@@ -2210,6 +2210,54 @@ class Repository(
         if (full) TwinSwitch.SPLIT_UNLINKED else TwinSwitch.SPLIT
     }
 
+    /** Replaces one live block's movement in place, including logged figures, while preserving set ids and order. */
+    suspend fun swapSessionExercise(sessionId: Long, block: BlockKey, exerciseId: Long): Boolean = db.withTransaction {
+        if (isSealed(sessionId) || exerciseId == block.exerciseId) return@withTransaction false
+        val from = exerciseDao.byId(block.exerciseId) ?: return@withTransaction false
+        val to = exerciseDao.byId(exerciseId) ?: return@withTransaction false
+        val rows = sessionDao.setsFor(sessionId).filter { it.blockKey == block }.sortedBy { it.setIndex }
+        if (rows.isEmpty()) return@withTransaction false
+        val metric = ExerciseMetric.valueOf(to.metric)
+        val draft = TrialDraft.of(rows.map { row ->
+            SessionSet(
+                id = row.id, exerciseId = row.exerciseId, exerciseName = from.name,
+                exercisePosition = row.exercisePosition, setIndex = row.setIndex,
+                reps = row.reps, weightKg = row.weightKg, modifiers = row.modifiers,
+                done = row.done, durationSec = row.durationSec, distanceM = row.distanceM,
+                grade = row.grade, kind = row.setKind(), supersetGroup = row.supersetGroup,
+                rpe = row.rpe, warmupDone = row.warmupDone,
+            )
+        }).swapExercise(0, exerciseOf(from), exerciseOf(to)).blocks.single()
+        rows.zip(draft.sets).forEach { (row, set) ->
+            sessionDao.updateSet(
+                row.copy(
+                    exerciseId = to.id,
+                    reps = set.reps,
+                    weightKg = set.weightKg,
+                    modifiers = draft.modifiers,
+                    durationSec = set.durationSec,
+                    distanceM = set.distanceM,
+                    grade = set.grade,
+                    done = set.done,
+                    kind = set.kind.name,
+                    rpe = set.rpe,
+                    warmupDone = set.warmupDone,
+                ),
+            )
+        }
+        if (metric == ExerciseMetric.REPS) replanWarmups(sessionId, BlockKey(block.position, to.id), to)
+        true
+    }
+
+    private fun exerciseOf(row: ExerciseEntity) = Exercise(
+        id = row.id,
+        name = row.name,
+        muscleGroup = runCatching { MuscleGroup.valueOf(row.muscleGroup) }.getOrDefault(MuscleGroup.MOBILITY),
+        isWeighted = row.isWeighted,
+        metric = runCatching { ExerciseMetric.valueOf(row.metric) }.getOrDefault(ExerciseMetric.REPS),
+        category = row.category,
+    )
+
     suspend fun abandonSession(sessionId: Long) = sessionDao.deleteAbandoned(sessionId)
 
     data class CompletionResult(

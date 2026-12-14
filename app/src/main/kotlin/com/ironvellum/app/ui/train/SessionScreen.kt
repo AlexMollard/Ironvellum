@@ -754,6 +754,9 @@ class SessionViewModel(
     fun setModifiers(block: BlockKey, modifiers: String) {
         viewModelScope.launch { repo.setExerciseModifiers(sessionId, block, modifiers) }
     }
+    fun swapExercise(block: BlockKey, exercise: Exercise) {
+        viewModelScope.launchGuarded("swap exercise") { repo.swapSessionExercise(sessionId, block, exercise.id) }
+    }
 
     /** "Switch" on the dedicated-exercise prompt: the block's unticked sets become [twinId], recorded with [modifiers]. */
     fun switchToTwin(block: BlockKey, twinId: Long, modifiers: String) {
@@ -968,6 +971,7 @@ fun SessionScreen(
     var reopenRefusal by remember { mutableStateOf<SealedReopen.Refusal?>(null) }
     var showExercisePicker by remember { mutableStateOf(false) }
     // The blocks the sheets below act on are named by their place in the trial: a rite may hold one movement twice.
+    var swapExerciseFor by remember { mutableStateOf<BlockKey?>(null) }
     var editModifiersFor by remember { mutableStateOf<Int?>(null) }
     var showRiteMuscles by remember { mutableStateOf(false) }
     var infoFor by remember { mutableStateOf<Long?>(null) }
@@ -1565,6 +1569,7 @@ fun SessionScreen(
                                 onInfo = { infoFor = block.exerciseId },
                                 onEditModifiers = { editModifiersFor = block.position },
                                 onMove = { up -> viewModel.moveExercise(first.exercisePosition, up) },
+                                onChangeExercise = { swapExerciseFor = block.key },
                                 onEditLoad = if (metric.isStrength || (metric == ExerciseMetric.DURATION && weighted)) {
                                     { editLoadFor = block.sets.firstOrNull { it.isPending } ?: block.sets.last() }
                                 } else {
@@ -2143,6 +2148,18 @@ fun SessionScreen(
         }
     }
 
+    swapExerciseFor?.let { block ->
+        ExercisePickerSheet(
+            exercises = exercises,
+            onPick = { exercise ->
+                viewModel.swapExercise(block, exercise)
+                swapExerciseFor = null
+                openOverride = block.position
+            },
+            onDismiss = { swapExerciseFor = null },
+            title = stringResource(R.string.amend_change_exercise_title),
+        )
+    }
     if (showExercisePicker) {
         // Opens at once; while the first report is still loading the list has no marks, and they appear when it lands.
         val fatigue = remember(pickerFatigueReport, FatigueAdviceSetting.enabled) {

@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,6 +134,25 @@ class RepeatedMovementTrialTest {
         assertEquals(listOf(10.0, 10.0, 10.0), blockSets(session, 1).map { it.weightKg })
         assertEquals(listOf(8, 8, 8), blockSets(session, 1).map { it.reps })
         assertTrue(blockSets(session, 3).drop(1).all { it.weightKg == 15.0 && it.reps == 12 })
+    }
+
+    @Test
+    fun swappingALiveExerciseKeepsItsPositionIdsAndLoggedState() = runBlocking {
+        val session = repo.startSessionFromPreset(routine())
+        val before = blockSets(session, 3)
+        repo.updateSet(before[0].id, reps = 12, weightKg = 15.0, done = true)
+        val plank = db.exerciseDao().byName("Plank")!!.id
+        assertTrue(repo.swapSessionExercise(session, BlockKey(3, pushUp), plank))
+        val after = blockSets(session, 3)
+        assertEquals(before.map { it.id }, after.map { it.id })
+        assertEquals(listOf(plank, plank, plank), after.map { it.exerciseId })
+        assertEquals(listOf(0, 1, 2), after.map { it.setIndex })
+        assertEquals(listOf(true, false, false), after.map { it.done })
+        assertEquals(listOf(0, 0, 0), after.map { it.reps })
+        assertEquals(listOf(30, 30, 30), after.map { it.durationSec })
+        assertEquals("the other block stays a Push-up", listOf(incline, incline, incline), blockSets(session, 1).map { it.modifiers })
+        repo.completeSession(session)
+        assertFalse(repo.swapSessionExercise(session, BlockKey(3, plank), pushUp))
     }
 
     @Test
