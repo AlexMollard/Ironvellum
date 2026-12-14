@@ -3094,10 +3094,10 @@ internal fun OpenExerciseCard(
         fun SetRow(set: SessionSet, warmupNumber: Int = 0) {
             key(set.id) {
                 val state = when {
-                    (set.done || set.warmup || amend) && set.id == editingSetId -> RowState.EDITING
+                    set.id == editingSetId -> RowState.EDITING
                     set.warmup -> RowState.WARMUP
                     set.done -> RowState.DONE
-                    set.id == activeSetId -> RowState.ACTIVE
+                    set.id == activeSetId && editingSetId == null -> RowState.ACTIVE
                     else -> RowState.UPCOMING
                 }
                 TrialSetRow(
@@ -3119,7 +3119,7 @@ internal fun OpenExerciseCard(
                     onUnlog = { onUnlog(set) },
                     onRemove = { onRemoveSet(set) },
                     amend = amend,
-                    onLog = { onLog(set) },
+                    onLog = if (amend || state == RowState.ACTIVE) ({ onLog(set) }) else null,
                     timed = timed,
                     clock = clocks[set.id],
                     timedAlert = timedAlert,
@@ -3558,7 +3558,7 @@ private fun TrialSetRow(
     onUnlog: () -> Unit,
     onRemove: () -> Unit,
     amend: Boolean = false,
-    onLog: () -> Unit = {},
+    onLog: (() -> Unit)? = null,
     timed: Boolean = false,
     clock: SetClock? = null,
     timedAlert: RestAlert = RestAlert.DEFAULT,
@@ -3631,7 +3631,7 @@ private fun TrialSetRow(
                     if (!set.warmup) {
                         if (set.done) {
                             RowAction(stringResource(R.string.session_set_unlog_button), IronvellumColors.Ink, onUnlog)
-                        } else {
+                        } else if (onLog != null) {
                             RowAction(stringResource(R.string.session_set_log_button), IronvellumColors.Ink, onLog)
                         }
                     }
@@ -3655,28 +3655,19 @@ private fun TrialSetRow(
         return
     }
     val done = state == RowState.DONE
-    // A warm-up reads as a muted line like a logged set, and opens the same edit row.
-    val editable = done || state == RowState.WARMUP || amend
-    val tone = if (editable) IronvellumColors.InkMuted else IronvellumColors.InkMuted.copy(alpha = 0.7f)
+    val tone = if (state == RowState.UPCOMING) IronvellumColors.InkMuted.copy(alpha = 0.7f) else IronvellumColors.InkMuted
     Row(
         Modifier
             .fillMaxWidth()
-            .then(
-                if (editable) {
-                    Modifier.clickable(
-                        onClickLabel = if (set.warmup) {
-                            stringResource(R.string.session_edit_warmup_label)
-                        } else {
-                            stringResource(R.string.session_edit_set_label, label)
-                        },
-                        onClick = onToggleEdit,
-                    )
+            .clickable(
+                onClickLabel = if (set.warmup) {
+                    stringResource(R.string.session_edit_warmup_label)
                 } else {
-                    Modifier
+                    stringResource(R.string.session_edit_set_label, label)
                 },
+                onClick = onToggleEdit,
             )
-            .heightIn(min = if (editable) 48.dp else 44.dp)
-            // The number column starts where the active row's does, so the numbers run in one line down the card.
+            .heightIn(min = 48.dp)
             .padding(start = 12.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

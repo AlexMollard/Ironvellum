@@ -169,6 +169,23 @@ class SessionExpandedPaneTest {
     }
 
     @Test
+    fun aFutureSetCanBeEditedWithoutLoggingItOrLeavingSetOneUneditable() {
+        showSession(400f)
+        compose.onNode(SemanticsMatcher("edit set 2") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 2"
+        }).performScrollTo().performClick()
+        compose.onNodeWithText("Close").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Log set 2").assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.session_stepper_reps_increase)).performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { db.sessionDao().setsFor(sessionId).count { !it.done && it.reps == 7 } == 1 }
+        }
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Log set 1").assertIsDisplayed()
+        assertTrue(runBlocking { db.sessionDao().setsFor(sessionId).none { it.done } })
+    }
+
+    @Test
     fun weightedDurationUnitCanBePinnedWithoutChangingItsLoad() {
         val name = "Weighted Skipping"
         val previous = Units.overrideFor(name)
