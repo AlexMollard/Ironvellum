@@ -2037,6 +2037,34 @@ class Repository(
         }
     }
 
+    /** Moves one live block toward [targetIndex], keeping every superset whole, in one transaction. */
+    suspend fun moveSessionExerciseTo(sessionId: Long, exercisePosition: Int, targetIndex: Int): Boolean = db.withTransaction {
+        if (isSealed(sessionId)) return@withTransaction false
+        val anchorId = sessionDao.setsFor(sessionId)
+            .firstOrNull { it.exercisePosition == exercisePosition }?.id ?: return@withTransaction false
+        val target = targetIndex.coerceIn(0, sessionDao.setsFor(sessionId).distinctBy { it.blockKey }.size - 1)
+        repeat(SetScheme.MAX_CUSTOM_SETS.coerceAtLeast(30)) {
+            val current = sessionDao.setsFor(sessionId).firstOrNull { it.id == anchorId }?.exercisePosition
+                ?: return@withTransaction false
+            val rows = sessionDao.setsFor(sessionId)
+            val blocks = Supersets.blocks(rows.map { it.asDomainForOrder() })
+            val at = blocks.indexOfFirst { it.position == current }
+            if (at < 0 || at == target) return@withTransaction at == target
+            val up = target < at
+            if (!relayout(sessionId) { Supersets.move(it.map(Supersets.Block::group), at, up) }) return@withTransaction false
+            val moved = sessionDao.setsFor(sessionId).firstOrNull { it.id == anchorId }?.exercisePosition ?: return@withTransaction false
+            val movedAt = sessionDao.setsFor(sessionId)
+                .map { it.asDomainForOrder() }.let(Supersets::blocks).indexOfFirst { it.position == moved }
+            if ((up && movedAt <= target) || (!up && movedAt >= target)) return@withTransaction true
+        }
+        false
+    }
+
+    private fun SetLogEntity.asDomainForOrder() = SessionSet(
+        id = id, exerciseId = exerciseId, exercisePosition = exercisePosition, setIndex = setIndex,
+        reps = reps, done = done, kind = setKind(), supersetGroup = supersetGroup,
+    )
+
     /**
      * Links [block] with the one after it in a live trial, so the two (or three) are done a set
      * each in turn. False when there is no next movement, they already are, or a group would pass three.

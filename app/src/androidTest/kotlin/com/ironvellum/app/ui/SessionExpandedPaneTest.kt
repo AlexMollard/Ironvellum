@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
@@ -197,6 +199,32 @@ class SessionExpandedPaneTest {
         }).performScrollTo().performClick()
         compose.onNodeWithContentDescription("Log set 1").assertIsDisplayed()
         assertTrue(runBlocking { db.sessionDao().setsFor(sessionId).none { it.done } })
+    }
+
+    @Test
+    fun longPressingAnExerciseHeaderReordersItWithoutOpeningIt() {
+        val pushUpId = runBlocking { repo.exerciseIdByName("Push-up") }
+        showSession(400f)
+        val source = compose.onNode(SemanticsMatcher("open Push-up") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Open Push-up"
+        })
+        val targetY = compose.onNodeWithText("Dip").fetchSemanticsNode().boundsInRoot.center.y
+        val deltaY = targetY - source.fetchSemanticsNode().boundsInRoot.center.y
+        source.performTouchInput {
+            down(center)
+            advanceEventTime(700)
+            moveBy(Offset(0f, deltaY))
+            up()
+        }
+        compose.waitUntil(10_000) {
+            runBlocking { db.sessionDao().setsFor(sessionId).filter { it.setIndex == 0 }.map { it.exercisePosition to it.exerciseId } }
+                .sortedBy { it.first }
+                .first().second == pushUpId
+        }
+        assertEquals(listOf("Push-up", "Dip"), runBlocking { db.sessionDao().setsFor(sessionId)
+            .sortedBy { it.exercisePosition }
+            .distinctBy { it.exercisePosition }
+            .map { db.exerciseDao().byId(it.exerciseId)!!.name } })
     }
 
     @Test

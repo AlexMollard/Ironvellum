@@ -40,6 +40,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consumePositionChange
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material3.HorizontalDivider
@@ -145,9 +151,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
@@ -783,6 +791,10 @@ class SessionViewModel(
         }
     }
 
+    fun moveExerciseTo(exercisePosition: Int, targetIndex: Int) {
+        viewModelScope.launchGuarded("reorder exercise") { repo.moveSessionExerciseTo(sessionId, exercisePosition, targetIndex) }
+    }
+
     fun moveExercise(exercisePosition: Int, up: Boolean) {
         viewModelScope.launchGuarded("move exercise") { repo.moveSessionExercise(sessionId, exercisePosition, up) }
     }
@@ -987,6 +999,11 @@ fun SessionScreen(
     // A logged set opened for editing or un-logging.
     var editingSetId by rememberSaveable { mutableStateOf<Long?>(null) }
     var collapsedSetId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var draggedExercise by remember { mutableStateOf<Int?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var dragTarget by remember { mutableIntStateOf(0) }
+    var dragStartCenter by remember { mutableFloatStateOf(0f) }
+    val blockCenters = remember { mutableStateMapOf<Int, Float>() }
     var undo by remember { mutableStateOf<UndoPrompt?>(null) }
     var undoSerial by remember { mutableIntStateOf(0) }
     // An exercise with logged sets asks before it goes; one with none just offers Undo.
@@ -1174,6 +1191,36 @@ fun SessionScreen(
     val nextBlock = blocks.firstOrNull { it.key == nextSet?.blockKey }
     val openBlock = blocks.firstOrNull { it.position == openOverride } ?: nextBlock ?: blocks.lastOrNull()
     val activeSet = openBlock?.sets?.firstOrNull { it.isPending } ?: nextSet
+    fun finishExerciseDrag() {
+        val from = draggedExercise ?: return
+        val to = dragTarget
+        draggedExercise = null
+        dragOffset = 0f
+        if (from == to) return
+        if (openBlock?.position == from) openOverride = to
+        viewModel.moveExerciseTo(from, to)
+    }
+
+    fun exerciseDragModifier(position: Int) = Modifier.pointerInput(position) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                draggedExercise = position
+                dragOffset = 0f
+                dragTarget = position
+                dragStartCenter = blockCenters[position] ?: 0f
+            },
+            onDrag = { change, amount ->
+                change.consumePositionChange()
+                dragOffset += amount.y
+                dragTarget = blockCenters.entries.minByOrNull { (_, center) ->
+                    kotlin.math.abs(center - (dragStartCenter + dragOffset))
+                }?.key ?: position
+            },
+            onDragEnd = ::finishExerciseDrag,
+            onDragCancel = { draggedExercise = null; dragOffset = 0f },
+        )
+    }
     val groups = remember(blocks) { blocks.map { b -> b.sets.firstNotNullOfOrNull { it.supersetGroup } } }
     val supersetRuns = remember(groups) { Supersets.runs(groups) }
     val openRun = supersetRuns.firstOrNull { run -> run.any { blocks[it].key == openBlock?.key } }
@@ -1522,7 +1569,17 @@ fun SessionScreen(
                     }
                     val rail = run?.let { RailPosition.of(blockIdx, it) }
                     // A superset's members share a thin rail in the left gutter, one segment per member.
-                    Column(if (rail != null) Modifier.supersetRail(rail, if (block.key == openBlock?.key) OPEN_TITLE_CENTER else FOLDED_TITLE_CENTER) else Modifier) {
+                    Column(
+                        (if (rail != null) Modifier.supersetRail(rail, if (block.key == openBlock?.key) OPEN_TITLE_CENTER else FOLDED_TITLE_CENTER) else Modifier)
+                            .onGloballyPositioned { if (draggedExercise != block.position) blockCenters[block.position] = it.boundsInRoot().center.y }
+                            .graphicsLayer {
+                                translationY = if (draggedExercise == block.position) dragOffset else 0f
+                                scaleX = if (draggedExercise == block.position) 1.01f else 1f
+                                scaleY = if (draggedExercise == block.position) 1.01f else 1f
+                                alpha = if (draggedExercise == block.position) 0.96f else 1f
+                            }
+                            .zIndex(if (draggedExercise == block.position) 1f else 0f),
+                    ) {
                     key(block.key) {
                         val first = block.first
                         val metric = metricOf(block.exerciseId)
@@ -1689,6 +1746,7 @@ fun SessionScreen(
                                     editingSetId = null
                                 },
                                 modifier = if (warmupAnchor == null) Modifier.bringIntoViewRequester(seekOpen) else Modifier,
+                                headerModifier = exerciseDragModifier(block.position),
                             )
                             Spacer(Modifier.height(12.dp))
                             previousFolded = false
@@ -1703,6 +1761,7 @@ fun SessionScreen(
                                 total = block.sets.count { !it.warmup },
                                 hasNote = exerciseNotes[block.exerciseId] != null,
                                 onOpen = { openOverride = block.position },
+                                modifier = exerciseDragModifier(block.position),
                             )
                             previousFolded = true
                             // The card moved on (its last set, or a superset partner opening), so the question
@@ -2931,6 +2990,7 @@ internal fun OpenExerciseCard(
     onRestChanged: () -> Unit = {},
     /** The sealed trial's amend mode: any set can open for editing, and there is no live-only chrome. */
     amend: Boolean = false,
+    headerModifier: Modifier = Modifier,
     onChangeExercise: (() -> Unit)? = null,
     onLog: (SessionSet) -> Unit = {},
     footer: (@Composable () -> Unit)? = null,
@@ -2981,7 +3041,7 @@ internal fun OpenExerciseCard(
             // IconButton, so the name keeps its width at 360dp.
             val infoLabel = stringResource(R.string.session_info_description, first.exerciseName)
             Row(
-                Modifier
+                headerModifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clickable(onClickLabel = infoLabel, onClick = onInfo)
@@ -3993,10 +4053,11 @@ internal fun FoldedExerciseRow(
     total: Int,
     hasNote: Boolean,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val complete = total > 0 && done == total
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
             .clickable(

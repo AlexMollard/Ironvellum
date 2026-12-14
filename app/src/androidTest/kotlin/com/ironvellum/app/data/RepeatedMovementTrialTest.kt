@@ -180,6 +180,14 @@ class RepeatedMovementTrialTest {
     }
 
     @Test
+    fun anExerciseCanMoveSeveralPlacesInOneDragCommit() = runBlocking {
+        val session = repo.startSessionFromPreset(routine())
+        assertTrue(repo.moveSessionExerciseTo(session, exercisePosition = 3, targetIndex = 0))
+        assertEquals(listOf(pushUp, row, pushUp, dip), Supersets.blocks(sets(session)).map { it.exerciseId })
+        assertEquals(listOf(0, 1, 2, 3), Supersets.blocks(sets(session)).map { it.position })
+    }
+
+    @Test
     fun aTopSetIsMadeInTheBlockAskedFor() = runBlocking {
         val session = repo.startSessionFromPreset(routine())
         assertTrue(repo.makeTopSet(session, BlockKey(3, pushUp)))
