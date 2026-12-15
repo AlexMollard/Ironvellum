@@ -50,7 +50,8 @@ no Pages build, and nothing that runs by itself.
 ```markdown
 # What Ironvellum costs
 
-Updated monthly. All amounts USD. Invoices: Supabase dashboard → Billing.
+Updated when the underlying prices or repository setup changes. All amounts
+USD. Invoices: Supabase dashboard → Billing.
 
 | Month | Hosting | Other | Donations in | Platform fees | Net | Reserve | Maintainer |
 |---|---|---|---|---|---|---|---|

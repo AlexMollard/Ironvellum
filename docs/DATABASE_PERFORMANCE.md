@@ -1,5 +1,10 @@
 # Database read performance
 
+This is a dated audit of the schema-52 Android implementation and schema-37
+backend work. Its measurements remain useful evidence, but the coverage counts
+are not a claim about the current source. Re-run the audit before using them as
+current coverage figures.
+
 ## Coverage
 
 | Surface | What was checked | Result |

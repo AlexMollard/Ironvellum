@@ -132,7 +132,7 @@ installation, data clearing or hosted database upgrade was performed.
 ### Personal file connector and local-only release checks (2026-11-22)
 
 - Built the unsigned, minified FOSS release using `-PlocalOnly=true`. Its three cloud/Google fields were empty, and neither committed backend default appeared in its 753 decompressed APK entries. The 20,433,739-byte APK had SHA-256 `2c7ff137fb07429d5700abce1bceea1e211f9b0d0938f4da3ee2ec4c7522ab61`. Release lint reported no issues. A separate ordinary release compile retained its public URL and key. Eight disposable Gradle cases exercised the local-only option, partial overrides and ordinary release validation.
-- On the API 35 emulator a fresh isolated Room database logged and completed a workout, reopened and exported a 1,205-byte training file with SHA-256 `aa6779d3203c91b30b9b431ebecca2a471e119cfc3306c55b486a22bfeb7c2d6`. The installed Windows connector and official SDK read the workout and returned a 533-byte proposal with SHA-256 `cf7adff5f8bc6733b6c56a111b6ca6d94015cc4512c451b4e27acce3e636ee38`. The same database verified the source and committed one unscheduled preset with the matching receipt after explicit Save. A separate dataset rejected the original file, conflicting bytes were rejected, and repeat import after deletion left the preset deleted. [Reproduce the file exchange](DEVELOPMENT.md#verify-the-personal-file-exchange).
+- On the API 35 emulator a fresh isolated Room database logged and completed a workout, reopened and exported a 1,205-byte training file with SHA-256 `aa6779d3203c91b30b9b431ebecca2a471e119cfc3306c55b486a22bfeb7c2d6`. The installed Windows connector and official SDK read the workout and returned a 533-byte proposal with SHA-256 `cf7adff5f8bc6733b6c56a111b6ca6d94015cc4512c451b4e27acce3e636ee38`. The same database verified the source and committed one unscheduled preset with the matching receipt after explicit Save. A separate dataset rejected the original file, conflicting bytes were rejected, and repeat import after deletion left the preset deleted. [Reproduce the current training exchange](DEVELOPMENT.md#verify-ai-training-and-draft-flows).
 - Optional private Supabase preparation verified 23 pinned upstream downloads, generated private keys and passed Compose configuration checks for 11 services with three loopback-only published ports. Seven helper tests passed. Disposable native PostgreSQL accepted the fresh baseline at schema 36 and refused six existing-state cases. Container startup, TLS, SMTP and backup recovery still need verification on an operator's running Docker engine. [Private setup and backup](../tools/self_host/README.md).
 
 ### Complete training read and AI screen verification (2026-11-22 UTC)
@@ -219,7 +219,7 @@ The SDK read the original 533-byte draft resource again after a newer synthetic
 snapshot from the same dataset was loaded. The backend-free API 35 receipt
 fixture imported those unchanged bytes and committed one Room receipt with
 SHA-256 `acc117d51e2954d2ec5f283e346493261f68f2c06c40637c785c2f37ab5e8ce2`.
-The same driver passed in immutable mode. [Reproduce both file exchanges](DEVELOPMENT.md#verify-the-personal-file-exchange).
+The same driver passed in immutable mode. [Reproduce the current training exchange](DEVELOPMENT.md#verify-ai-training-and-draft-flows).
 
 The optional window displayed a real verified Windows SDK session, its loaded
 training and a ready draft. After the native preview exited normally, that

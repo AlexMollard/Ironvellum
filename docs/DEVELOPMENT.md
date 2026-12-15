@@ -1,8 +1,8 @@
 # Development
 
 Kotlin 2.4.21, Jetpack Compose with Material 3, Room 2.8.5, WorkManager,
-Health Connect 1.1.0, and Supabase 3.9.0 over Ktor 3.6.1. AGP
-9.5.2, minSdk 29, compileSdk 37.1, targetSdk 36. The domain layer is pure Kotlin, which is why
+Health Connect 1.1.0, and Supabase 3.9.0 over Ktor 3.6.2. AGP
+9.5.3, minSdk 29, compileSdk 37.1, targetSdk 36. The domain layer is pure Kotlin, which is why
 most of it is covered by fast unit tests. Room is the source of truth; the
 cloud is a backup, never an authority.
 

@@ -7,7 +7,7 @@ The plan and six-screen design direction are approved. The isolated FOSS phone/w
 - [Full implementation plan](../../docs/superpowers/plans/2026-11-13-fdroid-wear-os-companion.md).
 - [Approved concept mockups](design-mockups.svg): active set, load editor, rest/effort, timed hold, stopped-time adjustment and preparation countdown. These are designs, not screenshots of implemented watch screens.
 - [Prototype operation and limitations](README.md).
-- Windows verification already passed: both debug APK builds, both lint tasks and 23 JVM tests per variant, plus phone-emulator fixture controls and compiled-artifact checks.
+- Windows verification already passed: both debug APK builds, both lint tasks and 19 JVM tests per variant, plus phone-emulator fixture controls and compiled-artifact checks.
 - **Still unpassed:** actual Android app restoration from the private backup, Watch6 pairing/radio operation, native watch-screen runtime, locked-phone/wrist-lowered reliability, cross-brand support, latency and energy.
 - No probe was installed on the owner's physical phone or watch during preparation. Watch developer settings were left for later.
 

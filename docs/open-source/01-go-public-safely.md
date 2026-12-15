@@ -22,9 +22,10 @@ to find. The baseline closes the hole: Supabase grants functions to `anon`
 directly, so every revoke in it names `anon` and `authenticated`, not only
 `public`.
 
-The hosted project now carries the baseline's grants: it is at schema 28
-(owner-verified 2026-10-02), reached through the `supabase/hosted/` patches.
-What is left is proof, not a migration:
+Historical snapshot (verified 2026-10-02): the hosted project carried the
+baseline's grants at schema 28, reached through the `supabase/hosted/` patches.
+This section is a record of that cleanup, not the current hosted schema. What was
+left at that point was proof, not a migration:
 
 1. Prove the schema still holds: `python3 tools/gate.py --backend`.
 2. **Do not** run `supabase/test/reset.sql` on the hosted project to get here. It

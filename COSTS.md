@@ -1,10 +1,15 @@
 # What Ironvellum costs
 
-Updated monthly. All amounts USD. Invoices: Supabase dashboard → Billing.
+Updated when the underlying prices or repository setup changes. All amounts
+USD. Invoices: Supabase dashboard → Billing.
 
 ## Current state
 
-Personal training and the personal file connector incur no Ironvellum hosting charge. The connector runs on the lifter's computer. Initial dependency downloads need internet access, and the chosen AI provider sets any separate pricing. Running the optional backend on a personal computer uses that computer's storage, power and network. [Local setup](tools/self_host/README.md).
+Personal training, phone training exports and workout imports incur no Ironvellum
+hosting charge. Initial dependency downloads need internet access, and a chosen AI
+provider sets any separate pricing. The former personal PC connector is archived
+and is not part of `main`. Running the optional backend on a personal computer uses
+that computer's storage, power and network. [Local setup](tools/self_host/README.md).
 
 No donations, invoices or monthly totals have been recorded in this repository.
 The last recorded hosting plan was the Supabase free tier; this document is not
@@ -16,7 +21,7 @@ sync as your only restore copy. Pro remains the budget target below.
 
 ## The bill
 
-Source: [Supabase pricing](https://supabase.com/pricing), checked 2026-11-17.
+Source: [Supabase pricing](https://supabase.com/pricing), checked 2026-12-16.
 
 | Line | Cost | Notes |
 |---|---|---|
