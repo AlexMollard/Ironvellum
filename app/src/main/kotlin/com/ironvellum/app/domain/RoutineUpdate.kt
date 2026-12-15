@@ -97,9 +97,14 @@ object RoutineUpdate {
         if (kinds.all { it == SetKind.WORKING }) {
             return if (planned.isStraight) planned else SetScheme(warmupRamp = ramp, workingReps = planned.workingReps)
         }
-        if (kinds.size > 1 && kinds.first() == SetKind.TOP && kinds.drop(1).all { it == SetKind.BACKOFF }) {
+        // A weekly prescription may keep the top alone or carry more than the sheet's ten, so a lone
+        // top is read as the plan's own top scheme, and the ceiling rises only to what the plan
+        // already holds: a saved routine's fit still caps at the editor's ten.
+        if (kinds.first() == SetKind.TOP && kinds.drop(1).all { it == SetKind.BACKOFF } &&
+            (kinds.size > 1 || planned.isTopScheme)
+        ) {
             if (planned.type == SchemeType.REVERSE_PYRAMID) {
-                return planned.copy(pyramidSets = (kinds.size - 1).coerceAtMost(SetScheme.MAX_BACKOFF_SETS))
+                return planned.copy(pyramidSets = (kinds.size - 1).coerceAtMost(maxOf(planned.pyramidSets, SetScheme.MAX_BACKOFF_SETS)))
             }
             val base = if (planned.type == SchemeType.TOP_BACKOFF) {
                 planned
@@ -110,7 +115,7 @@ object RoutineUpdate {
                     backoffReps = rangeAround(ordered[1].reps, SetScheme.DEFAULT.backoffReps),
                 )
             }
-            return base.copy(backoffSets = (kinds.size - 1).coerceAtMost(SetScheme.MAX_BACKOFF_SETS))
+            return base.copy(backoffSets = (kinds.size - 1).coerceAtMost(maxOf(planned.backoffSets, SetScheme.MAX_BACKOFF_SETS)))
         }
         dropShape(kinds)?.let { (dropSets, dropCount) ->
             val base = if (planned.type == SchemeType.DROPS) planned else SetScheme(

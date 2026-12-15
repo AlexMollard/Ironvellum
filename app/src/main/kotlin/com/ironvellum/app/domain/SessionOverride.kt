@@ -128,7 +128,8 @@ class SessionOverride(
         }
         weeklyPrescription?.let { prescription ->
             if (repsCounted && prescription.hasOverride) {
-                val sets = prescription.targetSets ?: out.targetSets
+                val prescribed = prescription.targetSets
+                val sets = prescribed ?: out.targetSets
                 val repLow = prescription.repLow
                 val repHigh = prescription.repHigh
                 val scheme = when {
@@ -137,7 +138,9 @@ class SessionOverride(
                     out.scheme.type == SchemeType.TOP_BACKOFF -> out.scheme.copy(topReps = repLow..repHigh!!, backoffReps = repLow..repHigh)
                     out.scheme.type == SchemeType.REVERSE_PYRAMID -> out.scheme.copy(topReps = repLow..repHigh!!)
                     else -> SetScheme(warmupRamp = out.scheme.warmupRamp, workingReps = repLow..repHigh!!)
-                }.fitTo(sets)
+                // An absolute weekly target lays out exactly that many working sets; without one the routine's
+                // own count keeps its saved fit.
+                }.let { base -> if (prescribed == null) base.fitTo(sets) else base.fitToPrescription(sets) }
                 out = out.copy(targetSets = sets, targetReps = repLow ?: out.targetReps, scheme = scheme)
             }
         }

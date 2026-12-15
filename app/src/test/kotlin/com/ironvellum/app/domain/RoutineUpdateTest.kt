@@ -162,6 +162,26 @@ class RoutineUpdateTest {
         assertTrue(RoutineUpdate.propose(listOf(trio), List(2) { set(1, 0, 8, 12.5, done = false) }, metricOf).isEmpty())
     }
 
+    @Test
+    fun `a weekly prescription's lone top or past-ten back-offs propose nothing unchanged`() {
+        fun rows(secondary: Int) =
+            listOf(set(1, 0, 4, 15.0).copy(kind = SetKind.TOP)) +
+                List(secondary) { set(1, 0, 7, 13.5).copy(kind = SetKind.BACKOFF) }
+        // One target set is the top alone; the largest weekly prescription is one top and nineteen back-offs.
+        for (secondary in listOf(0, 19)) {
+            val top = entry(10, 1, 0, sets = 1 + secondary, reps = 4, kg = 15.0)
+                .copy(scheme = SetScheme(type = SchemeType.TOP_BACKOFF, backoffSets = secondary))
+            assertTrue(RoutineUpdate.propose(listOf(top), rows(secondary), metricOf).isEmpty())
+            val pyramid = entry(11, 1, 0, sets = 1 + secondary, reps = 4, kg = 15.0)
+                .copy(scheme = SetScheme(type = SchemeType.REVERSE_PYRAMID, pyramidSets = secondary))
+            assertTrue(RoutineUpdate.propose(listOf(pyramid), rows(secondary), metricOf).isEmpty())
+        }
+        // A saved routine's own smaller fit still caps back-offs at the editor's ten.
+        val saved = entry(12, 1, 0, sets = 3, reps = 4, kg = 15.0)
+            .copy(scheme = SetScheme(type = SchemeType.TOP_BACKOFF, backoffSets = 2))
+        assertEquals(10, RoutineUpdate.propose(listOf(saved), rows(15), metricOf).single().after.scheme.backoffSets)
+    }
+
     private fun grouped(exerciseId: Long, position: Int, group: Int?, reps: Int = 8, kg: Double? = 40.0) =
         set(exerciseId, position, reps, kg).copy(supersetGroup = group)
 

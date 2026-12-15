@@ -96,6 +96,17 @@ data class SetScheme(
         else -> this
     }
 
+    /**
+     * The scheme fitted to a weekly prescription's absolute [sets] working sets, exactly: one target set is the
+     * top alone, and the largest takes one top and [MesocycleRules.MAX_TARGET_SETS] - 1 back-offs. [fitTo] keeps
+     * a saved routine's floor and ceiling instead, where a lone set still keeps a back-off and ten is the most.
+     */
+    fun fitToPrescription(sets: Int): SetScheme = when (type) {
+        SchemeType.TOP_BACKOFF -> copy(backoffSets = (sets - 1).coerceIn(0, MesocycleRules.MAX_TARGET_SETS - 1))
+        SchemeType.REVERSE_PYRAMID -> copy(pyramidSets = (sets - 1).coerceIn(0, MesocycleRules.MAX_TARGET_SETS - 1))
+        else -> fitTo(sets)
+    }
+
     /** The scheme a lift keeps when it joins a superset, which cannot hold drops: Drop sets turn straight, Custom loses its drops. */
     fun withoutDrops(): SetScheme = when (type) {
         SchemeType.DROPS -> SetScheme(warmupRamp = warmupRamp, workingReps = workingReps)
@@ -206,11 +217,12 @@ data class SetScheme(
             return base.copy(
                 topReps = range("tr", base.topReps, REPS_RANGE),
                 topRir = range("rir", base.topRir, 0..10),
-                backoffSets = int("bo", base.backoffSets, 1..MAX_BACKOFF_SETS),
+                // A weekly fit may write none (a lone top) or past the sheet's ten, up to a prescription's most.
+                backoffSets = int("bo", base.backoffSets, 0..MesocycleRules.MAX_TARGET_SETS - 1),
                 backoffFixedKg = fields["bf"]?.toDoubleOrNull()?.takeIf { it >= 0.0 && it.isFinite() },
                 backoffPercent = int("bp", base.backoffPercent, PERCENT_RANGE),
                 backoffReps = range("br", base.backoffReps, REPS_RANGE),
-                pyramidSets = int("ps", base.pyramidSets, 1..MAX_BACKOFF_SETS),
+                pyramidSets = int("ps", base.pyramidSets, 0..MesocycleRules.MAX_TARGET_SETS - 1),
                 pyramidPercent = int("pp", base.pyramidPercent, PERCENT_RANGE),
                 pyramidRepStep = int("pr", base.pyramidRepStep, 1..20),
                 dropSets = int("ds", base.dropSets, 1..MAX_CUSTOM_SETS),

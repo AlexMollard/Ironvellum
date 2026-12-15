@@ -264,8 +264,6 @@ object CsvWorkoutReader {
         val setNotes = LinkedHashMap<String, MutableMap<Int, String>>()
         val workoutNotes = LinkedHashMap<String, String>()
         val rpes = LinkedHashMap<String, MutableMap<Int, Double>>()
-        // setIndex restarts at 1 per exercise block; a raw row key disambiguates.
-        val rowKey = LinkedHashMap<String, MutableList<Int>>()
 
         rows.drop(1).forEachIndexed { rowNo, row ->
             fun str(name: String) = col[name.lowercase()]?.let { row.getOrNull(it) }?.trim() ?: ""
@@ -280,11 +278,14 @@ object CsvWorkoutReader {
             val key = "$date\u0000$name"
             val sets = workouts.getOrPut(key) { mutableListOf() }
             meta.putIfAbsent(key, start to durationSec?.let { start + it * 1000L })
-            rowKey.getOrPut(key) { mutableListOf() }
             val idx = str("Set Order").toIntOrNull() ?: (sets.size + 1)
+            // Notes and RPE key on the row's position in this workout's set
+            // list, not Set Order: Strong restarts Set Order at 1 for every
+            // exercise block, so two exercises' set 1 would overwrite each other.
+            val position = sets.size
             str("Workout Notes").takeIf { it.isNotBlank() }?.let { workoutNotes.putIfAbsent(key, it) }
-            str("Notes").takeIf { it.isNotBlank() }?.let { setNotes.getOrPut(key) { mutableMapOf() }[idx] = it }
-            str("RPE").toDoubleOrNull()?.let { rpes.getOrPut(key) { mutableMapOf() }[idx] = it }
+            str("Notes").takeIf { it.isNotBlank() }?.let { setNotes.getOrPut(key) { mutableMapOf() }[position] = it }
+            str("RPE").toDoubleOrNull()?.let { rpes.getOrPut(key) { mutableMapOf() }[position] = it }
             sets += ParsedSet(
                 exerciseName = str("Exercise Name"),
                 setIndex = idx,
@@ -320,8 +321,8 @@ object CsvWorkoutReader {
                 // session's PRIVATE note at merge time. Per-set Notes ride
                 // their set.
                 notes = workoutNotes[key] ?: "",
-                sets = sets.map { s ->
-                    s.copy(rpe = rpeMap?.get(s.setIndex), notes = notes?.get(s.setIndex) ?: "")
+                sets = sets.mapIndexed { i, s ->
+                    s.copy(rpe = rpeMap?.get(i), notes = notes?.get(i) ?: "")
                 },
             )
         }

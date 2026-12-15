@@ -78,7 +78,7 @@ class SetSchemeTest {
         assertEquals(SetScheme(), SetScheme.decode("t=no_such_scheme"))
         // Out-of-range figures are clamped, never trusted.
         val wild = SetScheme.decode("t=top_backoff;bo=99;bp=1;tr=0-900;rt=5")
-        assertEquals(SetScheme.MAX_BACKOFF_SETS, wild.backoffSets)
+        assertEquals(MesocycleRules.MAX_TARGET_SETS - 1, wild.backoffSets)
         assertEquals(SetScheme.PERCENT_RANGE.first, wild.backoffPercent)
         assertEquals(1..100, wild.topReps)
         assertEquals(SetScheme.REST_RANGE_SEC.first, wild.restAfterTopSec)
@@ -119,6 +119,26 @@ class SetSchemeTest {
         assertEquals(3, SetScheme(type = SchemeType.TOP_BACKOFF).fitTo(4).backoffSets)
         assertEquals(SetScheme(), SetScheme(type = SchemeType.CUSTOM, custom = listOf(SetKind.TOP, SetKind.BACKOFF)).fitTo(3))
         assertEquals(2, SetScheme(type = SchemeType.DROPS, dropSets = 3).fitTo(2).dropSets)
+    }
+
+    @Test
+    fun `a weekly prescription fits exactly and survives the column`() {
+        assertEquals(0, SetScheme(type = SchemeType.TOP_BACKOFF).fitToPrescription(1).backoffSets)
+        assertEquals(19, SetScheme(type = SchemeType.TOP_BACKOFF).fitToPrescription(20).backoffSets)
+        assertEquals(0, SetScheme(type = SchemeType.REVERSE_PYRAMID).fitToPrescription(1).pyramidSets)
+        assertEquals(19, SetScheme(type = SchemeType.REVERSE_PYRAMID).fitToPrescription(20).pyramidSets)
+        assertEquals(1, SetScheme(type = SchemeType.TOP_BACKOFF).fitToPrescription(1).workingSets(1))
+        assertEquals(20, SetScheme(type = SchemeType.REVERSE_PYRAMID).fitToPrescription(20).workingSets(20))
+        // The saved-routine fit is unchanged: a lone set keeps its back-off and ten remains the most.
+        assertEquals(1, SetScheme(type = SchemeType.TOP_BACKOFF).fitTo(1).backoffSets)
+        assertEquals(SetScheme.MAX_BACKOFF_SETS, SetScheme(type = SchemeType.TOP_BACKOFF).fitTo(20).backoffSets)
+        // What a weekly fit wrote survives the column, so a started trial reads back its own set count.
+        for (secondary in listOf(0, 1, 10, 19)) {
+            val backoffs = SetScheme(type = SchemeType.TOP_BACKOFF, backoffSets = secondary)
+            assertEquals(backoffs, SetScheme.decode(backoffs.encode()))
+            val pyramid = SetScheme(type = SchemeType.REVERSE_PYRAMID, pyramidSets = secondary)
+            assertEquals(pyramid, SetScheme.decode(pyramid.encode()))
+        }
     }
 
     // ---- back-off loads

@@ -209,6 +209,28 @@ class CsvWorkoutReaderTest {
     }
 
     @Test
+    fun strongSetNotesAndRpeFollowTheRowNotTheRestartingSetOrder() {
+        val csv = listOf(
+            "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,RPE",
+            "2025-04-29 12:00:00,Push,1h,Bench Press,1,60,5,,,First bench,8",
+            "2025-04-29 12:00:00,Push,1h,Bench Press,2,60,5,,,,",
+            "2025-04-29 12:00:00,Push,1h,Squat,1,100,5,,,Heavy squat,9",
+            "2025-04-29 12:00:00,Push,1h,Squat,2,100,5,,,,",
+        ).joinToString("\n")
+
+        val sets = CsvWorkoutReader.read(csv).workouts.single().sets
+
+        // Squat's set 1 must not overwrite Bench's set 1, nor Bench's bleed onto Squat.
+        assertEquals("First bench", sets[0].notes)
+        assertEquals(8.0, sets[0].rpe!!, 0.0001)
+        assertEquals("", sets[1].notes)
+        assertNull(sets[1].rpe)
+        assertEquals("Heavy squat", sets[2].notes)
+        assertEquals(9.0, sets[2].rpe!!, 0.0001)
+        assertNull(sets[3].rpe)
+    }
+
+    @Test
     fun hevyFixtureParsesTimestampsUnitsAndSetTypes() {
         val parsed = CsvWorkoutReader.read(fixture("hevy_synthetic.csv"))
         assertEquals(CsvWorkoutReader.Source.HEVY, parsed.source)

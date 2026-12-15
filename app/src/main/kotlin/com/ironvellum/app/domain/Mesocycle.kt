@@ -5,6 +5,8 @@ import java.time.LocalDate
 
 object MesocycleRules {
     const val MIN_WEEKS = 1
+    /** The most working sets one week's prescription may target. */
+    const val MAX_TARGET_SETS = 20
     const val MAX_WEEKS = 52
 
     fun thisMonday(today: LocalDate = LocalDate.now()): Long =
@@ -28,7 +30,7 @@ data class WeeklyPrescription(
 ) {
     init {
         require(week in MesocycleRules.MIN_WEEKS..MesocycleRules.MAX_WEEKS) { "Invalid mesocycle week: $week" }
-        require(targetSets == null || targetSets in 1..20) { "Invalid target sets" }
+    require(targetSets == null || targetSets in 1..MesocycleRules.MAX_TARGET_SETS) { "Invalid target sets" }
         require(repLow == null || repLow in 1..200) { "Invalid low rep target" }
         require(repHigh == null || repHigh in 1..200) { "Invalid high rep target" }
         require((repLow == null) == (repHigh == null)) { "Rep range needs both limits" }

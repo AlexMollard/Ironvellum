@@ -146,4 +146,33 @@ class SessionOverrideTest {
         val unloadedBackoff = fixed.copy(scheme = fixed.scheme.copy(backoffFixedKg = 0.0))
         assertEquals(0.0, SessionOverride(emptyMap(), deload = true).applyTo(unloadedBackoff, stepKg = 2.5).scheme.backoffFixedKg!!, 0.0)
     }
+
+    // ---------------------------------------------------------------------------- the weekly prescription
+
+    @Test
+    fun `a weekly set target lays out exactly that many working sets, top or pyramid`() {
+        for (sets in 1..20) {
+            val prescription = WeeklyPrescription(week = 1, targetSets = sets)
+            for (scheme in listOf(SetScheme(type = SchemeType.TOP_BACKOFF), SetScheme(type = SchemeType.REVERSE_PYRAMID))) {
+                val out = SessionOverride(emptyMap(), weeklyPrescription = prescription).applyTo(entry(scheme = scheme))
+                assertEquals(sets, out.targetSets)
+                assertEquals("$sets rows of ${scheme.type}", sets, out.scheme.workingSets(out.targetSets))
+                assertEquals("$sets rows of ${scheme.type}", sets, out.scheme.kinds(out.targetSets).size)
+            }
+        }
+    }
+
+    @Test
+    fun `one weekly set target is the top set alone`() {
+        val out = SessionOverride(emptyMap(), weeklyPrescription = WeeklyPrescription(week = 1, targetSets = 1))
+            .applyTo(entry(scheme = SetScheme(type = SchemeType.TOP_BACKOFF, backoffSets = 3)))
+        assertEquals(listOf(SetKind.TOP), out.scheme.kinds(out.targetSets))
+    }
+
+    @Test
+    fun `a weekly prescription without its own set count keeps the routine's fit`() {
+        val out = SessionOverride(emptyMap(), weeklyPrescription = WeeklyPrescription(week = 1, repLow = 4, repHigh = 6))
+            .applyTo(entry(sets = 1, scheme = SetScheme(type = SchemeType.TOP_BACKOFF, backoffSets = 1)))
+        assertEquals(2, out.scheme.workingSets(out.targetSets))
+    }
 }
