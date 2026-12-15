@@ -1355,4 +1355,32 @@ class MigrationForwardTest {
         }
     }
 
+    @Test
+    fun upgradeTo58KeepsExistingProgramsAndSetsWithoutInventingTargets() = runTest {
+        helper.createDatabase(dbName, 57).use { old ->
+            old.execSQL("INSERT INTO training_programs(id,name,active,mesocycleStartEpochDay,mesocycleWeeks,mesocycleDeloadWeeksMask) VALUES(7,'Strength',1,20000,6,4)")
+            old.execSQL("INSERT INTO sessions(id,label,startedAtMs,completedAtMs,xpAwarded,strengthScore,title,note,privateNote,imported,audience,deload) VALUES(9,'Pull',1000,2000,0,0,'','','',0,'private',0)")
+            old.execSQL("INSERT INTO set_logs(id,sessionId,exerciseId,exercisePosition,setIndex,reps,weightKg,modifiers,done,kind,warmupDone) VALUES(11,9,1,0,0,8,20,'',1,'WORKING',0)")
+        }
+        helper.runMigrationsAndValidate(dbName, 58, true, *IronvellumDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT name,active,mesocycleWeeks FROM training_programs WHERE id=7").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Strength", c.getString(0))
+                assertEquals(1, c.getInt(1))
+                assertEquals(6, c.getInt(2))
+            }
+            db.query("SELECT reps,targetRepLow,targetRepHigh,targetRir FROM set_logs WHERE id=11").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(8, c.getInt(0))
+                assertTrue(c.isNull(1))
+                assertTrue(c.isNull(2))
+                assertTrue(c.isNull(3))
+            }
+            db.query("SELECT COUNT(*) FROM mesocycle_week_prescriptions").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
 }

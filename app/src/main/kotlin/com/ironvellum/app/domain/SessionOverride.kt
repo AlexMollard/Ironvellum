@@ -101,9 +101,13 @@ data class EntryAdjust(val swap: Swap? = null, val lighten: Boolean = false) {
  * workout, so the end-of-workout "update the routine?" offer compares the workout with what it was meant to be
  * ([RiteSwap], [RoutineUpdate]) and stays quiet about these changes.
  */
-class SessionOverride(val entries: Map<Long, EntryAdjust>, val deload: Boolean = false) {
+class SessionOverride(
+    val entries: Map<Long, EntryAdjust>,
+    val deload: Boolean = false,
+    val weeklyPrescription: WeeklyPrescription? = null,
+) {
 
-    val isEmpty: Boolean get() = !deload && entries.values.all { it.isEmpty }
+    val isEmpty: Boolean get() = !deload && weeklyPrescription == null && entries.values.all { it.isEmpty }
 
     /** [entry] as the workout starts it. [repsCounted] says whether the lift (after any swap) is counted in reps. */
     fun applyTo(
@@ -115,20 +119,37 @@ class SessionOverride(val entries: Map<Long, EntryAdjust>, val deload: Boolean =
         kit: LoadKit? = null,
     ): PresetEntry {
         var out = entry
-        entries[entry.id]?.let { adjust ->
-            adjust.swap?.let {
-                out = out.copy(
-                    exerciseId = it.exerciseId, exerciseName = it.exerciseName, modifiers = it.modifiers,
-                    targetSets = it.sets, targetReps = it.reps, targetWeightKg = it.weightKg, scheme = SetScheme(),
-                )
-            }
-            if (adjust.lighten) out = Lighten.apply(out, repsCounted)
+        val adjust = entries[entry.id]
+        adjust?.swap?.let {
+            out = out.copy(
+                exerciseId = it.exerciseId, exerciseName = it.exerciseName, modifiers = it.modifiers,
+                targetSets = it.sets, targetReps = it.reps, targetWeightKg = it.weightKg, scheme = SetScheme(),
+            )
         }
+        weeklyPrescription?.let { prescription ->
+            if (repsCounted && prescription.hasOverride) {
+                val sets = prescription.targetSets ?: out.targetSets
+                val repLow = prescription.repLow
+                val repHigh = prescription.repHigh
+                val scheme = when {
+                    repLow == null -> out.scheme
+                    out.scheme.type == SchemeType.STRAIGHT || out.scheme.type == SchemeType.DROPS -> out.scheme.copy(workingReps = repLow..repHigh!!)
+                    out.scheme.type == SchemeType.TOP_BACKOFF -> out.scheme.copy(topReps = repLow..repHigh!!, backoffReps = repLow..repHigh)
+                    out.scheme.type == SchemeType.REVERSE_PYRAMID -> out.scheme.copy(topReps = repLow..repHigh!!)
+                    else -> SetScheme(warmupRamp = out.scheme.warmupRamp, workingReps = repLow..repHigh!!)
+                }.fitTo(sets)
+                out = out.copy(targetSets = sets, targetReps = repLow ?: out.targetReps, scheme = scheme)
+            }
+        }
+        if (adjust?.lighten == true) out = Lighten.apply(out, repsCounted)
         return if (deload) Deload.apply(out, assisted, stepKg, unit, kit) else out
     }
 
     fun encode(): String = buildList {
         if (deload) add("D\t1")
+        weeklyPrescription?.takeIf { it.hasOverride }?.let {
+            add("P\t${it.week}\t${it.targetSets ?: ""}\t${it.repLow ?: ""}\t${it.repHigh ?: ""}\t${it.rir ?: ""}")
+        }
         entries.filterValues { !it.isEmpty }.forEach { (id, a) ->
             val s = a.swap
             add(
@@ -150,10 +171,23 @@ class SessionOverride(val entries: Map<Long, EntryAdjust>, val deload: Boolean =
         fun decode(text: String?): SessionOverride {
             if (text.isNullOrBlank()) return NONE
             var deload = false
+            var prescription: WeeklyPrescription? = null
             val map = text.lines().mapNotNull { line ->
                 val f = line.split('\t')
                 if (f.size == 2 && f[0] == "D" && f[1] == "1") {
                     deload = true
+                    return@mapNotNull null
+                }
+                if (f.size == 6 && f[0] == "P") {
+                    prescription = runCatching {
+                        WeeklyPrescription(
+                            f[1].toInt(),
+                            f[2].toIntOrNull(),
+                            f[3].toIntOrNull(),
+                            f[4].toIntOrNull(),
+                            f[5].toIntOrNull(),
+                        )
+                    }.getOrNull()
                     return@mapNotNull null
                 }
                 if (f.size < 8) return@mapNotNull null
@@ -166,7 +200,7 @@ class SessionOverride(val entries: Map<Long, EntryAdjust>, val deload: Boolean =
                 }
                 id to EntryAdjust(swap, f[1] == "1")
             }.toMap()
-            return SessionOverride(map, deload)
+            return SessionOverride(map, deload, prescription)
         }
     }
 }

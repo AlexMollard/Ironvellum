@@ -22,7 +22,8 @@ object ExportWriter {
     // 17: a rite's complete weekday set; older readers must reject rather than keep only the legacy first day.
     // 18: completed or live workouts can carry a manual deload marker.
     // 19: saved programs preserve mesocycle start, duration and planned deload weeks.
-    const val FORMAT_VERSION = 19
+    // 20: mesocycles can carry per-week set, rep range and RIR prescriptions.
+    const val FORMAT_VERSION = 20
 
     /**
      * Version of the `settings` section, written beside it as `settingsVersion`. Kept apart from
@@ -84,7 +85,6 @@ object ExportWriter {
         val relicId: String = "",
         val refinements: Int = 0,
     )
-
     data class ProgramSnapshot(
         val id: Long,
         val name: String,
@@ -93,6 +93,7 @@ object ExportWriter {
         val mesocycleStartEpochDay: Long? = null,
         val mesocycleWeeks: Int = 0,
         val mesocycleDeloadWeeksMask: Long = 0,
+        val weeklyPrescriptions: List<WeeklyPrescription> = emptyList(),
     )
 
     fun write(
@@ -154,6 +155,19 @@ object ExportWriter {
                 program.mesocycleStartEpochDay?.let { append(",\"mesocycleStartEpochDay\":$it") }
                 if (program.mesocycleWeeks != 0) append(",\"mesocycleWeeks\":${program.mesocycleWeeks}")
                 if (program.mesocycleDeloadWeeksMask != 0L) append(",\"mesocycleDeloadWeeksMask\":${program.mesocycleDeloadWeeksMask}")
+                if (program.weeklyPrescriptions.isNotEmpty()) {
+                    append(",\"weeklyPrescriptions\":[")
+                    program.weeklyPrescriptions.forEachIndexed { j, plan ->
+                        if (j > 0) append(',')
+                        append("{\"week\":${plan.week}")
+                        plan.targetSets?.let { append(",\"targetSets\":$it") }
+                        plan.repLow?.let { append(",\"repLow\":$it") }
+                        plan.repHigh?.let { append(",\"repHigh\":$it") }
+                        plan.rir?.let { append(",\"rir\":$it") }
+                        append('}')
+                    }
+                    append(']')
+                }
                 append('}')
             }
             append(']')
@@ -459,6 +473,9 @@ object ExportWriter {
                 set.supersetGroup?.let { append(",\"supersetGroup\":").append(it) }
                 // v11, only for a rated set: an unrated set stays byte-identical to v9.
                 set.rpe?.let { append(",\"rpe\":").append(it) }
+                set.targetRepLow?.let { append(",\"targetRepLow\":").append(it) }
+                set.targetRepHigh?.let { append(",\"targetRepHigh\":").append(it) }
+                set.targetRir?.let { append(",\"targetRir\":").append(it) }
                 append("}")
             }
             append("]}")

@@ -109,6 +109,16 @@ object ExportReader {
                     startEpochDay,
                     weeks,
                     deloadWeeksMask,
+                    (value.arr("weeklyPrescriptions") ?: emptyList()).map { raw ->
+                        val plan = raw as Obj
+                        WeeklyPrescription(
+                            plan.int("week") ?: fail("weekly prescription missing week"),
+                            plan.int("targetSets"),
+                            plan.int("repLow"),
+                            plan.int("repHigh"),
+                            plan.int("rir"),
+                        )
+                    },
                 )
             },
             sessions = (root.arr("sessions") ?: fail("missing sessions")).map { readSession(it as Obj) },
@@ -260,6 +270,9 @@ object ExportReader {
             supersetGroup = set.int("supersetGroup"),
             // v11, only for a rated set: an older archive has none.
             rpe = set.int("rpe"),
+            targetRepLow = set.int("targetRepLow"),
+            targetRepHigh = set.int("targetRepHigh"),
+            targetRir = set.int("targetRir"),
         )
     }
 

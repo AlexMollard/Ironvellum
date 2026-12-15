@@ -34,6 +34,8 @@ import com.ironvellum.app.data.db.OwnedCrestFrameEntity
 import com.ironvellum.app.data.db.PresetDao
 import com.ironvellum.app.data.db.TrainingProgramDao
 import com.ironvellum.app.data.db.TrainingProgramEntity
+import com.ironvellum.app.data.db.MesocycleWeekPrescriptionDao
+import com.ironvellum.app.data.db.MesocycleWeekPrescriptionEntity
 import com.ironvellum.app.data.db.PresetEntity
 import com.ironvellum.app.data.db.PresetEntryEntity
 import com.ironvellum.app.data.db.ProfileDao
@@ -71,6 +73,7 @@ import com.ironvellum.app.data.db.ProgressPhotoEntity
         SessionPreparationEntity::class,
         ExerciseEntity::class,
         TrainingProgramEntity::class,
+        MesocycleWeekPrescriptionEntity::class,
         PresetEntity::class,
         PresetEntryEntity::class,
         SessionEntity::class,
@@ -98,8 +101,9 @@ abstract class IronvellumDatabase : RoomDatabase() {
     internal abstract fun localConnectorDao(): LocalConnectorDao
     abstract fun preparationDao(): PreparationDao
     abstract fun exerciseDao(): ExerciseDao
-    abstract fun presetDao(): PresetDao
     abstract fun trainingProgramDao(): TrainingProgramDao
+    abstract fun presetDao(): PresetDao
+    abstract fun mesocycleWeekPrescriptionDao(): MesocycleWeekPrescriptionDao
     abstract fun sessionDao(): SessionDao
     abstract fun statDao(): StatDao
     abstract fun profileDao(): ProfileDao
@@ -115,7 +119,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
 
     companion object {
         /** Bump together with a new Migration in MIGRATIONS; single source for tests too. */
-        const val VERSION = 57
+        const val VERSION = 58
 
         /**
          * When a sealed trial was amended, and what it paid when sealed (the
@@ -817,6 +821,20 @@ abstract class IronvellumDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_57_58 = object : Migration(57, 58) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""CREATE TABLE IF NOT EXISTS mesocycle_week_prescriptions (
+                    programId INTEGER NOT NULL, week INTEGER NOT NULL, targetSets INTEGER,
+                    repLow INTEGER, repHigh INTEGER, rir INTEGER,
+                    PRIMARY KEY(programId, week),
+                    FOREIGN KEY(programId) REFERENCES training_programs(id) ON UPDATE NO ACTION ON DELETE CASCADE)""")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_mesocycle_week_prescriptions_programId ON mesocycle_week_prescriptions (programId)")
+                db.execSQL("ALTER TABLE set_logs ADD COLUMN targetRepLow INTEGER")
+                db.execSQL("ALTER TABLE set_logs ADD COLUMN targetRepHigh INTEGER")
+                db.execSQL("ALTER TABLE set_logs ADD COLUMN targetRir INTEGER")
+            }
+        }
+
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_11_12,
             MIGRATION_12_13,
@@ -864,6 +882,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
             MIGRATION_54_55,
             MIGRATION_55_56,
             MIGRATION_56_57,
+            MIGRATION_57_58,
         )
 
         const val NAME = "ironvellum.db"

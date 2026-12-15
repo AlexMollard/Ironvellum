@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,6 +67,7 @@ import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.PlannedPreset
 import com.ironvellum.app.domain.MesocycleRules
 import com.ironvellum.app.domain.MesocycleStatus
+import com.ironvellum.app.domain.WeeklyPrescription
 import com.ironvellum.app.domain.ProgramRules
 import com.ironvellum.app.domain.RoutineCode
 import com.ironvellum.app.domain.SessionClock
@@ -210,8 +212,8 @@ class PresetsViewModel(
         onDone()
     }
 
-    fun configureMesocycle(programId: Long, weeks: Int, deloadWeeks: Set<Int>, onDone: () -> Unit) = viewModelScope.launchGuarded("configure mesocycle") {
-        if (repo.configureMesocycle(programId, weeks, deloadWeeks)) onDone()
+    fun configureMesocycle(programId: Long, weeks: Int, deloadWeeks: Set<Int>, prescriptions: List<WeeklyPrescription>, onDone: () -> Unit) = viewModelScope.launchGuarded("configure mesocycle") {
+        if (repo.configureMesocycle(programId, weeks, deloadWeeks, prescriptions)) onDone()
     }
 
     fun restartMesocycle(programId: Long, onDone: () -> Unit) = viewModelScope.launchGuarded("restart mesocycle") {
@@ -555,7 +557,7 @@ fun PresetsScreen(
     if (showMesocycle && activeProgram != null) {
         MesocycleEditorDialog(
             program = activeProgram,
-            onSave = { weeks, deloadWeeks -> viewModel.configureMesocycle(activeProgram.id, weeks, deloadWeeks) { showMesocycle = false } },
+            onSave = { weeks, deloadWeeks, prescriptions -> viewModel.configureMesocycle(activeProgram.id, weeks, deloadWeeks, prescriptions) { showMesocycle = false } },
             onRestart = { viewModel.restartMesocycle(activeProgram.id) { showMesocycle = false } },
             onClear = { viewModel.clearMesocycle(activeProgram.id) { showMesocycle = false } },
             onDismiss = { showMesocycle = false },
@@ -573,10 +575,33 @@ fun PresetsScreen(
     }
 }
 
+private data class WeekPrescriptionDraft(
+    val sets: String = "",
+    val repLow: String = "",
+    val repHigh: String = "",
+    val rir: String = "",
+) {
+    val valid: Boolean get() {
+        val low = repLow.toIntOrNull()
+        val high = repHigh.toIntOrNull()
+        return (sets.isBlank() || sets.toIntOrNull() in 1..20) &&
+            ((repLow.isBlank() && repHigh.isBlank()) || (low != null && high != null && low in 1..200 && high in 1..200 && low <= high)) &&
+            (rir.isBlank() || rir.toIntOrNull() in 0..5)
+    }
+
+    fun plan(week: Int): WeeklyPrescription = WeeklyPrescription(
+        week = week,
+        targetSets = sets.toIntOrNull(),
+        repLow = repLow.toIntOrNull(),
+        repHigh = repHigh.toIntOrNull(),
+        rir = rir.toIntOrNull(),
+    )
+}
+
 @Composable
 internal fun MesocycleEditorDialog(
     program: TrainingProgram,
-    onSave: (Int, Set<Int>) -> Unit,
+    onSave: (Int, Set<Int>, List<WeeklyPrescription>) -> Unit,
     onRestart: () -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
@@ -584,7 +609,22 @@ internal fun MesocycleEditorDialog(
     val cycle = program.mesocycle
     var weeksText by rememberSaveable(program.id) { mutableStateOf(cycle?.weeks?.toString() ?: "6") }
     var deloadWeeksMask by rememberSaveable(program.id) { mutableLongStateOf(cycle?.deloadWeeksMask ?: 0L) }
+    var selectedWeek by rememberSaveable(program.id) { mutableIntStateOf(program.weeklyPrescriptions.firstOrNull()?.week ?: 1) }
+    var drafts by remember(program.id) {
+        mutableStateOf(program.weeklyPrescriptions.associate { plan ->
+            plan.week to WeekPrescriptionDraft(plan.targetSets?.toString().orEmpty(), plan.repLow?.toString().orEmpty(), plan.repHigh?.toString().orEmpty(), plan.rir?.toString().orEmpty())
+        })
+    }
     val weeks = weeksText.toIntOrNull()?.takeIf { it in MesocycleRules.MIN_WEEKS..MesocycleRules.MAX_WEEKS }
+    val effectiveWeek = selectedWeek.coerceAtMost(weeks ?: 1)
+    val selectedDraft = drafts[effectiveWeek] ?: WeekPrescriptionDraft()
+    fun updateDraft(change: (WeekPrescriptionDraft) -> WeekPrescriptionDraft) {
+        drafts = drafts + (effectiveWeek to change(selectedDraft))
+    }
+    val activeDrafts = weeks?.let { drafts.filterKeys { week -> week in 1..it } }.orEmpty()
+    val plans = if (weeks == null || activeDrafts.any { !it.value.valid }) null else (1..weeks).mapNotNull { week ->
+        activeDrafts[week]?.takeIf { draft -> draft.sets.isNotBlank() || draft.repLow.isNotBlank() || draft.rir.isNotBlank() }?.plan(week)
+    }
     val startEpochDay = cycle?.startEpochDay ?: MesocycleRules.thisMonday()
     val status = cycle?.state(LocalDate.now().toEpochDay())
     val dateFormat = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
@@ -617,6 +657,47 @@ internal fun MesocycleEditorDialog(
                             }
                         }
                     }
+                    Text(stringResource(R.string.periodization_title), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.periodization_hint), style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        (1..weeks).forEach { week ->
+                            InkChip(stringResource(R.string.mesocycle_week, week), selected = week == effectiveWeek) { selectedWeek = week }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = selectedDraft.sets,
+                        onValueChange = { updateDraft { draft -> draft.copy(sets = it.filter(Char::isDigit).take(2)) } },
+                        label = { Text(stringResource(R.string.periodization_sets)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = selectedDraft.repLow,
+                            onValueChange = { updateDraft { draft -> draft.copy(repLow = it.filter(Char::isDigit).take(3)) } },
+                            label = { Text(stringResource(R.string.periodization_rep_low)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = selectedDraft.repHigh,
+                            onValueChange = { updateDraft { draft -> draft.copy(repHigh = it.filter(Char::isDigit).take(3)) } },
+                            label = { Text(stringResource(R.string.periodization_rep_high)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    OutlinedTextField(
+                        value = selectedDraft.rir,
+                        onValueChange = { updateDraft { draft -> draft.copy(rir = it.filter(Char::isDigit).take(1)) } },
+                        label = { Text(stringResource(R.string.periodization_rir)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
                 if (cycle != null) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -637,11 +718,12 @@ internal fun MesocycleEditorDialog(
             }
         },
         confirmButton = {
-            IronvellumButton(label = stringResource(R.string.mesocycle_save), enabled = weeks != null, onClick = {
+            IronvellumButton(label = stringResource(R.string.mesocycle_save), enabled = plans != null, onClick = {
                 weeks?.let { validWeeks ->
                     onSave(
                         validWeeks,
                         (1..validWeeks).filterTo(linkedSetOf()) { week -> deloadWeeksMask and (1L shl (week - 1)) != 0L },
+                        plans.orEmpty(),
                     )
                 }
             })

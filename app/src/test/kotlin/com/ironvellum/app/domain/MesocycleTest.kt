@@ -43,4 +43,28 @@ class MesocycleTest {
     fun thisMondayUsesTheMondayOfAnyWeekday() {
         assertEquals(monday, MesocycleRules.thisMonday(LocalDate.of(2026, 1, 11)))
     }
+
+    @Test
+    fun weeklyPrescriptionChangesStraightSetsAndRepRange() {
+        val prescription = WeeklyPrescription(2, targetSets = 5, repLow = 6, repHigh = 8, rir = 2)
+        val override = SessionOverride(emptyMap(), weeklyPrescription = prescription)
+        val entry = PresetEntry(id = 7, exerciseId = 1, targetSets = 3, targetReps = 10, scheme = SetScheme())
+
+        val applied = override.applyTo(entry)
+
+        assertEquals(5, applied.targetSets)
+        assertEquals(6, applied.targetReps)
+        assertEquals(6..8, applied.scheme.workingReps)
+        assertEquals(prescription, SessionOverride.decode(override.encode()).weeklyPrescription)
+        val sparse = WeeklyPrescription(1, rir = 3)
+        assertEquals(sparse, SessionOverride.decode(SessionOverride(emptyMap(), weeklyPrescription = sparse).encode()).weeklyPrescription)
+    }
+
+    @Test
+    fun weeklyPrescriptionRejectsInvalidTargets() {
+        assertTrue(runCatching { WeeklyPrescription(1, targetSets = 0) }.isFailure)
+        assertTrue(runCatching { WeeklyPrescription(1, repLow = 10, repHigh = 6) }.isFailure)
+        assertTrue(runCatching { WeeklyPrescription(1, repLow = 6) }.isFailure)
+        assertTrue(runCatching { WeeklyPrescription(1, rir = 6) }.isFailure)
+    }
 }

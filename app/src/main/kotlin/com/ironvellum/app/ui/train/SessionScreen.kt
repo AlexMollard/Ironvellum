@@ -3612,6 +3612,20 @@ private fun ExerciseMenu(
  * un-log); the next set is the active row, with its steppers on one line and a
  * thin emerald bar; the rest wait, dimmer. Nothing here is boxed.
  */
+
+@Composable
+private fun weeklyTargetLine(set: SessionSet): String? {
+    if (set.warmup) return null
+    val parts = buildList {
+        val low = set.targetRepLow
+        val high = set.targetRepHigh
+        if (low != null && high != null) {
+            add(if (low == high) stringResource(R.string.periodization_session_reps, low) else stringResource(R.string.periodization_session_rep_range, low, high))
+        }
+        set.targetRir?.let { add(stringResource(R.string.periodization_session_rir, it)) }
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+}
 @Composable
 private fun TrialSetRow(
     set: SessionSet,
@@ -3683,6 +3697,14 @@ private fun TrialSetRow(
                     )
                 }
                 if (set.warmup) WarmupCompletion(set, warmupNumber, amend, onWarmupDone)
+            }
+            weeklyTargetLine(set)?.let { target ->
+                Text(
+                    stringResource(R.string.periodization_session_target, target),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = IronvellumColors.InkMuted,
+                    modifier = Modifier.padding(start = 36.dp, top = 2.dp, bottom = 2.dp),
+                )
             }
             // A hold or duration counts down to its figure and a distance run has a stopwatch;
             // only on the set in hand, and only in the live trial.

@@ -37,6 +37,26 @@ data class TrainingProgramEntity(
 )
 
 @Entity(
+    tableName = "mesocycle_week_prescriptions",
+    foreignKeys = [ForeignKey(
+        entity = TrainingProgramEntity::class,
+        parentColumns = ["id"],
+        childColumns = ["programId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("programId", unique = false)],
+    primaryKeys = ["programId", "week"],
+)
+data class MesocycleWeekPrescriptionEntity(
+    val programId: Long,
+    val week: Int,
+    val targetSets: Int?,
+    val repLow: Int?,
+    val repHigh: Int?,
+    val rir: Int?,
+)
+
+@Entity(
     tableName = "presets",
     foreignKeys = [
         ForeignKey(
@@ -179,6 +199,9 @@ data class SetLogEntity(
     /** How hard the set was, RPE 5 to 10 ([com.ironvellum.app.domain.Effort]); null when never rated. RIR is 10 minus this. */
     val rpe: Int? = null,
     @ColumnInfo(defaultValue = "0") val warmupDone: Boolean = false,
+    val targetRepLow: Int? = null,
+    val targetRepHigh: Int? = null,
+    val targetRir: Int? = null,
 )
 
 @Entity(tableName = "stats")

@@ -97,6 +97,7 @@ data class TrainingProgram(
     val active: Boolean,
     val presetCount: Int,
     val mesocycle: Mesocycle? = null,
+    val weeklyPrescriptions: List<WeeklyPrescription> = emptyList(),
 )
 
 data class WorkoutPreset(
@@ -148,6 +149,9 @@ data class SessionSet(
     val rpe: Int? = null,
     /** A recorded warm-up checkoff; separate from [done], which counts working sets. */
     val warmupDone: Boolean = false,
+    val targetRepLow: Int? = null,
+    val targetRepHigh: Int? = null,
+    val targetRir: Int? = null,
 ) {
     /** A warm-up: the one kind that never counts. */
     val warmup: Boolean get() = kind == SetKind.WARMUP

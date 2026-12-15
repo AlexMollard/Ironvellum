@@ -19,6 +19,26 @@ object MesocycleRules {
         (MIN_WEEKS..totalWeeks).filterTo(linkedSetOf()) { week -> mask and (1L shl (week - 1)) != 0L }
 }
 
+data class WeeklyPrescription(
+    val week: Int,
+    val targetSets: Int? = null,
+    val repLow: Int? = null,
+    val repHigh: Int? = null,
+    val rir: Int? = null,
+) {
+    init {
+        require(week in MesocycleRules.MIN_WEEKS..MesocycleRules.MAX_WEEKS) { "Invalid mesocycle week: $week" }
+        require(targetSets == null || targetSets in 1..20) { "Invalid target sets" }
+        require(repLow == null || repLow in 1..200) { "Invalid low rep target" }
+        require(repHigh == null || repHigh in 1..200) { "Invalid high rep target" }
+        require((repLow == null) == (repHigh == null)) { "Rep range needs both limits" }
+        require(repLow == null || repLow <= repHigh!!) { "Rep range is reversed" }
+        require(rir == null || rir in 0..5) { "Invalid RIR target" }
+    }
+
+    val hasOverride: Boolean get() = targetSets != null || repLow != null || rir != null
+}
+
 data class Mesocycle(
     val startEpochDay: Long,
     val weeks: Int,

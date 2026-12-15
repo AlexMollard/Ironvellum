@@ -326,4 +326,30 @@ class ExportWriterTest {
         assertFalse(json.contains("settingsVersion"))
         assertEquals(0, ExportReader.read(json).getOrThrow().settingsVersion)
     }
+
+    @Test
+    fun weeklyWorkoutTargetsRoundTrip() {
+        val set = SessionSet(
+            exerciseId = 1,
+            exerciseName = "Bench Press",
+            setIndex = 0,
+            reps = 6,
+            targetRepLow = 6,
+            targetRepHigh = 8,
+            targetRir = 2,
+        )
+        val json = ExportWriter.write(
+            profile = PlayerProfile(),
+            trainingMode = TrainingMode.STRENGTH,
+            presets = emptyList(),
+            sessions = listOf(WorkoutSession(id = 1, label = "Week 1", startedAtMs = 1) to listOf(set)),
+            stats = emptyList(),
+            titles = emptyList(),
+            skills = emptyList(),
+            healthDays = emptyList(),
+            exportedAtMs = 2,
+        )
+
+        assertEquals(set, ExportReader.read(json).getOrThrow().sessions.single().second.single())
+    }
 }

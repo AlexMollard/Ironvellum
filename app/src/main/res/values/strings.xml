@@ -2238,6 +2238,16 @@
     <string name="mesocycle_repeat">Repeat cycle</string>
     <string name="mesocycle_restart">Restart cycle</string>
     <string name="mesocycle_remove">Return to repeating routine</string>
+    <string name="periodization_title">Weekly prescriptions</string>
+    <string name="periodization_hint">Leave a field blank to keep each exercise’s saved target.</string>
+    <string name="periodization_sets">Working sets</string>
+    <string name="periodization_rep_low">Rep range low</string>
+    <string name="periodization_rep_high">Rep range high</string>
+    <string name="periodization_rir">Target RIR (0–5)</string>
+    <string name="periodization_session_target">Target: %1$s</string>
+    <string name="periodization_session_reps" tools:ignore="PluralsCandidate">%1$d reps</string>
+    <string name="periodization_session_rep_range" tools:ignore="PluralsCandidate">%1$d–%2$d reps</string>
+    <string name="periodization_session_rir">%1$d RIR</string>
 
     <string name="setssheet_tile_reverse_pyramid">Reverse pyramid</string>
     <string name="setssheet_role_pyramid">Descending sets</string>

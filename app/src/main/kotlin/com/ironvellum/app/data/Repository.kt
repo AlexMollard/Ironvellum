@@ -82,6 +82,8 @@ import com.ironvellum.app.domain.BodyShare
 import com.ironvellum.app.domain.MovementDifficulty
 import com.ironvellum.app.domain.Mesocycle
 import com.ironvellum.app.domain.MesocycleRules
+import com.ironvellum.app.domain.MesocycleStatus
+import com.ironvellum.app.domain.WeeklyPrescription
 import com.ironvellum.app.domain.MuscleGroup
 import com.ironvellum.app.domain.PlannedPreset
 import com.ironvellum.app.domain.MuscleMap
@@ -128,6 +130,7 @@ import com.ironvellum.app.domain.SealedEdit
 import com.ironvellum.app.domain.SealedReopen
 import com.ironvellum.app.domain.TrainingProgram
 import com.ironvellum.app.data.db.TrainingProgramEntity
+import com.ironvellum.app.data.db.MesocycleWeekPrescriptionEntity
 import com.ironvellum.app.domain.TrialDraft
 import com.ironvellum.app.domain.SkillClaimResult
 import com.ironvellum.app.domain.SkillPractice
@@ -320,6 +323,7 @@ class Repository(
     val preparations: PreparationRepository = PreparationRepository(db, warmupStore)
     private val exerciseDao = db.exerciseDao()
     private val programDao = db.trainingProgramDao()
+    private val mesocycleWeekDao = db.mesocycleWeekPrescriptionDao()
     private val presetDao = db.presetDao()
     private val sessionDao = db.sessionDao()
     private val statDao = db.statDao()
@@ -630,13 +634,29 @@ class Repository(
     )
 
     // ---------------------------------------------------------------- presets
-    fun observePrograms(): Flow<List<TrainingProgram>> = combine(programDao.observeAll(), presetDao.observeAllPresets()) { programs, presets ->
-        programs.map { program -> TrainingProgram(program.id, program.name, program.active, presets.count { it.preset.programId == program.id }, program.mesocycle()) }
+    fun observePrograms(): Flow<List<TrainingProgram>> = combine(
+        programDao.observeAll(),
+        presetDao.observeAllPresets(),
+        mesocycleWeekDao.observeAll(),
+    ) { programs, presets, weeks ->
+        programs.map { program ->
+            TrainingProgram(
+                program.id,
+                program.name,
+                program.active,
+                presets.count { it.preset.programId == program.id },
+                program.mesocycle(),
+                weeks.filter { it.programId == program.id }.sortedBy { it.week }.map { it.toDomain() },
+            )
+        }
     }
 
     private fun TrainingProgramEntity.mesocycle(): Mesocycle? = mesocycleStartEpochDay?.let {
         Mesocycle(it, mesocycleWeeks, mesocycleDeloadWeeksMask)
     }
+
+    private fun MesocycleWeekPrescriptionEntity.toDomain() =
+        WeeklyPrescription(week, targetSets, repLow, repHigh, rir)
 
     suspend fun createTrainingProgram(name: String, activate: Boolean = true): Long = db.withTransaction {
         val cleaned = name.trim().take(80)
@@ -645,18 +665,29 @@ class Repository(
         programDao.insert(TrainingProgramEntity(name = cleaned, active = activate || programDao.active() == null))
     }
 
-    suspend fun configureMesocycle(programId: Long, weeks: Int, deloadWeeks: Set<Int>): Boolean = db.withTransaction {
+    suspend fun configureMesocycle(
+        programId: Long,
+        weeks: Int,
+        deloadWeeks: Set<Int>,
+        prescriptions: List<WeeklyPrescription> = emptyList(),
+    ): Boolean = db.withTransaction {
         val program = programDao.byId(programId) ?: return@withTransaction false
         val cycle = Mesocycle(
             startEpochDay = program.mesocycleStartEpochDay ?: MesocycleRules.thisMonday(),
             weeks = weeks,
             deloadWeeksMask = MesocycleRules.encodeDeloadWeeks(deloadWeeks),
         )
+        val valid = prescriptions.filter { it.hasOverride }.distinctBy { it.week }
+        require(valid.all { it.week in 1..weeks }) { "Prescription week exceeds mesocycle" }
         programDao.update(program.copy(
             mesocycleStartEpochDay = cycle.startEpochDay,
             mesocycleWeeks = cycle.weeks,
             mesocycleDeloadWeeksMask = cycle.deloadWeeksMask,
         ))
+        mesocycleWeekDao.clearProgram(programId)
+        mesocycleWeekDao.upsertAll(valid.map {
+            MesocycleWeekPrescriptionEntity(programId, it.week, it.targetSets, it.repLow, it.repHigh, it.rir)
+        })
         true
     }
 
@@ -669,6 +700,7 @@ class Repository(
 
     suspend fun clearMesocycle(programId: Long): Boolean = db.withTransaction {
         val program = programDao.byId(programId) ?: return@withTransaction false
+        mesocycleWeekDao.clearProgram(programId)
         programDao.update(program.copy(mesocycleStartEpochDay = null, mesocycleWeeks = 0, mesocycleDeloadWeeksMask = 0))
         true
     }
@@ -1417,6 +1449,7 @@ class Repository(
     private fun SetLogEntity.asSet() = SessionSet(
         id = id, exerciseId = exerciseId, exercisePosition = exercisePosition, setIndex = setIndex, reps = reps,
         weightKg = weightKg, done = done, durationSec = durationSec, kind = setKind(), warmupDone = warmupDone,
+        targetRepLow = targetRepLow, targetRepHigh = targetRepHigh, targetRir = targetRir,
     )
 
     /**
@@ -1478,11 +1511,17 @@ class Repository(
      * update the rite stays quiet about changes the lifter chose here.
      */
     suspend fun startSessionFromPreset(presetId: Long, override: SessionOverride = SessionOverride.NONE): Long {
-        val programId = presetDao.presetWithEntries(presetId)?.preset?.programId
-        val plannedDeload = programId?.let { programDao.byId(it) }?.mesocycle()?.state(LocalDate.now().toEpochDay())?.deloadWeek == true
-        val effective = if ((plannedDeload || deloadWeek?.isEnabled() == true) && !override.deload) {
-            SessionOverride(override.entries, deload = true)
-        } else override
+        val program = presetDao.presetWithEntries(presetId)?.preset?.programId?.let { programDao.byId(it) }
+        val cycleState = program?.mesocycle()?.state(LocalDate.now().toEpochDay())
+        val currentWeek = cycleState?.takeIf { it.status == MesocycleStatus.ACTIVE }?.currentWeek
+        val prescription = override.weeklyPrescription ?: if (program != null && currentWeek != null) {
+            mesocycleWeekDao.get(program.id, currentWeek)?.toDomain()
+        } else null
+        val effective = SessionOverride(
+            override.entries,
+            deload = cycleState?.deloadWeek == true || deloadWeek?.isEnabled() == true || override.deload,
+            weeklyPrescription = prescription,
+        )
         var resumed = false
         val sessionId = db.withTransaction {
             claimLiveSession()?.let { resumed = true; return@withTransaction it }
@@ -1504,6 +1543,7 @@ class Repository(
                 xpAwarded = 0,
             ),
         )
+        val weekly = override.weeklyPrescription
         // A warm-up exercise is not a set row: it is ticked in the trial's warm-up step, so it never reaches the log,
         // the score, the records or the progression, and the worked entries are numbered without it.
         val working = pw.working.map { it.under(override) }
@@ -1517,6 +1557,7 @@ class Repository(
             val exercise = exerciseById[entry.exerciseId]
             val metric = runCatching { ExerciseMetric.valueOf(exercise?.metric ?: "REPS") }
                 .getOrDefault(ExerciseMetric.REPS)
+            val periodization = weekly?.takeIf { metric == ExerciseMetric.REPS }
             // A scheme lays the lift's sets out its own way. Only counted-in-reps lifts take one (a hold, like
             // any activity, is Straight), and a superset takes no drops: its members take turns, so a drop's
             // "straight on" has nowhere to go.
@@ -1528,7 +1569,7 @@ class Repository(
                 }
             }
             if (exercise != null && (!scheme.isStraight || scheme.warmupRamp)) {
-                return@flatMapIndexed schemeSets(sessionId, entryPos, entry, exercise, scheme, groups[entryPos])
+                return@flatMapIndexed schemeSets(sessionId, entryPos, entry, exercise, scheme, groups[entryPos], periodization)
             }
             val target = SessionClock.prescription(metric, entry.targetReps, entry.targetWeightKg, weighted = exercise?.isWeighted == true)
             (0 until entry.targetSets).map { index ->
@@ -1544,6 +1585,9 @@ class Repository(
                     weightKg = target.weightKg,
                     done = false,
                     supersetGroup = groups[entryPos],
+                    targetRepLow = periodization?.repLow,
+                    targetRepHigh = periodization?.repHigh,
+                    targetRir = periodization?.rir,
                 )
             }
         }
@@ -1554,7 +1598,7 @@ class Repository(
 
     /** This entry as [override] makes it for one workout; the entry itself is a row of the rite and is never written. */
     private suspend fun PresetEntryEntity.under(override: SessionOverride): PresetEntryEntity {
-        if (override.entries[id] == null && !override.deload) return this
+        if (override.entries[id] == null && !override.deload && override.weeklyPrescription == null) return this
         val entry = PresetEntry(
             id = id, exerciseId = exerciseId, targetSets = targetSets, targetReps = targetReps, targetWeightKg = targetWeightKg,
             modifiers = modifiers, position = position, supersetGroup = supersetGroup, scheme = SetScheme.decode(setScheme), warmup = warmup,
@@ -1580,7 +1624,7 @@ class Repository(
     private suspend fun beganWith(sessionId: Long, pw: PresetWithEntries): List<PresetEntryEntity> {
         val session = sessionDao.byId(sessionId)
         val saved = adjustments.get(sessionId)
-        val override = if (session?.deload == true && !saved.deload) SessionOverride(saved.entries, deload = true) else saved
+        val override = if (session?.deload == true && !saved.deload) SessionOverride(saved.entries, deload = true, weeklyPrescription = saved.weeklyPrescription) else saved
         return pw.working.map { it.under(override) }
     }
 
@@ -1640,6 +1684,7 @@ class Repository(
         exercise: ExerciseEntity,
         scheme: SetScheme,
         group: Int?,
+        prescription: WeeklyPrescription?,
     ): List<SetLogEntity> {
         val kit = loadKit()
         val lift = liftLoadingFor(exercise, kit)
@@ -1669,6 +1714,9 @@ class Repository(
             done = false,
             kind = kind.name,
             supersetGroup = group,
+            targetRepLow = prescription?.repLow.takeIf { kind != SetKind.WARMUP },
+            targetRepHigh = prescription?.repHigh.takeIf { kind != SetKind.WARMUP },
+            targetRir = prescription?.rir.takeIf { kind != SetKind.WARMUP },
         )
         return ramp.mapIndexed { i, step -> row(i, SetKind.WARMUP, step.reps, step.weightKg) } +
             planned.mapIndexed { i, set -> row(ramp.size + i, set.kind, set.reps, set.weightKg) }
@@ -2878,6 +2926,9 @@ class Repository(
             supersetGroup = supersetGroup,
             rpe = rpe,
             warmupDone = isWarmup && warmupDone,
+            targetRepLow = targetRepLow,
+            targetRepHigh = targetRepHigh,
+            targetRir = targetRir,
         )
 
     private fun SessionWithSets.toHistoryRow(names: Map<Long, String>): Pair<WorkoutSession, List<SessionSet>> =
@@ -4017,6 +4068,7 @@ class Repository(
                     entries = pw.entries.sortedBy { it.position }.map { it.toPresetEntry(names) },
                 )
             }
+            val weekPlans = mesocycleWeekDao.observeAll().first().groupBy { it.programId }
             val programs = programDao.observeAll().first().map { program ->
                 ExportWriter.ProgramSnapshot(
                     program.id,
@@ -4026,6 +4078,7 @@ class Repository(
                     program.mesocycleStartEpochDay,
                     program.mesocycleWeeks,
                     program.mesocycleDeloadWeeksMask,
+                    weekPlans[program.id].orEmpty().sortedBy { it.week }.map { it.toDomain() },
                 )
             }
             val notesBySession = sessionDao.allExerciseNotes().groupBy { it.sessionId }
@@ -4346,13 +4399,18 @@ class Repository(
                     val cycle = snapshot.mesocycleStartEpochDay?.let {
                         Mesocycle(it, snapshot.mesocycleWeeks, snapshot.mesocycleDeloadWeeksMask)
                     }
-                    snapshot.id to programDao.insert(TrainingProgramEntity(
+                    val restoredId = programDao.insert(TrainingProgramEntity(
                         name = snapshot.name,
                         active = active,
                         mesocycleStartEpochDay = cycle?.startEpochDay,
                         mesocycleWeeks = cycle?.weeks ?: 0,
                         mesocycleDeloadWeeksMask = cycle?.deloadWeeksMask ?: 0,
                     ))
+                    require(snapshot.weeklyPrescriptions.all { it.week in 1..(cycle?.weeks ?: 0) }) { "weekly prescription outside mesocycle" }
+                    mesocycleWeekDao.upsertAll(snapshot.weeklyPrescriptions.filter { it.hasOverride }.map {
+                        MesocycleWeekPrescriptionEntity(restoredId, it.week, it.targetSets, it.repLow, it.repHigh, it.rir)
+                    })
+                    snapshot.id to restoredId
                 }
                 if (!foundActive) {
                     val first = programDao.observeAll().first().first()
@@ -4481,6 +4539,9 @@ class Repository(
                                 supersetGroup = s.supersetGroup,
                                 rpe = Effort.clamp(s.rpe),
                                 warmupDone = s.warmup && s.warmupDone,
+                                targetRepLow = s.targetRepLow,
+                                targetRepHigh = s.targetRepHigh,
+                                targetRir = s.targetRir,
                             )
                         },
                     ).size

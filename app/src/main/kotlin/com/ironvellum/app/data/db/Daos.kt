@@ -112,6 +112,21 @@ interface TrainingProgramDao {
 }
 
 @Dao
+interface MesocycleWeekPrescriptionDao {
+    @Query("SELECT * FROM mesocycle_week_prescriptions")
+    fun observeAll(): Flow<List<MesocycleWeekPrescriptionEntity>>
+
+    @Query("SELECT * FROM mesocycle_week_prescriptions WHERE programId = :programId AND week = :week LIMIT 1")
+    suspend fun get(programId: Long, week: Int): MesocycleWeekPrescriptionEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(rows: List<MesocycleWeekPrescriptionEntity>)
+
+    @Query("DELETE FROM mesocycle_week_prescriptions WHERE programId = :programId")
+    suspend fun clearProgram(programId: Long)
+}
+
+@Dao
 interface PresetDao {
     @Transaction
     @Query("SELECT p.* FROM presets p JOIN training_programs g ON g.id = p.programId WHERE g.active = 1 ORDER BY p.name")
