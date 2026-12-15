@@ -123,6 +123,20 @@ class ExportRoundTripTest {
     }
 
     @Test
+    fun multipleTrainingProgramsAndTheActiveChoiceSurviveRestore() = runTest {
+        val original = repo.observePrograms().first().single()
+        repo.createTrainingProgram("Strength block")
+        val saved = repo.exportJson()
+        repo.activateTrainingProgram(original.id)
+        repo.importArchive(saved).getOrThrow()
+        val programs = repo.observePrograms().first()
+        assertEquals(2, programs.size)
+        assertEquals("Strength block", programs.single { it.active }.name)
+        assertTrue(repo.activateTrainingProgram(programs.single { it.name == original.name }.id))
+        assertEquals(4, repo.observePresets().first().size)
+    }
+
+    @Test
     fun restoringOnTheSameDatabasePreservesSessionIdsAndWatermarks() = runTest {
         val bench = db.exerciseDao().byName("Bench Press")!!.id
         val id = repo.startFreeformSession("Keep cloud identity")

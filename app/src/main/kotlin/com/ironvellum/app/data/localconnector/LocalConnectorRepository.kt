@@ -141,7 +141,8 @@ internal class LocalConnectorRepository(private val db: IronvellumDatabase, priv
             val draft = pinned.draft
             val movements = targets.requiredIds(draft)
             if (!pinned.matches(movements)) throw Refused(LocalFailure.MOVEMENT)
-            val preset = targets.insert(draft, movements)
+            val programId = checkNotNull(db.trainingProgramDao().activeSync()).id
+            val preset = targets.insert(draft, movements, programId)
             dao.insert(LocalReceipt(p.datasetId, p.draftId, p.sha256, p.snapshotId, preset, checkTime(p)))
             LocalSave.Saved(preset)
         }
@@ -198,8 +199,8 @@ internal class LocalDraftTargets(private val dao: DraftReceiptDao) {
     }
 
     /** Caller encloses the preset, targets, choices and receipt in one Room transaction. */
-    fun insert(draft: WorkoutDraft, ids: List<Long>): Long {
-        val preset = dao.insertPreset(PresetEntity(name = draft.name, note = "", scheduledDay = null))
+    fun insert(draft: WorkoutDraft, ids: List<Long>, programId: Long): Long {
+        val preset = dao.insertPreset(PresetEntity(name = draft.name, note = "", scheduledDay = null, programId = programId))
         dao.insertEntries(draft.entries.mapIndexed { position, entry ->
             PresetEntryEntity(presetId = preset, exerciseId = ids[position], targetSets = entry.sets,
                 targetReps = entry.reps, targetWeightKg = entry.loadKg?.toDouble(), modifiers = "", position = position)

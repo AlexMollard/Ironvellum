@@ -82,7 +82,8 @@ internal class PortableWorkoutRepository(
             if (pinned.unresolvedKeys.isNotEmpty()) throw Refused(LocalFailure.MOVEMENT)
             val movements = targets.requiredIds(pinned.draft)
             if (movements != pinned.staged.ids) throw Refused(LocalFailure.MOVEMENT)
-            val preset = targets.insert(pinned.draft, movements)
+            val programId = checkNotNull(db.trainingProgramDao().activeSync()).id
+            val preset = targets.insert(pinned.draft, movements, programId)
             dao.insert(PortableWorkoutReceipt(pinned.datasetId, pinned.fingerprint, preset, clock()))
             LocalSave.Saved(preset)
         }

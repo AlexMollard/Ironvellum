@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ import com.ironvellum.app.domain.TrainFocus
 import com.ironvellum.app.domain.TrainingFocus
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.domain.VolumeLevel
+import com.ironvellum.app.domain.TrainingProgram
 import com.ironvellum.app.domain.WorkoutPreset
 import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.InkChip
@@ -102,6 +104,7 @@ import kotlinx.coroutines.launch
 
 data class TrainUi(
     val presets: List<WorkoutPreset> = emptyList(),
+    val programs: List<TrainingProgram> = emptyList(),
     val history: List<Pair<com.ironvellum.app.domain.WorkoutSession, List<com.ironvellum.app.domain.SessionSet>>> = emptyList(),
     /** Scheduled presets (or all of them), in planned form, for the coverage card. */
     val plannedPresets: List<PlannedPreset> = emptyList(),
@@ -137,17 +140,16 @@ class PresetsViewModel(
                 ?: ProgramRules.suggestVolume(repo.firstSessionEpochDay(), LocalDate.now().toEpochDay()),
         )
     }
+    private val presetsAndPrograms = combine(repo.observePresets(), repo.observePrograms()) { presets, programs -> presets to programs }
+
 
     val ui: StateFlow<TrainUi> = combine(
-        repo.observePresets(),
-        repo.observeHistory(),
-        repo.observeProfile(),
-        tierFlow,
-        repo.observeExercises(),
-    ) { presets, history, profile, tier, exercises ->
+        presetsAndPrograms, repo.observeHistory(), repo.observeProfile(), tierFlow, repo.observeExercises(),
+    ) { (presets, programs), history, profile, tier, exercises ->
         val routine = presets.filter { it.weekdays.isNotEmpty() }.ifEmpty { presets }
         TrainUi(
             presets = weekOrder(presets),
+            programs = programs,
             history = history,
             plannedPresets = routine.flatMap { preset ->
                 preset.weekdays.ifEmpty { setOfNotNull(preset.scheduledDay) }.map { day -> preset.toPlanned().copy(scheduledDay = day) }
@@ -193,6 +195,12 @@ class PresetsViewModel(
                 .getOrElse { UiText.res(R.string.presets_import_failed).asString(appContext) }
             onDone(summary)
         }
+    }
+
+    fun activateProgram(id: Long) = viewModelScope.launchGuarded("activate program") { repo.activateTrainingProgram(id) }
+    fun createProgram(name: String, onDone: () -> Unit) = viewModelScope.launchGuarded("create program") {
+        repo.createTrainingProgram(name)
+        onDone()
     }
 }
 
@@ -247,6 +255,9 @@ fun PresetsScreen(
         viewModel.refreshDeloadWeek()
     }
     var showNewChooser by rememberSaveable { mutableStateOf(false) }
+    var showPrograms by rememberSaveable { mutableStateOf(false) }
+    var showNewProgram by rememberSaveable { mutableStateOf(false) }
+    var newProgramName by rememberSaveable { mutableStateOf("") }
     var showImport by rememberSaveable { mutableStateOf(false) }
     // Survives only the composition: a stale "Added 3 workouts" after leaving
     // and returning to Train would read as a fresh import.
@@ -287,6 +298,13 @@ fun PresetsScreen(
         val share = {
             shareRefusal = null
             viewModel.shareRoutine(onRefused = { shareRefusal = it }) { code -> shareRoutineCode(context, code) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            InkChip(
+                ui.programs.firstOrNull { it.active }?.name ?: stringResource(R.string.program_selector),
+                clickLabel = stringResource(R.string.program_selector_description),
+                onClick = { showPrograms = true },
+            )
         }
         if (!expanded) musclesCard()
         importResult?.let { line ->
@@ -441,6 +459,52 @@ fun PresetsScreen(
             dismissButton = {
                 IronvellumButton(label = stringResource(R.string.common_cancel), onClick = { showNewChooser = false }, quiet = true)
             },
+        )
+    }
+
+    if (showPrograms) {
+        IronvellumDialog(
+            onDismissRequest = { showPrograms = false },
+            title = { Text(stringResource(R.string.program_selector)) },
+            text = {
+                Column {
+                    ui.programs.forEachIndexed { index, program ->
+                        if (index > 0) InkDivider()
+                        ListRow(
+                            program.name,
+                            subline = if (program.active) stringResource(R.string.program_active) else UiText.plural(R.plurals.program_workouts_count, program.presetCount).asString(),
+                            onClick = { viewModel.activateProgram(program.id); showPrograms = false },
+                        )
+                    }
+                    if (ui.programs.isNotEmpty()) InkDivider()
+                    ListRow(stringResource(R.string.program_new), onClick = { showPrograms = false; showNewProgram = true })
+                }
+            },
+            confirmButton = {},
+            dismissButton = { IronvellumButton(label = stringResource(R.string.common_cancel), onClick = { showPrograms = false }, quiet = true) },
+        )
+    }
+
+    if (showNewProgram) {
+        val cleaned = newProgramName.trim()
+        IronvellumDialog(
+            onDismissRequest = { showNewProgram = false },
+            title = { Text(stringResource(R.string.program_new)) },
+            text = {
+                OutlinedTextField(
+                    value = newProgramName,
+                    onValueChange = { newProgramName = it.take(80) },
+                    label = { Text(stringResource(R.string.program_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                IronvellumButton(label = stringResource(R.string.program_create), enabled = cleaned.isNotEmpty(), onClick = {
+                    viewModel.createProgram(cleaned) { showNewProgram = false; newProgramName = "" }
+                })
+            },
+            dismissButton = { IronvellumButton(label = stringResource(R.string.common_cancel), onClick = { showNewProgram = false }, quiet = true) },
         )
     }
 

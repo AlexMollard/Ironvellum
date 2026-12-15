@@ -26,7 +26,25 @@ data class ExerciseEntity(
     val muscles: String = "",
 )
 
-@Entity(tableName = "presets", indices = [Index(value = ["importKey"], unique = true)])
+@Entity(tableName = "training_programs")
+data class TrainingProgramEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val active: Boolean = false,
+)
+
+@Entity(
+    tableName = "presets",
+    foreignKeys = [
+        ForeignKey(
+            entity = TrainingProgramEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["programId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["importKey"], unique = true), Index("programId")],
+)
 data class PresetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -35,6 +53,7 @@ data class PresetEntity(
     /** Seven-bit ISO weekday mask; [scheduledDay] remains the oldest day for legacy readers. */
     val scheduledDaysMask: Int = 0,
     val importKey: String? = null,
+    val programId: Long = 1,
 )
 
 @Entity(

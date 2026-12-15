@@ -84,6 +84,8 @@ object ExportWriter {
         val refinements: Int = 0,
     )
 
+    data class ProgramSnapshot(val id: Long, val name: String, val active: Boolean, val presetIds: List<Long>)
+
     fun write(
         profile: PlayerProfile,
         trainingMode: TrainingMode,
@@ -120,6 +122,7 @@ object ExportWriter {
         preparationRoutines: List<PreparationRoutine> = emptyList(),
         sessionPreparations: List<SessionPreparation> = emptyList(),
         favourites: List<FavouriteSnapshot>? = null,
+        programs: List<ProgramSnapshot> = emptyList(),
     ): String = buildString {
         append("{")
         append("\"formatVersion\":$FORMAT_VERSION,")
@@ -131,6 +134,17 @@ object ExportWriter {
         appendEscaped(trainingMode.name)
         append(",\"presets\":")
         appendPresets(presets)
+        if (programs.isNotEmpty()) {
+            append(",\"programs\":[")
+            programs.forEachIndexed { i, program ->
+                if (i > 0) append(',')
+                append("{\"id\":${program.id},\"name\":"); appendEscaped(program.name)
+                append(",\"active\":${program.active},\"presetIds\":[")
+                program.presetIds.forEachIndexed { j, id -> if (j > 0) append(','); append(id) }
+                append("]}")
+            }
+            append(']')
+        }
         append(",\"sessions\":")
         appendSessions(sessions, includeDeviceOnly)
         if (preparationRoutines.isNotEmpty()) {

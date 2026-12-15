@@ -6211,4 +6211,5 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">顶组 + %1$d 个递减组</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d 阶 · 负重−%2$d%% · 每阶+%3$d 次</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">倒金字塔 %1$d 阶</item></plurals>
+    <string name="program_selector">训练计划</string><string name="program_selector_description">选择训练计划</string><string name="program_active">当前计划</string><string name="program_new">新建计划</string><string name="program_name">计划名称</string><string name="program_create">创建计划</string><plurals name="program_workouts_count"><item quantity="other">%1$d 次训练</item></plurals>
 </resources>

@@ -2216,6 +2216,14 @@
     <string name="preseteditor_superset_add_hint">Add another exercise to link it.</string>
     <string name="preseteditor_close_button">Close</string>
 
+    <string name="program_selector">Training programs</string>
+    <string name="program_selector_description">Choose a training program</string>
+    <string name="program_active">Active program</string>
+    <string name="program_new">New program</string>
+    <string name="program_name">Program name</string>
+    <string name="program_create">Create program</string>
+    <plurals name="program_workouts_count"><item quantity="one">%1$d workout</item><item quantity="other">%1$d workouts</item></plurals>
+
     <string name="setssheet_tile_reverse_pyramid">Reverse pyramid</string>
     <string name="setssheet_role_pyramid">Descending sets</string>
     <string name="setssheet_pyramidsets_fewer_description">Fewer descending sets</string>

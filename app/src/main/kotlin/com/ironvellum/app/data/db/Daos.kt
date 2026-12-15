@@ -83,10 +83,41 @@ interface FavouriteExerciseDao {
 }
 
 @Dao
+interface TrainingProgramDao {
+    @Query("SELECT * FROM training_programs ORDER BY name")
+    fun observeAll(): Flow<List<TrainingProgramEntity>>
+
+    @Query("SELECT * FROM training_programs WHERE active = 1 LIMIT 1")
+    suspend fun active(): TrainingProgramEntity?
+
+    @Query("SELECT * FROM training_programs WHERE active = 1 LIMIT 1")
+    fun activeSync(): TrainingProgramEntity?
+
+    @Insert
+    suspend fun insert(program: TrainingProgramEntity): Long
+
+    @Update
+    suspend fun update(program: TrainingProgramEntity)
+
+    @Query("UPDATE training_programs SET active = 0")
+    suspend fun clearActive()
+
+    @Query("DELETE FROM training_programs")
+    suspend fun clearAll()
+
+    @Query("DELETE FROM training_programs WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
 interface PresetDao {
     @Transaction
-    @Query("SELECT * FROM presets ORDER BY name")
+    @Query("SELECT p.* FROM presets p JOIN training_programs g ON g.id = p.programId WHERE g.active = 1 ORDER BY p.name")
     fun observePresets(): Flow<List<PresetWithEntries>>
+
+    @Transaction
+    @Query("SELECT * FROM presets ORDER BY name")
+    fun observeAllPresets(): Flow<List<PresetWithEntries>>
     @Transaction
     @Query("SELECT * FROM presets WHERE id = :id")
     suspend fun presetWithEntries(id: Long): PresetWithEntries?
@@ -117,6 +148,9 @@ interface PresetDao {
 
     @Query("DELETE FROM preset_entries WHERE presetId = :presetId")
     suspend fun clearEntries(presetId: Long)
+
+    @Query("DELETE FROM presets WHERE programId = :programId")
+    suspend fun clearProgram(programId: Long)
     /** Import is a full restore: presets go, their entries follow by cascade. */
     @Query("DELETE FROM presets")
     suspend fun clearAll()

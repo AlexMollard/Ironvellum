@@ -124,6 +124,8 @@ import com.ironvellum.app.domain.Supersets
 import com.ironvellum.app.domain.SetRecords
 import com.ironvellum.app.domain.SealedEdit
 import com.ironvellum.app.domain.SealedReopen
+import com.ironvellum.app.domain.TrainingProgram
+import com.ironvellum.app.data.db.TrainingProgramEntity
 import com.ironvellum.app.domain.TrialDraft
 import com.ironvellum.app.domain.SkillClaimResult
 import com.ironvellum.app.domain.SkillPractice
@@ -315,6 +317,7 @@ class Repository(
     internal val portableWorkout = com.ironvellum.app.data.localconnector.PortableWorkoutRepository(db)
     val preparations: PreparationRepository = PreparationRepository(db, warmupStore)
     private val exerciseDao = db.exerciseDao()
+    private val programDao = db.trainingProgramDao()
     private val presetDao = db.presetDao()
     private val sessionDao = db.sessionDao()
     private val statDao = db.statDao()
@@ -355,6 +358,13 @@ class Repository(
             val idle = idleDao.get() ?: IdleStateEntity()
             if (idle.lastCollectedAtMs <= 0L) {
                 idleDao.upsert(idle.copy(lastCollectedAtMs = System.currentTimeMillis()))
+            }
+        }
+        db.withTransaction {
+            if (programDao.active() == null) {
+                val existing = programDao.observeAll().first().firstOrNull()
+                if (existing == null) programDao.insert(TrainingProgramEntity(name = "My program", active = true))
+                else programDao.update(existing.copy(active = true))
             }
         }
         val existingNames = exerciseDao.observeAll().first().syncCustomExercises().map { it.name }.toSet()
@@ -618,6 +628,46 @@ class Repository(
     )
 
     // ---------------------------------------------------------------- presets
+    fun observePrograms(): Flow<List<TrainingProgram>> = combine(programDao.observeAll(), presetDao.observeAllPresets()) { programs, presets ->
+        programs.map { program -> TrainingProgram(program.id, program.name, program.active, presets.count { it.preset.programId == program.id }) }
+    }
+
+    suspend fun createTrainingProgram(name: String, activate: Boolean = true): Long = db.withTransaction {
+        val cleaned = name.trim().take(80)
+        require(cleaned.isNotEmpty()) { "Program name is required" }
+        if (activate) programDao.clearActive()
+        programDao.insert(TrainingProgramEntity(name = cleaned, active = activate || programDao.active() == null))
+    }
+
+    suspend fun activateTrainingProgram(programId: Long): Boolean = db.withTransaction {
+        val program = programDao.observeAll().first().firstOrNull { it.id == programId } ?: return@withTransaction false
+        programDao.clearActive()
+        programDao.update(program.copy(active = true))
+        true
+    }
+
+    suspend fun renameTrainingProgram(programId: Long, name: String): Boolean = db.withTransaction {
+        val cleaned = name.trim().take(80)
+        if (cleaned.isEmpty()) return@withTransaction false
+        val program = programDao.observeAll().first().firstOrNull { it.id == programId } ?: return@withTransaction false
+        programDao.update(program.copy(name = cleaned))
+        true
+    }
+
+    suspend fun deleteTrainingProgram(programId: Long): Boolean = db.withTransaction {
+        val programs = programDao.observeAll().first()
+        val deleting = programs.firstOrNull { it.id == programId } ?: return@withTransaction false
+        if (programs.size == 1) return@withTransaction false
+        if (deleting.active) {
+            val next = programs.first { it.id != programId }
+            programDao.update(next.copy(active = true))
+        }
+        programDao.delete(programId)
+        true
+    }
+
+    private suspend fun activeProgramId(): Long = programDao.active()?.id
+        ?: programDao.insert(TrainingProgramEntity(name = "My program", active = true))
 
     fun observePresets(): Flow<List<WorkoutPreset>> = combine(
         presetDao.observePresets(),
@@ -634,6 +684,7 @@ class Repository(
                 scheduledDay = schedule.minOrNull(),
                 scheduledDays = schedule,
                 importKey = pw.preset.importKey,
+                programId = pw.preset.programId,
                 preparation = attachments.filter { it.presetId == pw.preset.id }.associate {
                     PreparationKind.valueOf(it.kind) to PreparationChoice(PreparationMode.valueOf(it.mode), it.routineId)
                 },
@@ -684,7 +735,7 @@ class Repository(
         val firstDay = days.minOrNull()
         if (presetId != null) sessionDao.liveSession()?.takeIf { it.presetId == presetId }?.let { preparations.ensureSession(it.id) }
         val id = if (presetId == null) {
-            presetDao.insertPreset(PresetEntity(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask))
+            presetDao.insertPreset(PresetEntity(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask, programId = activeProgramId()))
         } else {
             val existing = checkNotNull(presetDao.presetWithEntries(presetId)?.preset)
             presetDao.updatePreset(existing.copy(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask))
@@ -738,7 +789,7 @@ class Repository(
         val startKg = addedLoadKg(exerciseId, targetReps, level)
         return db.withTransaction {
             val (id, name, position) = if (presetId == null) {
-                Triple(presetDao.insertPreset(PresetEntity(name = exerciseName, note = "", scheduledDay = null)), exerciseName, 0)
+                Triple(presetDao.insertPreset(PresetEntity(name = exerciseName, note = "", scheduledDay = null, programId = activeProgramId())), exerciseName, 0)
             } else {
                 val rite = presetDao.presetWithEntries(presetId) ?: error("${Words.rite.c} $presetId no longer exists")
                 Triple(presetId, rite.preset.name, (rite.entries.maxOfOrNull { it.position } ?: -1) + 1)
@@ -1075,9 +1126,10 @@ class Repository(
                 }
                 preset
             }
+            val programId = activeProgramId()
             if (clearFirst) {
                 sessionDao.liveSession()?.let { preparations.ensureSession(it.id) }
-                presetDao.clearAll()
+                presetDao.clearProgram(programId)
             }
             resolved.forEach { preset ->
                 val presetId = presetDao.insertPreset(
@@ -1086,6 +1138,7 @@ class Repository(
                         note = preset.note,
                         scheduledDay = preset.scheduledDays.minOrNull(),
                         scheduledDaysMask = ScheduleDays.encode(preset.scheduledDays),
+                        programId = programId,
                     ),
                 )
                 presetDao.insertEntries(
@@ -3915,7 +3968,7 @@ class Repository(
             } ?: PlayerProfile()
             val exerciseRows = exerciseDao.observeAll().first()
             val names = exerciseRows.associate { it.id to it.name }
-            val presets = presetDao.observePresets().first().map { pw ->
+            val presets = presetDao.observeAllPresets().first().map { pw ->
                 WorkoutPreset(
                     id = pw.preset.id,
                     name = pw.preset.name,
@@ -3923,9 +3976,14 @@ class Repository(
                     scheduledDay = pw.preset.scheduledDay,
                     scheduledDays = ScheduleDays.decode(pw.preset.scheduledDaysMask, pw.preset.scheduledDay),
                     importKey = pw.preset.importKey,
+                    programId = pw.preset.programId,
                     preparation = preparations.choices(pw.preset.id),
                     entries = pw.entries.sortedBy { it.position }.map { it.toPresetEntry(names) },
                 )
+            }
+            val programs = programDao.observeAll().first().map { program ->
+                ExportWriter.ProgramSnapshot(program.id, program.name, program.active,
+                    presets.filter { it.programId == program.id }.map { it.id })
             }
             val notesBySession = sessionDao.allExerciseNotes().groupBy { it.sessionId }
             val sessions = completedSessionsWithSets(names).map { (session, sets) ->
@@ -4009,6 +4067,7 @@ class Repository(
                 profile = profile,
                 trainingMode = profile.trainingMode,
                 presets = presets,
+                programs = programs,
                 sessions = sessions,
                 stats = stats,
                 titles = titles,
@@ -4061,6 +4120,7 @@ class Repository(
             preparationRoutines = snapshot.preparationRoutines,
             sessionPreparations = snapshot.sessionPreparations,
             favourites = snapshot.favourites,
+            programs = snapshot.programs,
         )
         return ExportResult(json, exportProblems)
     }
@@ -4127,6 +4187,7 @@ class Repository(
                     clearIdentity()
                 }
                 presetDao.clearAll()
+                programDao.clearAll()
                 sessionDao.clearAll()
                 db.preparationDao().clearRoutines()
                 titleDao.clearAll()
@@ -4232,6 +4293,20 @@ class Repository(
                     }.onFailure { preparationProblem("${routine.name}: ${it.message}") }
                 }
 
+                val archivedPrograms = archive.programs.ifEmpty {
+                    listOf(ExportWriter.ProgramSnapshot(0, "My program", true, archive.presets.map { it.id }))
+                }
+                var foundActive = false
+                val programIdByOldId = archivedPrograms.associate { snapshot ->
+                    val active = snapshot.active && !foundActive
+                    if (active) foundActive = true
+                    snapshot.id to programDao.insert(TrainingProgramEntity(name = snapshot.name, active = active))
+                }
+                if (!foundActive) {
+                    val first = programDao.observeAll().first().first()
+                    programDao.update(first.copy(active = true))
+                }
+                val presetProgramByOldId = archivedPrograms.flatMap { program -> program.presetIds.map { it to program.id } }.toMap()
                 var restoredSets = 0
                 val presetIdByOldId = mutableMapOf<Long, Long>()
                 archive.presets.forEach { preset ->
@@ -4242,6 +4317,7 @@ class Repository(
                             scheduledDay = preset.weekdays.minOrNull(),
                             scheduledDaysMask = ScheduleDays.encode(preset.weekdays),
                             importKey = preset.importKey,
+                            programId = programIdByOldId[presetProgramByOldId[preset.id]] ?: programDao.active()!!.id,
                         ),
                     )
                     preset.id.takeIf { it > 0 }?.let { presetIdByOldId[it] = newPresetId }
@@ -4653,7 +4729,7 @@ class Repository(
                 if (draft == null) {
                     routinesSkipped++
                 } else {
-                    val id = presetDao.insertPreset(PresetEntity(name = draft.name, note = draft.note, scheduledDay = null, importKey = candidate.key))
+                    val id = presetDao.insertPreset(PresetEntity(name = draft.name, note = draft.note, scheduledDay = null, importKey = candidate.key, programId = activeProgramId()))
                     presetDao.insertEntries(draft.entries.map { e ->
                         PresetEntryEntity(presetId = id, exerciseId = e.exerciseId, targetSets = e.targetSets,
                             targetReps = e.targetReps, targetWeightKg = e.targetWeightKg, modifiers = e.modifiers,

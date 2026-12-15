@@ -6211,4 +6211,5 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">トップセット + 減量セット%1$d</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d段階 · 負荷−%2$d%% · 毎段階+%3$d回</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">リバースピラミッド%1$d段階</item></plurals>
+    <string name="program_selector">トレーニングプログラム</string><string name="program_selector_description">トレーニングプログラムを選択</string><string name="program_active">使用中のプログラム</string><string name="program_new">新しいプログラム</string><string name="program_name">プログラム名</string><string name="program_create">プログラムを作成</string><plurals name="program_workouts_count"><item quantity="other">%1$d ワークアウト</item></plurals>
 </resources>

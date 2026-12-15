@@ -59,7 +59,8 @@ internal class DraftStore(private val db: IronvellumDatabase) {
             existing(scope, envelope)?.let { return@write it }
             val draft = envelope.draft
             val ids = resolve(draft)
-            val presetId = dao.insertPreset(PresetEntity(name = draft.name, note = "", scheduledDay = null))
+            val programId = checkNotNull(db.trainingProgramDao().activeSync()).id
+            val presetId = dao.insertPreset(PresetEntity(name = draft.name, note = "", scheduledDay = null, programId = programId))
             dao.insertEntries(draft.entries.mapIndexed { position, entry ->
                 PresetEntryEntity(presetId = presetId, exerciseId = ids[position], targetSets = entry.sets,
                     targetReps = entry.reps, targetWeightKg = entry.loadKg?.toDouble(), modifiers = "", position = position)

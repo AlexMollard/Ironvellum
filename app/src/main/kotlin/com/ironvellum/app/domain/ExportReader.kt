@@ -16,6 +16,7 @@ object ExportReader {
         val profile: PlayerProfile,
         val trainingMode: TrainingMode,
         val presets: List<WorkoutPreset>,
+        val programs: List<ExportWriter.ProgramSnapshot> = emptyList(),
         val sessions: List<Pair<WorkoutSession, List<SessionSet>>>,
         val stats: List<StatEntry>,
         val titles: List<UnlockedTitle>,
@@ -90,6 +91,15 @@ object ExportReader {
                 runCatching { TrainingMode.valueOf(mode) }.getOrElse { fail("unknown trainingMode \"$mode\"") }
             } ?: TrainingMode.STRENGTH,
             presets = (root.arr("presets") ?: fail("missing presets")).map { readPreset(it as Obj, preparationProblems) },
+            programs = (root.arr("programs") ?: emptyList()).map { o ->
+                val value = o as Obj
+                ExportWriter.ProgramSnapshot(
+                    value.long("id") ?: fail("program missing id"),
+                    value.str("name") ?: fail("program missing name"),
+                    value.bool("active") ?: false,
+                    (value.arr("presetIds") ?: emptyList()).map { (it as Number).toLong() },
+                )
+            },
             sessions = (root.arr("sessions") ?: fail("missing sessions")).map { readSession(it as Obj) },
             stats = (root.arr("stats") ?: if (deviceDataOmitted) emptyList() else fail("missing stats"))
                 .map { readStat(it as Obj) },

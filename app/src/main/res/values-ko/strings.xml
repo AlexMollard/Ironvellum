@@ -6211,4 +6211,5 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">탑 세트 + 하강 세트 %1$d</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d단계 · 무게 −%2$d%% · 단계마다 +%3$d회</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">리버스 피라미드 %1$d단계</item></plurals>
+    <string name="program_selector">훈련 프로그램</string><string name="program_selector_description">훈련 프로그램 선택</string><string name="program_active">활성 프로그램</string><string name="program_new">새 프로그램</string><string name="program_name">프로그램 이름</string><string name="program_create">프로그램 만들기</string><plurals name="program_workouts_count"><item quantity="other">운동 %1$d개</item></plurals>
 </resources>

@@ -32,6 +32,8 @@ import com.ironvellum.app.data.db.MeasurementDao
 import com.ironvellum.app.data.db.MeasurementEntity
 import com.ironvellum.app.data.db.OwnedCrestFrameEntity
 import com.ironvellum.app.data.db.PresetDao
+import com.ironvellum.app.data.db.TrainingProgramDao
+import com.ironvellum.app.data.db.TrainingProgramEntity
 import com.ironvellum.app.data.db.PresetEntity
 import com.ironvellum.app.data.db.PresetEntryEntity
 import com.ironvellum.app.data.db.ProfileDao
@@ -68,6 +70,7 @@ import com.ironvellum.app.data.db.ProgressPhotoEntity
         PresetPreparationEntity::class,
         SessionPreparationEntity::class,
         ExerciseEntity::class,
+        TrainingProgramEntity::class,
         PresetEntity::class,
         PresetEntryEntity::class,
         SessionEntity::class,
@@ -96,6 +99,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
     abstract fun preparationDao(): PreparationDao
     abstract fun exerciseDao(): ExerciseDao
     abstract fun presetDao(): PresetDao
+    abstract fun trainingProgramDao(): TrainingProgramDao
     abstract fun sessionDao(): SessionDao
     abstract fun statDao(): StatDao
     abstract fun profileDao(): ProfileDao
@@ -111,7 +115,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
 
     companion object {
         /** Bump together with a new Migration in MIGRATIONS; single source for tests too. */
-        const val VERSION = 55
+        const val VERSION = 56
 
         /**
          * When a sealed trial was amended, and what it paid when sealed (the
@@ -784,6 +788,26 @@ abstract class IronvellumDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE sessions ADD COLUMN deload INTEGER NOT NULL DEFAULT 0")
             }
         }
+        private val MIGRATION_55_56 = object : Migration(55, 56) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS training_programs (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `active` INTEGER NOT NULL)")
+                db.execSQL("INSERT INTO training_programs (`id`, `name`, `active`) VALUES (1, 'My program', 1)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS presets_new (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `note` TEXT NOT NULL, `scheduledDay` INTEGER, `scheduledDaysMask` INTEGER NOT NULL, `importKey` TEXT, `programId` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`programId`) REFERENCES `training_programs`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("INSERT INTO presets_new (`id`, `name`, `note`, `scheduledDay`, `scheduledDaysMask`, `importKey`, `programId`) SELECT `id`, `name`, `note`, `scheduledDay`, `scheduledDaysMask`, `importKey`, 1 FROM presets")
+                db.execSQL("CREATE TABLE IF NOT EXISTS preset_entries_stage (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `presetId` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, `targetSets` INTEGER NOT NULL, `targetReps` INTEGER NOT NULL, `targetWeightKg` REAL, `modifiers` TEXT NOT NULL, `position` INTEGER NOT NULL, `supersetGroup` INTEGER, `setScheme` TEXT, `warmup` INTEGER NOT NULL)")
+                db.execSQL("INSERT INTO preset_entries_stage SELECT * FROM preset_entries")
+                db.execSQL("DROP TABLE preset_entries")
+                db.execSQL("DROP TABLE presets")
+                db.execSQL("ALTER TABLE presets_new RENAME TO presets")
+                db.execSQL("CREATE TABLE IF NOT EXISTS preset_entries_new (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `presetId` INTEGER NOT NULL, `exerciseId` INTEGER NOT NULL, `targetSets` INTEGER NOT NULL, `targetReps` INTEGER NOT NULL, `targetWeightKg` REAL, `modifiers` TEXT NOT NULL, `position` INTEGER NOT NULL, `supersetGroup` INTEGER, `setScheme` TEXT, `warmup` INTEGER NOT NULL, FOREIGN KEY(`presetId`) REFERENCES `presets`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("INSERT INTO preset_entries_new SELECT * FROM preset_entries_stage")
+                db.execSQL("DROP TABLE preset_entries_stage")
+                db.execSQL("ALTER TABLE preset_entries_new RENAME TO preset_entries")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_presets_importKey ON presets (`importKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_presets_programId ON presets (`programId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_preset_entries_presetId ON preset_entries (`presetId`)")
+            }
+        }
 
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_11_12,
@@ -830,6 +854,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
             MIGRATION_52_53,
             MIGRATION_53_54,
             MIGRATION_54_55,
+            MIGRATION_55_56,
         )
 
         const val NAME = "ironvellum.db"

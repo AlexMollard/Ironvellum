@@ -247,6 +247,26 @@ class RoutineSeedingTest {
         store.setEnabled(false, monday.plusDays(7))
     }
 
+    @Test
+    fun switchingProgramsChangesOnlyTheActiveRoutine() = runTest {
+        val repo = Repository(db)
+        repo.ensureSeeded()
+        repo.applyRoutine(samplePlan())
+        val original = repo.observePresets().first().map { it.id }
+        assertEquals(2, original.size)
+        val second = repo.createTrainingProgram("Strength block")
+        assertTrue(repo.observePresets().first().isEmpty())
+        repo.applyRoutine(samplePlan())
+        val current = repo.observePresets().first()
+        assertEquals(2, current.size)
+        val first = repo.observePrograms().first().first { it.name == "My program" }
+        assertTrue(repo.activateTrainingProgram(first.id))
+        assertEquals(original, repo.observePresets().first().map { it.id })
+        assertEquals(2, repo.observePrograms().first().size)
+        assertTrue(repo.activateTrainingProgram(second))
+        assertEquals(current.map { it.id }, repo.observePresets().first().map { it.id })
+    }
+
     private companion object {
         /** Never the app's live database: deleting that under the running
          *  Application left its open Room instance serving an empty file. */

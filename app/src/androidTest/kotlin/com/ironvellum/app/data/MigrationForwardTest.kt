@@ -1305,5 +1305,31 @@ class MigrationForwardTest {
         }
     }
 
+    @Test
+    fun upgradeTo56KeepsExistingPresetsInOneActiveProgram() = runTest {
+        helper.createDatabase(dbName, 55).use { old ->
+            old.execSQL("INSERT INTO presets(id,name,note,scheduledDay,scheduledDaysMask,importKey) VALUES(7,'Stretch','daily',3,4,'stretch-key')")
+            old.execSQL("INSERT INTO preset_entries(id,presetId,exerciseId,targetSets,targetReps,targetWeightKg,modifiers,position,supersetGroup,setScheme,warmup) VALUES(9,7,1,3,8,20,'paused',0,NULL,NULL,0)")
+        }
+        helper.runMigrationsAndValidate(dbName, 56, true, *IronvellumDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT id,name,active FROM training_programs").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(1, c.getInt(0))
+                assertEquals("My program", c.getString(1))
+                assertEquals(1, c.getInt(2))
+            }
+            db.query("SELECT programId,name FROM presets WHERE id=7").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(1, c.getInt(0))
+                assertEquals("Stretch", c.getString(1))
+            }
+            db.query("SELECT targetSets,targetReps,targetWeightKg FROM preset_entries WHERE id=9").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(3, c.getInt(0))
+                assertEquals(8, c.getInt(1))
+                assertEquals(20.0, c.getDouble(2), 0.0)
+            }
+        }
+    }
 
 }

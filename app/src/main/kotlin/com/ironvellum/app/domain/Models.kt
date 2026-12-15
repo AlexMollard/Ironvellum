@@ -91,6 +91,8 @@ object ScheduleDays {
     }
 }
 
+data class TrainingProgram(val id: Long, val name: String, val active: Boolean, val presetCount: Int)
+
 data class WorkoutPreset(
     val id: Long = 0,
     val name: String,
@@ -102,6 +104,7 @@ data class WorkoutPreset(
     val scheduledDays: Set<Int> = setOfNotNull(scheduledDay),
     val preparation: Map<PreparationKind, PreparationChoice> = emptyMap(),
     val importKey: String? = null,
+    val programId: Long = 1,
 ) {
     val weekdays: Set<Int> get() = if (scheduledDays.size == 1 && scheduledDay != null) {
         setOf(scheduledDay)

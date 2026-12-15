@@ -6577,4 +6577,5 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="one">Topsatz + %1$d absteigender Satz</item><item quantity="other">Topsatz + %1$d absteigende Sätze</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="one">%1$d Stufe · −%2$d%% Last · +%3$d Wdh.</item><item quantity="other">%1$d Stufen · −%2$d%% Last · +%3$d Wdh. je Stufe</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">umgekehrte Pyramide, %1$d Stufe</item><item quantity="other">umgekehrte Pyramide, %1$d Stufen</item></plurals>
+    <string name="program_selector">Trainingsprogramme</string><string name="program_selector_description">Trainingsprogramm wählen</string><string name="program_active">Aktives Programm</string><string name="program_new">Neues Programm</string><string name="program_name">Programmname</string><string name="program_create">Programm erstellen</string><plurals name="program_workouts_count"><item quantity="one">%1$d Workout</item><item quantity="other">%1$d Workouts</item></plurals>
 </resources>
