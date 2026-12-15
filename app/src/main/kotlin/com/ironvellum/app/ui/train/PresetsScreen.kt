@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +64,8 @@ import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.DayNames
 import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.PlannedPreset
+import com.ironvellum.app.domain.MesocycleRules
+import com.ironvellum.app.domain.MesocycleStatus
 import com.ironvellum.app.domain.ProgramRules
 import com.ironvellum.app.domain.RoutineCode
 import com.ironvellum.app.domain.SessionClock
@@ -95,6 +101,7 @@ import com.ironvellum.app.ui.theme.ChakraPetch
 import com.ironvellum.app.ui.theme.IronvellumColors
 import com.ironvellum.app.ui.theme.IronvellumTracking
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -202,6 +209,18 @@ class PresetsViewModel(
         repo.createTrainingProgram(name)
         onDone()
     }
+
+    fun configureMesocycle(programId: Long, weeks: Int, deloadWeeks: Set<Int>, onDone: () -> Unit) = viewModelScope.launchGuarded("configure mesocycle") {
+        if (repo.configureMesocycle(programId, weeks, deloadWeeks)) onDone()
+    }
+
+    fun restartMesocycle(programId: Long, onDone: () -> Unit) = viewModelScope.launchGuarded("restart mesocycle") {
+        if (repo.restartMesocycle(programId)) onDone()
+    }
+
+    fun clearMesocycle(programId: Long, onDone: () -> Unit) = viewModelScope.launchGuarded("clear mesocycle") {
+        if (repo.clearMesocycle(programId)) onDone()
+    }
 }
 
 /**
@@ -258,6 +277,7 @@ fun PresetsScreen(
     var showPrograms by rememberSaveable { mutableStateOf(false) }
     var showNewProgram by rememberSaveable { mutableStateOf(false) }
     var newProgramName by rememberSaveable { mutableStateOf("") }
+    var showMesocycle by rememberSaveable { mutableStateOf(false) }
     var showImport by rememberSaveable { mutableStateOf(false) }
     // Survives only the composition: a stale "Added 3 workouts" after leaving
     // and returning to Train would read as a fresh import.
@@ -267,6 +287,10 @@ fun PresetsScreen(
     val zone = java.time.ZoneId.systemDefault()
     val coverageLine = remember(coverage.week, dismissedHeavy.value) { weekLine(coverage.week.tally(dismissedHeavy.value)) }
     val todayDate = LocalDate.now()
+    val activeProgram = ui.programs.firstOrNull { it.active }
+    val mesocycleDateFormat = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+    val activeCycle = activeProgram?.mesocycle
+    val activeCycleState = activeCycle?.state(todayDate.toEpochDay())
     val today = todayDate.dayOfWeek.value
     val todayStart = todayDate.atStartOfDay(zone).toInstant().toEpochMilli()
     val weekStart = todayDate.minusDays((today - 1).toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -301,10 +325,30 @@ fun PresetsScreen(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             InkChip(
-                ui.programs.firstOrNull { it.active }?.name ?: stringResource(R.string.program_selector),
+                activeProgram?.name ?: stringResource(R.string.program_selector),
                 clickLabel = stringResource(R.string.program_selector_description),
                 onClick = { showPrograms = true },
             )
+        }
+        if (activeProgram != null) {
+            InkRowPanel(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                ListRow(
+                    label = when (activeCycleState?.status) {
+                        MesocycleStatus.ACTIVE -> stringResource(
+                            if (activeCycleState.deloadWeek) R.string.mesocycle_active_deload else R.string.mesocycle_active,
+                            activeCycleState.currentWeek ?: 1,
+                            activeCycle.weeks,
+                        )
+                        MesocycleStatus.UPCOMING -> stringResource(R.string.mesocycle_starts, LocalDate.ofEpochDay(activeCycle.startEpochDay).format(mesocycleDateFormat))
+                        MesocycleStatus.COMPLETE -> stringResource(R.string.mesocycle_complete)
+                        null -> stringResource(R.string.mesocycle_repeating)
+                    },
+                    subline = activeCycle?.let {
+                        stringResource(R.string.mesocycle_ends, LocalDate.ofEpochDay(it.endEpochDay).format(mesocycleDateFormat))
+                    } ?: stringResource(R.string.mesocycle_plan_hint),
+                    onClick = { showMesocycle = true },
+                )
+            }
         }
         if (!expanded) musclesCard()
         importResult?.let { line ->
@@ -508,6 +552,15 @@ fun PresetsScreen(
         )
     }
 
+    if (showMesocycle && activeProgram != null) {
+        MesocycleEditorDialog(
+            program = activeProgram,
+            onSave = { weeks, deloadWeeks -> viewModel.configureMesocycle(activeProgram.id, weeks, deloadWeeks) { showMesocycle = false } },
+            onRestart = { viewModel.restartMesocycle(activeProgram.id) { showMesocycle = false } },
+            onClear = { viewModel.clearMesocycle(activeProgram.id) { showMesocycle = false } },
+            onDismiss = { showMesocycle = false },
+        )
+    }
     if (showImport) {
         ImportRoutineDialog(
             currentWorkouts = ui.presets.size,
@@ -518,6 +571,83 @@ fun PresetsScreen(
             onDismiss = { showImport = false },
         )
     }
+}
+
+@Composable
+internal fun MesocycleEditorDialog(
+    program: TrainingProgram,
+    onSave: (Int, Set<Int>) -> Unit,
+    onRestart: () -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val cycle = program.mesocycle
+    var weeksText by rememberSaveable(program.id) { mutableStateOf(cycle?.weeks?.toString() ?: "6") }
+    var deloadWeeksMask by rememberSaveable(program.id) { mutableLongStateOf(cycle?.deloadWeeksMask ?: 0L) }
+    val weeks = weeksText.toIntOrNull()?.takeIf { it in MesocycleRules.MIN_WEEKS..MesocycleRules.MAX_WEEKS }
+    val startEpochDay = cycle?.startEpochDay ?: MesocycleRules.thisMonday()
+    val status = cycle?.state(LocalDate.now().toEpochDay())
+    val dateFormat = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+
+    IronvellumDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mesocycle_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.mesocycle_starts, LocalDate.ofEpochDay(startEpochDay).format(dateFormat)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = IronvellumColors.InkMuted,
+                )
+                OutlinedTextField(
+                    value = weeksText,
+                    onValueChange = { weeksText = it.filter(Char::isDigit).take(2) },
+                    label = { Text(stringResource(R.string.mesocycle_weeks)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.mesocycle_deload_weeks), style = MaterialTheme.typography.labelLarge)
+                if (weeks != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        (1..weeks).forEach { week ->
+                            val bit = 1L shl (week - 1)
+                            InkChip(stringResource(R.string.mesocycle_week, week), selected = deloadWeeksMask and bit != 0L) {
+                                deloadWeeksMask = deloadWeeksMask xor bit
+                            }
+                        }
+                    }
+                }
+                if (cycle != null) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IronvellumButton(
+                            label = stringResource(if (status?.status == MesocycleStatus.COMPLETE) R.string.mesocycle_repeat else R.string.mesocycle_restart),
+                            onClick = onRestart,
+                            modifier = Modifier.fillMaxWidth(),
+                            quiet = true,
+                        )
+                        IronvellumButton(
+                            label = stringResource(R.string.mesocycle_remove),
+                            onClick = onClear,
+                            modifier = Modifier.fillMaxWidth(),
+                            quiet = true,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            IronvellumButton(label = stringResource(R.string.mesocycle_save), enabled = weeks != null, onClick = {
+                weeks?.let { validWeeks ->
+                    onSave(
+                        validWeeks,
+                        (1..validWeeks).filterTo(linkedSetOf()) { week -> deloadWeeksMask and (1L shl (week - 1)) != 0L },
+                    )
+                }
+            })
+        },
+        dismissButton = { IronvellumButton(label = stringResource(R.string.common_cancel), onClick = onDismiss, quiet = true) },
+    )
 }
 
 @Composable

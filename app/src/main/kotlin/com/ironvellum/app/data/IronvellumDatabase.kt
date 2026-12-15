@@ -115,7 +115,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
 
     companion object {
         /** Bump together with a new Migration in MIGRATIONS; single source for tests too. */
-        const val VERSION = 56
+        const val VERSION = 57
 
         /**
          * When a sealed trial was amended, and what it paid when sealed (the
@@ -809,6 +809,14 @@ abstract class IronvellumDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_56_57 = object : Migration(56, 57) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE training_programs ADD COLUMN mesocycleStartEpochDay INTEGER")
+                db.execSQL("ALTER TABLE training_programs ADD COLUMN mesocycleWeeks INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE training_programs ADD COLUMN mesocycleDeloadWeeksMask INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_11_12,
             MIGRATION_12_13,
@@ -855,6 +863,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
             MIGRATION_53_54,
             MIGRATION_54_55,
             MIGRATION_55_56,
+            MIGRATION_56_57,
         )
 
         const val NAME = "ironvellum.db"

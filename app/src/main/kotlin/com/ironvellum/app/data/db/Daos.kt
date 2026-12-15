@@ -87,6 +87,8 @@ interface TrainingProgramDao {
     @Query("SELECT * FROM training_programs ORDER BY name")
     fun observeAll(): Flow<List<TrainingProgramEntity>>
 
+    @Query("SELECT * FROM training_programs WHERE id = :id LIMIT 1")
+    suspend fun byId(id: Long): TrainingProgramEntity?
     @Query("SELECT * FROM training_programs WHERE active = 1 LIMIT 1")
     suspend fun active(): TrainingProgramEntity?
 

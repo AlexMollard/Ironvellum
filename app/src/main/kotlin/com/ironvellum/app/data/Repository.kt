@@ -80,6 +80,8 @@ import com.ironvellum.app.domain.MeasurementSite
 import com.ironvellum.app.domain.BodyLimits
 import com.ironvellum.app.domain.BodyShare
 import com.ironvellum.app.domain.MovementDifficulty
+import com.ironvellum.app.domain.Mesocycle
+import com.ironvellum.app.domain.MesocycleRules
 import com.ironvellum.app.domain.MuscleGroup
 import com.ironvellum.app.domain.PlannedPreset
 import com.ironvellum.app.domain.MuscleMap
@@ -629,7 +631,11 @@ class Repository(
 
     // ---------------------------------------------------------------- presets
     fun observePrograms(): Flow<List<TrainingProgram>> = combine(programDao.observeAll(), presetDao.observeAllPresets()) { programs, presets ->
-        programs.map { program -> TrainingProgram(program.id, program.name, program.active, presets.count { it.preset.programId == program.id }) }
+        programs.map { program -> TrainingProgram(program.id, program.name, program.active, presets.count { it.preset.programId == program.id }, program.mesocycle()) }
+    }
+
+    private fun TrainingProgramEntity.mesocycle(): Mesocycle? = mesocycleStartEpochDay?.let {
+        Mesocycle(it, mesocycleWeeks, mesocycleDeloadWeeksMask)
     }
 
     suspend fun createTrainingProgram(name: String, activate: Boolean = true): Long = db.withTransaction {
@@ -637,6 +643,34 @@ class Repository(
         require(cleaned.isNotEmpty()) { "Program name is required" }
         if (activate) programDao.clearActive()
         programDao.insert(TrainingProgramEntity(name = cleaned, active = activate || programDao.active() == null))
+    }
+
+    suspend fun configureMesocycle(programId: Long, weeks: Int, deloadWeeks: Set<Int>): Boolean = db.withTransaction {
+        val program = programDao.byId(programId) ?: return@withTransaction false
+        val cycle = Mesocycle(
+            startEpochDay = program.mesocycleStartEpochDay ?: MesocycleRules.thisMonday(),
+            weeks = weeks,
+            deloadWeeksMask = MesocycleRules.encodeDeloadWeeks(deloadWeeks),
+        )
+        programDao.update(program.copy(
+            mesocycleStartEpochDay = cycle.startEpochDay,
+            mesocycleWeeks = cycle.weeks,
+            mesocycleDeloadWeeksMask = cycle.deloadWeeksMask,
+        ))
+        true
+    }
+
+    suspend fun restartMesocycle(programId: Long): Boolean = db.withTransaction {
+        val program = programDao.byId(programId) ?: return@withTransaction false
+        if (program.mesocycleStartEpochDay == null || program.mesocycleWeeks == 0) return@withTransaction false
+        programDao.update(program.copy(mesocycleStartEpochDay = MesocycleRules.thisMonday()))
+        true
+    }
+
+    suspend fun clearMesocycle(programId: Long): Boolean = db.withTransaction {
+        val program = programDao.byId(programId) ?: return@withTransaction false
+        programDao.update(program.copy(mesocycleStartEpochDay = null, mesocycleWeeks = 0, mesocycleDeloadWeeksMask = 0))
+        true
     }
 
     suspend fun activateTrainingProgram(programId: Long): Boolean = db.withTransaction {
@@ -1444,7 +1478,9 @@ class Repository(
      * update the rite stays quiet about changes the lifter chose here.
      */
     suspend fun startSessionFromPreset(presetId: Long, override: SessionOverride = SessionOverride.NONE): Long {
-        val effective = if (deloadWeek?.isEnabled() == true && !override.deload) {
+        val programId = presetDao.presetWithEntries(presetId)?.preset?.programId
+        val plannedDeload = programId?.let { programDao.byId(it) }?.mesocycle()?.state(LocalDate.now().toEpochDay())?.deloadWeek == true
+        val effective = if ((plannedDeload || deloadWeek?.isEnabled() == true) && !override.deload) {
             SessionOverride(override.entries, deload = true)
         } else override
         var resumed = false
@@ -3982,8 +4018,15 @@ class Repository(
                 )
             }
             val programs = programDao.observeAll().first().map { program ->
-                ExportWriter.ProgramSnapshot(program.id, program.name, program.active,
-                    presets.filter { it.programId == program.id }.map { it.id })
+                ExportWriter.ProgramSnapshot(
+                    program.id,
+                    program.name,
+                    program.active,
+                    presets.filter { it.programId == program.id }.map { it.id },
+                    program.mesocycleStartEpochDay,
+                    program.mesocycleWeeks,
+                    program.mesocycleDeloadWeeksMask,
+                )
             }
             val notesBySession = sessionDao.allExerciseNotes().groupBy { it.sessionId }
             val sessions = completedSessionsWithSets(names).map { (session, sets) ->
@@ -4300,7 +4343,16 @@ class Repository(
                 val programIdByOldId = archivedPrograms.associate { snapshot ->
                     val active = snapshot.active && !foundActive
                     if (active) foundActive = true
-                    snapshot.id to programDao.insert(TrainingProgramEntity(name = snapshot.name, active = active))
+                    val cycle = snapshot.mesocycleStartEpochDay?.let {
+                        Mesocycle(it, snapshot.mesocycleWeeks, snapshot.mesocycleDeloadWeeksMask)
+                    }
+                    snapshot.id to programDao.insert(TrainingProgramEntity(
+                        name = snapshot.name,
+                        active = active,
+                        mesocycleStartEpochDay = cycle?.startEpochDay,
+                        mesocycleWeeks = cycle?.weeks ?: 0,
+                        mesocycleDeloadWeeksMask = cycle?.deloadWeeksMask ?: 0,
+                    ))
                 }
                 if (!foundActive) {
                     val first = programDao.observeAll().first().first()

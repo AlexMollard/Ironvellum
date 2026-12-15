@@ -1332,4 +1332,27 @@ class MigrationForwardTest {
         }
     }
 
+    @Test
+    fun upgradeTo57LeavesExistingProgramsIndefiniteAndPreservesTheirRows() = runTest {
+        helper.createDatabase(dbName, 56).use { old ->
+            old.execSQL("INSERT INTO training_programs(id,name,active) VALUES(7,'Strength',1)")
+            old.execSQL("INSERT INTO presets(id,name,note,scheduledDay,scheduledDaysMask,importKey,programId) VALUES(9,'Pull','','3',4,NULL,7)")
+            old.execSQL("INSERT INTO presets(id,name,note,scheduledDay,scheduledDaysMask,importKey,programId) VALUES(10,'Push','',1,1,NULL,7)")
+        }
+        helper.runMigrationsAndValidate(dbName, 57, true, *IronvellumDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT name,active,mesocycleStartEpochDay,mesocycleWeeks,mesocycleDeloadWeeksMask FROM training_programs WHERE id=7").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Strength", c.getString(0))
+                assertEquals(1, c.getInt(1))
+                assertTrue(c.isNull(2))
+                assertEquals(0, c.getInt(3))
+                assertEquals(0, c.getLong(4))
+            }
+            db.query("SELECT COUNT(*) FROM presets WHERE programId=7").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(2, c.getInt(0))
+            }
+        }
+    }
+
 }

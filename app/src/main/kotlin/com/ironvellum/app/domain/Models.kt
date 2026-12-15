@@ -91,7 +91,13 @@ object ScheduleDays {
     }
 }
 
-data class TrainingProgram(val id: Long, val name: String, val active: Boolean, val presetCount: Int)
+data class TrainingProgram(
+    val id: Long,
+    val name: String,
+    val active: Boolean,
+    val presetCount: Int,
+    val mesocycle: Mesocycle? = null,
+)
 
 data class WorkoutPreset(
     val id: Long = 0,

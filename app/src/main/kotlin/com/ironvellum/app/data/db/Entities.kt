@@ -31,6 +31,9 @@ data class TrainingProgramEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val active: Boolean = false,
+    val mesocycleStartEpochDay: Long? = null,
+    val mesocycleWeeks: Int = 0,
+    val mesocycleDeloadWeeksMask: Long = 0,
 )
 
 @Entity(

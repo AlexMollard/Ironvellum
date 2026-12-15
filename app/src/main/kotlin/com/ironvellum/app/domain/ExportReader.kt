@@ -93,11 +93,22 @@ object ExportReader {
             presets = (root.arr("presets") ?: fail("missing presets")).map { readPreset(it as Obj, preparationProblems) },
             programs = (root.arr("programs") ?: emptyList()).map { o ->
                 val value = o as Obj
+                val startEpochDay = value.long("mesocycleStartEpochDay")
+                val weeks = value.int("mesocycleWeeks") ?: 0
+                val deloadWeeksMask = value.long("mesocycleDeloadWeeksMask") ?: 0
+                if (startEpochDay == null) {
+                    require(weeks == 0 && deloadWeeksMask == 0L) { "program mesocycle missing start" }
+                } else {
+                    Mesocycle(startEpochDay, weeks, deloadWeeksMask)
+                }
                 ExportWriter.ProgramSnapshot(
                     value.long("id") ?: fail("program missing id"),
                     value.str("name") ?: fail("program missing name"),
                     value.bool("active") ?: false,
                     (value.arr("presetIds") ?: emptyList()).map { (it as Number).toLong() },
+                    startEpochDay,
+                    weeks,
+                    deloadWeeksMask,
                 )
             },
             sessions = (root.arr("sessions") ?: fail("missing sessions")).map { readSession(it as Obj) },

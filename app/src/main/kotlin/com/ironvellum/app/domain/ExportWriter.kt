@@ -21,7 +21,8 @@ object ExportWriter {
     // 16: preserves imported workout provenance so restoring a backup does not make repeat imports create copies.
     // 17: a rite's complete weekday set; older readers must reject rather than keep only the legacy first day.
     // 18: completed or live workouts can carry a manual deload marker.
-    const val FORMAT_VERSION = 18
+    // 19: saved programs preserve mesocycle start, duration and planned deload weeks.
+    const val FORMAT_VERSION = 19
 
     /**
      * Version of the `settings` section, written beside it as `settingsVersion`. Kept apart from
@@ -84,7 +85,15 @@ object ExportWriter {
         val refinements: Int = 0,
     )
 
-    data class ProgramSnapshot(val id: Long, val name: String, val active: Boolean, val presetIds: List<Long>)
+    data class ProgramSnapshot(
+        val id: Long,
+        val name: String,
+        val active: Boolean,
+        val presetIds: List<Long>,
+        val mesocycleStartEpochDay: Long? = null,
+        val mesocycleWeeks: Int = 0,
+        val mesocycleDeloadWeeksMask: Long = 0,
+    )
 
     fun write(
         profile: PlayerProfile,
@@ -141,7 +150,11 @@ object ExportWriter {
                 append("{\"id\":${program.id},\"name\":"); appendEscaped(program.name)
                 append(",\"active\":${program.active},\"presetIds\":[")
                 program.presetIds.forEachIndexed { j, id -> if (j > 0) append(','); append(id) }
-                append("]}")
+                append(']')
+                program.mesocycleStartEpochDay?.let { append(",\"mesocycleStartEpochDay\":$it") }
+                if (program.mesocycleWeeks != 0) append(",\"mesocycleWeeks\":${program.mesocycleWeeks}")
+                if (program.mesocycleDeloadWeeksMask != 0L) append(",\"mesocycleDeloadWeeksMask\":${program.mesocycleDeloadWeeksMask}")
+                append('}')
             }
             append(']')
         }
