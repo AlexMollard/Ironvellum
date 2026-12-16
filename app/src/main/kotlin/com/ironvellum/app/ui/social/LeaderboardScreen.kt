@@ -1005,6 +1005,52 @@ private fun ChoiceRow(
     }
 }
 
+/**
+ * The chrome the muster and lift boards share: pull-to-refresh in the house
+ * palette, the note line, and the truth banner stale rows owe. The training
+ * board has no note or banner, so it keeps its own pull box.
+ */
+@Composable
+private fun BoardScaffold(
+    loading: Boolean,
+    error: UiText?,
+    note: String,
+    onRefresh: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val pullState = remember { PullToRefreshState() }
+    PullToRefreshBox(
+        isRefreshing = loading,
+        onRefresh = onRefresh,
+        state = pullState,
+        modifier = Modifier.fillMaxWidth(),
+        indicator = {
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = loading,
+                modifier = Modifier.align(Alignment.TopCenter),
+                containerColor = IronvellumColors.VaultHigh,
+                color = IronvellumColors.EmeraldBright,
+            )
+        },
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = IronvellumColors.InkMuted,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            // Stale rows must still tell the truth about the last fetch.
+            if (error != null) {
+                SocialErrorBanner(Lines.standingsStale(error.asString()))
+                Spacer(Modifier.height(10.dp))
+            }
+            content()
+        }
+    }
+}
+
 /** The muster roll board: banked essence rankings, deliberately separate from the training board. */
 @Composable
 private fun MusterBoard(
@@ -1017,52 +1063,27 @@ private fun MusterBoard(
         ui.loading && ui.rows.isEmpty() -> LoadingLine()
         ui.rows.isEmpty() && ui.error != null -> MusterErrorPanel(ui.error?.asString(), onRefresh)
         ui.rows.isEmpty() -> MusterEmptyPanel(onRefresh)
-        else -> {
-            val pullState = remember { PullToRefreshState() }
-            PullToRefreshBox(
-                isRefreshing = ui.loading,
-                onRefresh = onRefresh,
-                state = pullState,
-                modifier = Modifier.fillMaxWidth(),
-                indicator = {
-                    PullToRefreshDefaults.Indicator(
-                        state = pullState,
-                        isRefreshing = ui.loading,
-                        modifier = Modifier.align(Alignment.TopCenter),
-                        containerColor = IronvellumColors.VaultHigh,
-                        color = IronvellumColors.EmeraldBright,
+        else -> BoardScaffold(
+            loading = ui.loading,
+            error = ui.error,
+            note = Lines.veilBoardNote,
+            onRefresh = onRefresh,
+        ) {
+            InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                ui.rows.forEachIndexed { index, row ->
+                    if (index > 0) InkDivider()
+                    BoardRow(
+                        rank = index + 1,
+                        userId = row.userId,
+                        displayName = row.displayName,
+                        level = row.level,
+                        titleId = row.currentTitleId,
+                        subline = UiText.plural(R.plurals.always_acct_echoes_rate, row.shadows, row.shadows, formatRate(row.ratePerHour)).asString(),
+                        figure = stringResource(R.string.always_acct_essence_value, formatEssence(row.essence)),
+                        isMe = row.userId == myUserId,
+                        equippedFrame = equippedFrame,
+                        crestId = row.crestId,
                     )
-                },
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    Text(
-                        Lines.veilBoardNote,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IronvellumColors.InkMuted,
-                        modifier = Modifier.padding(bottom = 10.dp),
-                    )
-                    // Stale rows must still tell the truth about the last fetch.
-                    if (ui.error != null) {
-                        SocialErrorBanner(Lines.standingsStale(ui.error.asString()))
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                        ui.rows.forEachIndexed { index, row ->
-                            if (index > 0) InkDivider()
-                            BoardRow(
-                                rank = index + 1,
-                                userId = row.userId,
-                                displayName = row.displayName,
-                                level = row.level,
-                                titleId = row.currentTitleId,
-                                subline = UiText.plural(R.plurals.always_acct_echoes_rate, row.shadows, row.shadows, formatRate(row.ratePerHour)).asString(),
-                                figure = stringResource(R.string.always_acct_essence_value, formatEssence(row.essence)),
-                                isMe = row.userId == myUserId,
-                                equippedFrame = equippedFrame,
-                                crestId = row.crestId,
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -1140,70 +1161,45 @@ private fun LiftsBoard(
             SocialErrorBanner(ui.error.asString())
             SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_retry_link))
         }
-        else -> {
-            val pullState = remember { PullToRefreshState() }
-            PullToRefreshBox(
-                isRefreshing = ui.loading,
-                onRefresh = onRefresh,
-                state = pullState,
-                modifier = Modifier.fillMaxWidth(),
-                indicator = {
-                    PullToRefreshDefaults.Indicator(
-                        state = pullState,
-                        isRefreshing = ui.loading,
-                        modifier = Modifier.align(Alignment.TopCenter),
-                        containerColor = IronvellumColors.VaultHigh,
-                        color = IronvellumColors.EmeraldBright,
-                    )
-                },
-            ) {
-                Column(Modifier.fillMaxWidth()) {
-                    Text(
-                        UiText.themed(R.string.acct_lifts_note, R.string.acct_lifts_note__t).asString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IronvellumColors.InkMuted,
-                        modifier = Modifier.padding(bottom = 10.dp),
-                    )
-                    // Stale rows must still tell the truth about the last fetch.
-                    if (ui.error != null) {
-                        SocialErrorBanner(Lines.standingsStale(ui.error.asString()))
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    LiftPicker(
-                        selected = lift,
-                        rankedCount = { liftStandings(ui.rows, it, window).size },
-                        onPick = { lift = it },
-                    )
-                    InkDivider()
-                    Spacer(Modifier.height(12.dp))
-                    InkSegmented(
-                        options = LiftWindow.entries.map { it to it.label },
-                        selected = window,
-                        onPick = { window = it },
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    if (standings.isEmpty()) {
-                        LiftEmptyPanel(onRefresh)
-                    } else {
-                        InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                            standings.forEachIndexed { index, standing ->
-                                if (index > 0) InkDivider()
-                                val row = standing.row
-                                BoardRow(
-                                    rank = standing.rank,
-                                    userId = row.userId,
-                                    displayName = row.displayName,
-                                    level = row.level,
-                                    titleId = row.currentTitleId,
-                                    subline = LiftBoards.stepDetail(row.lift, standing.step) ?: stringResource(R.string.xp_level_label, row.level),
-                                    figure = LiftBoards.stepLabel(row.lift, standing.step),
-                                    isMe = row.userId == myUserId,
-                                    equippedFrame = equippedFrame,
-                                    crestId = row.crestId,
-                                    onClick = { onOpenFriend(row.userId, row.displayName) },
-                                )
-                            }
-                        }
+        else -> BoardScaffold(
+            loading = ui.loading,
+            error = ui.error,
+            note = UiText.themed(R.string.acct_lifts_note, R.string.acct_lifts_note__t).asString(),
+            onRefresh = onRefresh,
+        ) {
+            LiftPicker(
+                selected = lift,
+                rankedCount = { liftStandings(ui.rows, it, window).size },
+                onPick = { lift = it },
+            )
+            InkDivider()
+            Spacer(Modifier.height(12.dp))
+            InkSegmented(
+                options = LiftWindow.entries.map { it to it.label },
+                selected = window,
+                onPick = { window = it },
+            )
+            Spacer(Modifier.height(12.dp))
+            if (standings.isEmpty()) {
+                LiftEmptyPanel(onRefresh)
+            } else {
+                InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                    standings.forEachIndexed { index, standing ->
+                        if (index > 0) InkDivider()
+                        val row = standing.row
+                        BoardRow(
+                            rank = standing.rank,
+                            userId = row.userId,
+                            displayName = row.displayName,
+                            level = row.level,
+                            titleId = row.currentTitleId,
+                            subline = LiftBoards.stepDetail(row.lift, standing.step) ?: stringResource(R.string.xp_level_label, row.level),
+                            figure = LiftBoards.stepLabel(row.lift, standing.step),
+                            isMe = row.userId == myUserId,
+                            equippedFrame = equippedFrame,
+                            crestId = row.crestId,
+                            onClick = { onOpenFriend(row.userId, row.displayName) },
+                        )
                     }
                 }
             }
