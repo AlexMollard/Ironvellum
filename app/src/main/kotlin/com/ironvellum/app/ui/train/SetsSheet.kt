@@ -424,8 +424,9 @@ private fun MoreLink(label: String, open: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** The TOP set's card: one load, a rep range and effort — shared by the reverse-pyramid and top/backoff schemes. */
 @Composable
-private fun ReversePyramidCards(
+private fun TopSetRoleCard(
     scheme: SetScheme,
     onScheme: (SetScheme) -> Unit,
     weight: String,
@@ -448,6 +449,19 @@ private fun ReversePyramidCards(
         ) { onScheme(scheme.copy(topReps = it)) }
         EffortChips(scheme.topRir) { onScheme(scheme.copy(topRir = it)) }
     }
+}
+
+@Composable
+private fun ReversePyramidCards(
+    scheme: SetScheme,
+    onScheme: (SetScheme) -> Unit,
+    weight: String,
+    onWeight: (String) -> Unit,
+    exerciseName: String,
+    worn: LoadKit?,
+    lift: LiftLoading,
+) {
+    TopSetRoleCard(scheme, onScheme, weight, onWeight, exerciseName, worn, lift)
     RoleCard(stringResource(R.string.setssheet_role_pyramid), UiText.plural(R.plurals.common_sets_count, scheme.pyramidSets).asString(), SetKind.BACKOFF.tint()) {
         IntStepper(
             stringResource(R.string.setssheet_sets_label), scheme.pyramidSets,
@@ -483,19 +497,7 @@ private fun TopBackoffCards(
     effective: SetScheme,
 ) {
     val max = SetScheme.REPS_RANGE.last
-    val bodyweight = lift.bodyweightLift
-    RoleCard(stringResource(R.string.setssheet_role_top), UiText.plural(R.plurals.common_sets_count, 1).asString(), SetKind.TOP.tint()) {
-        LoadTargetStepper(
-            weight, loadGridLb(exerciseName), false, worn,
-            label = stringResource(if (bodyweight) R.string.setssheet_load_added_label else R.string.setssheet_load_label), emptyText = LoadTargetStepperPlaceholder(bodyweight), onKgText = onWeight, unit = lift.unit,
-        )
-        IntRangeStepper(
-            stringResource(R.string.setssheet_reps_label), scheme.topReps, 1, max,
-            stringResource(R.string.setssheet_topreps_fewer_description), stringResource(R.string.setssheet_topreps_more_description),
-            stringResource(R.string.setssheet_topreps_top_fewer_description), stringResource(R.string.setssheet_topreps_top_more_description),
-        ) { onScheme(scheme.copy(topReps = it)) }
-        EffortChips(scheme.topRir) { onScheme(scheme.copy(topRir = it)) }
-    }
+    TopSetRoleCard(scheme, onScheme, weight, onWeight, exerciseName, worn, lift)
     RoleCard(stringResource(R.string.setssheet_role_backoffs), UiText.plural(R.plurals.common_sets_count, scheme.backoffSets).asString(), SetKind.BACKOFF.tint()) {
         IntStepper(
             stringResource(R.string.setssheet_sets_label), scheme.backoffSets,
