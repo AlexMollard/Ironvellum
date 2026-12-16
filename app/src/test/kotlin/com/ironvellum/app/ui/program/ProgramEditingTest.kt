@@ -37,6 +37,15 @@ class ProgramEditingTest {
     }
 
 
+    /** The binding both forge screens hand to their load stepper: own unit, dumbbell cap, worn kit. */
+    @Test fun `the forge load stepper keeps the dumbbell cap and steps the movement's own unit`() {
+        val kit = Equipment(fullGym = false, gear = setOf(Gear.DUMBBELLS), dumbbellMaxKg = 20.0, dumbbellPair = true)
+        val dumbbell = forgeLoadDelta(kit, emptyList(), 1)(PlannedEntry("Dumbbell Row", 3, 10, 17.5))
+        assertEquals(20.0, dumbbell.targetWeightKg!!, 1e-9)
+        val plain = forgeLoadDelta(null, emptyList(), -1)(PlannedEntry("Back Squat", 3, 10, 100.0))
+        assertEquals(97.5, plain.targetWeightKg!!, 1e-9)
+    }
+
     private fun entry(name: String = "Push-up", sets: Int = 3, reps: Int = 10) = PlannedEntry(name, sets, reps, null)
     private fun rite(name: String, day: Int?, vararg entries: PlannedEntry) =
         PlannedPreset(name, "", day, entries.toList().ifEmpty { listOf(entry()) })

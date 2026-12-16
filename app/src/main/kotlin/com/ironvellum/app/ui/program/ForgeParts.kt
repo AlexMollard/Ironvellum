@@ -44,13 +44,19 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ironvellum.app.R
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.DayNames
+import com.ironvellum.app.domain.Equipment
+import com.ironvellum.app.domain.Exercise
 import com.ironvellum.app.domain.ListText
+import com.ironvellum.app.domain.PlannedEntry
 import com.ironvellum.app.domain.PlannedPreset
+import com.ironvellum.app.domain.ProgramGenerator
 import com.ironvellum.app.domain.RoutinePlan
 import com.ironvellum.app.domain.TrainingSplit
 import com.ironvellum.app.domain.UiText
+import com.ironvellum.app.domain.VolumeLevel
 import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.InkSpinner
 import com.ironvellum.app.ui.components.IronvellumButton
@@ -490,3 +496,59 @@ internal val FORGE_SPLITS: List<TrainingSplit> = TrainingSplit.OPTIONS.map { it.
 
 /** Every day count the Forge offers. */
 internal val FORGE_DAYS: List<Int> = TrainingSplit.OPTIONS.map { it.second }.distinct().sorted()
+
+/** The armoury sheet both forge screens open: pick the gear a cycle is built on. */
+@Composable
+internal fun ArmouryDialog(equipment: Equipment?, onChange: (Equipment) -> Unit, onDismiss: () -> Unit) {
+    IronvellumDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(Words.armoury.c) },
+        text = { GearPicker(equipment = equipment, onChange = onChange) },
+        confirmButton = { IronvellumButton(label = stringResource(R.string.common_done), onClick = onDismiss) },
+    )
+}
+
+/** The more-options sheet both forge screens share: [MoreOptionsBody] behind one Done. */
+@Composable
+internal fun ForgeMoreOptionsDialog(
+    tier: VolumeLevel,
+    compoundOnly: Boolean,
+    maxExercises: Int,
+    sessionMinutes: Int?,
+    showTier: Boolean,
+    onTier: (VolumeLevel) -> Unit,
+    onCompound: (Boolean) -> Unit,
+    onMaxExercises: (Int) -> Unit,
+    onSessionMinutes: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    IronvellumDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.forge_more_options)) },
+        text = {
+            MoreOptionsBody(
+                tier = tier,
+                onTier = onTier,
+                compoundOnly = compoundOnly,
+                onCompound = onCompound,
+                maxExercises = maxExercises,
+                onMaxExercises = onMaxExercises,
+                showTier = showTier,
+                sessionMinutes = sessionMinutes,
+                onSessionMinutes = onSessionMinutes,
+            )
+        },
+        confirmButton = { IronvellumButton(label = stringResource(R.string.common_done), onClick = onDismiss) },
+    )
+}
+
+/**
+ * The load stepper both forge screens share: a delta of the movement's own
+ * unit, capped by the dumbbell ceiling and what the lifter wears.
+ */
+internal fun forgeLoadDelta(equipment: Equipment?, catalogue: List<Exercise>, delta: Int): (PlannedEntry) -> PlannedEntry =
+    { entry ->
+        val cap = equipment?.let { ProgramGenerator.dumbbellCapKg(entry.exerciseName, it) }
+        val unit = Units.forExercise(entry.exerciseName)
+        entry.withLoadDelta(delta, loadStepKg(unit), cap, wornFor(entry, equipment, catalogue), unit)
+    }

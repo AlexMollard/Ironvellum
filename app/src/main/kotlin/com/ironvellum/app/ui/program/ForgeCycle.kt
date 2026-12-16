@@ -34,13 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ironvellum.app.R
 import com.ironvellum.app.data.Lines
-import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.Equipment
 import com.ironvellum.app.domain.Evidence
 import com.ironvellum.app.domain.PlanFatigue
 import com.ironvellum.app.domain.MuscleArea
-import com.ironvellum.app.domain.ProgramGenerator
 import com.ironvellum.app.domain.ProgramRules
 import com.ironvellum.app.domain.TrainingFocus
 import com.ironvellum.app.domain.TrainingSplit
@@ -211,13 +209,7 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
                 scroll = dayScroll,
                 onBack = goBack,
                 onSets = { entryIndex, delta -> vm.editEntry(dayIndex, entryIndex) { it.withSetsDelta(delta) } },
-                onLoad = { entryIndex, delta ->
-                    vm.editEntry(dayIndex, entryIndex) { entry ->
-                        val cap = equipment?.let { ProgramGenerator.dumbbellCapKg(entry.exerciseName, it) }
-                        val unit = Units.forExercise(entry.exerciseName)
-                        entry.withLoadDelta(delta, loadStepKg(unit), cap, wornFor(entry, equipment, catalogue), unit)
-                    }
-                },
+                onLoad = { entryIndex, delta -> vm.editEntry(dayIndex, entryIndex, forgeLoadDelta(equipment, catalogue, delta)) },
                 onSwap = { entryIndex ->
                     pickEntry = entryIndex
                     picker = PICK_SWAP
@@ -249,32 +241,21 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
     }
 
     if (armouryOpen) {
-        IronvellumDialog(
-            onDismissRequest = { armouryOpen = false },
-            title = { Text(Words.armoury.c) },
-            text = { GearPicker(equipment = equipment, onChange = { vm.equipment.value = it }) },
-            confirmButton = { IronvellumButton(label = stringResource(R.string.common_done), onClick = { armouryOpen = false }) },
-        )
+        ArmouryDialog(equipment = equipment, onChange = { vm.equipment.value = it }, onDismiss = { armouryOpen = false })
     }
 
     if (moreOpen) {
-        IronvellumDialog(
-            onDismissRequest = { moreOpen = false },
-            title = { Text(stringResource(R.string.forge_more_options)) },
-            text = {
-                MoreOptionsBody(
-                    tier = tier,
-                    onTier = vm::setTier,
-                    compoundOnly = compoundOnly,
-                    onCompound = { vm.compoundOnly.value = it },
-                    maxExercises = maxExercises,
-                    onMaxExercises = { vm.maxExercises.value = it },
-                    showTier = true,
-                    sessionMinutes = null,
-                    onSessionMinutes = {},
-                )
-            },
-            confirmButton = { IronvellumButton(label = stringResource(R.string.common_done), onClick = { moreOpen = false }) },
+        ForgeMoreOptionsDialog(
+            tier = tier,
+            compoundOnly = compoundOnly,
+            maxExercises = maxExercises,
+            sessionMinutes = null,
+            showTier = true,
+            onTier = vm::setTier,
+            onCompound = { vm.compoundOnly.value = it },
+            onMaxExercises = { vm.maxExercises.value = it },
+            onSessionMinutes = {},
+            onDismiss = { moreOpen = false },
         )
     }
 

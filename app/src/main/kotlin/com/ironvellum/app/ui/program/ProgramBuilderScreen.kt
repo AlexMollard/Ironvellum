@@ -89,7 +89,6 @@ import com.ironvellum.app.ui.components.ListRowHeight
 import com.ironvellum.app.ui.components.SectionHeader
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.settings.SettingsSummaries
-import com.ironvellum.app.data.Units
 import com.ironvellum.app.ui.theme.ChakraPetch
 import com.ironvellum.app.ui.theme.IronvellumColors
 import com.ironvellum.app.ui.theme.IronvellumTracking
@@ -983,11 +982,7 @@ fun ProgramBuilderScreen(
                                 viewModel.editEntry(presetIndex, entryIndex) { it.withSetsDelta(delta) }
                             },
                             onLoad = { entryIndex, delta ->
-                                viewModel.editEntry(presetIndex, entryIndex) { entry ->
-                                    val cap = equipment?.let { ProgramGenerator.dumbbellCapKg(entry.exerciseName, it) }
-                                    val unit = Units.forExercise(entry.exerciseName)
-                                    entry.withLoadDelta(delta, loadStepKg(unit), cap, wornFor(entry, equipment, catalogue), unit)
-                                }
+                                viewModel.editEntry(presetIndex, entryIndex, forgeLoadDelta(equipment, catalogue, delta))
                             },
                             onRemove = { entryIndex -> viewModel.removeEntry(presetIndex, entryIndex) },
                             fatigueNotes = fatigue?.let { dayNoteLines(preset, it, java.time.ZoneId.systemDefault()) }.orEmpty(),
@@ -1089,32 +1084,21 @@ fun ProgramBuilderScreen(
     }
 
     if (armouryOpen) {
-        IronvellumDialog(
-            onDismissRequest = { armouryOpen = false },
-            title = { Text(Words.armoury.c) },
-            text = { GearPicker(equipment = equipment, onChange = { viewModel.equipment.value = it }) },
-            confirmButton = { IronvellumButton(label = stringResource(R.string.common_done), onClick = { armouryOpen = false }) },
-        )
+        ArmouryDialog(equipment = equipment, onChange = { viewModel.equipment.value = it }, onDismiss = { armouryOpen = false })
     }
 
     if (moreOpen) {
-        IronvellumDialog(
-            onDismissRequest = { moreOpen = false },
-            title = { Text(stringResource(R.string.forge_more_options)) },
-            text = {
-                MoreOptionsBody(
-                    tier = tier,
-                    onTier = viewModel::setTier,
-                    compoundOnly = compoundOnly,
-                    onCompound = { viewModel.compoundOnly.value = it },
-                    maxExercises = maxExercises,
-                    onMaxExercises = { viewModel.maxExercises.value = it },
-                    showTier = false,
-                    sessionMinutes = sessionMinutes,
-                    onSessionMinutes = { viewModel.sessionMinutes.value = it },
-                )
-            },
-            confirmButton = { IronvellumButton(label = stringResource(R.string.common_done), onClick = { moreOpen = false }) },
+        ForgeMoreOptionsDialog(
+            tier = tier,
+            compoundOnly = compoundOnly,
+            maxExercises = maxExercises,
+            sessionMinutes = sessionMinutes,
+            showTier = false,
+            onTier = viewModel::setTier,
+            onCompound = { viewModel.compoundOnly.value = it },
+            onMaxExercises = { viewModel.maxExercises.value = it },
+            onSessionMinutes = { viewModel.sessionMinutes.value = it },
+            onDismiss = { moreOpen = false },
         )
     }
 
