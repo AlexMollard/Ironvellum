@@ -5193,6 +5193,29 @@ private fun ToggleLine(
 }
 
 /**
+ * One keep-or-once row of the rite offer: the same spacer, tick, label pair
+ * and width for every kind of change, so swaps, additions and links read as
+ * one list. [canToggle] is false for a link whose added lift is not kept:
+ * the row shows, but a tap changes nothing.
+ */
+@Composable
+private fun UpdateToggleLine(
+    on: Boolean,
+    keepLabel: UiText,
+    figures: String,
+    canToggle: Boolean = true,
+    onToggle: () -> Unit,
+) {
+    Spacer(Modifier.height(6.dp))
+    ToggleLine(
+        on = on,
+        label = if (on) keepLabel.asString() else stringResource(R.string.session_update_once_toggle),
+        figures = figures,
+        labelWidth = 104.dp,
+    ) { if (canToggle) onToggle() }
+}
+
+/**
  * Offers to bring the preset in line with the session just finished, one
  * toggle per changed field so the lifter can take the reps and leave the
  * load. Fields start ticked per [RoutineUpdate.Change.defaultTicks]: a set
@@ -5266,33 +5289,21 @@ private fun RoutineUpdateDialog(
                 }
                 offer.swaps.forEach { swap ->
                     val on = swap.entry.id in kept
-                    Spacer(Modifier.height(6.dp))
-                    ToggleLine(
+                    UpdateToggleLine(
                         on = on,
-                        label = if (on) {
-                            UiText.themed(R.string.session_update_keep_toggle, R.string.session_update_keep_toggle__t).asString()
-                        } else {
-                            stringResource(R.string.session_update_once_toggle)
-                        },
+                        keepLabel = UiText.themed(R.string.session_update_keep_toggle, R.string.session_update_keep_toggle__t),
                         figures = swap.line,
-                        labelWidth = 104.dp,
                     ) { kept = if (on) kept - swap.entry.id else kept + swap.entry.id }
                 }
                 offer.additions.forEach { add ->
                     val on = add.entry.exerciseId in addedKept
-                    Spacer(Modifier.height(6.dp))
-                    ToggleLine(
+                    UpdateToggleLine(
                         on = on,
-                        label = if (on) {
-                            UiText.themed(R.string.session_update_add_toggle, R.string.session_update_add_toggle__t).asString()
-                        } else {
-                            stringResource(R.string.session_update_once_toggle)
-                        },
+                        keepLabel = UiText.themed(R.string.session_update_add_toggle, R.string.session_update_add_toggle__t),
                         figures = "${add.line} · " + SchemeText.figure(
                             add.entry.scheme, add.entry.targetSets, add.entry.targetReps, add.entry.targetWeightKg,
                             load = { Units.label(it, true, add.entry.exerciseName) }, hold = add.isHold,
                         ),
-                        labelWidth = 104.dp,
                     ) { addedKept = if (on) addedKept - add.entry.exerciseId else addedKept + add.entry.exerciseId }
                 }
                 offer.links.forEach { link ->
@@ -5300,20 +5311,15 @@ private fun RoutineUpdateDialog(
                     val needs = link.exerciseIds.filter { id -> offer.additions.any { it.entry.exerciseId == id } }
                     val ready = needs.all { it in addedKept }
                     val on = link in linksKept && ready
-                    Spacer(Modifier.height(6.dp))
-                    ToggleLine(
+                    UpdateToggleLine(
                         on = on,
-                        label = if (on) {
-                            UiText.themed(R.string.session_update_link_toggle, R.string.session_update_link_toggle__t).asString()
-                        } else {
-                            stringResource(R.string.session_update_once_toggle)
-                        },
+                        keepLabel = UiText.themed(R.string.session_update_link_toggle, R.string.session_update_link_toggle__t),
                         figures = stringResource(
                             if (ready) R.string.session_update_superset_line else R.string.session_update_superset_needs,
                             link.line,
                         ),
-                        labelWidth = 104.dp,
-                    ) { if (ready) linksKept = if (on) linksKept - link else linksKept + link }
+                        canToggle = ready,
+                    ) { linksKept = if (on) linksKept - link else linksKept + link }
                 }
             }
         },
