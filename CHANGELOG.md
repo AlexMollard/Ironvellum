@@ -5,6 +5,10 @@ store listing; this is the whole list.
 
 ## Unreleased
 
+### Training safety
+- Keep live workouts and edited pending set values when starting another workout or restoring a full or cloud archive.
+- Restore running rest and timed-set clocks after process death, and retry automatic workout resume if startup navigation is interrupted.
+
 ## 1.14
 
 ### Units and activity logging

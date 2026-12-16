@@ -113,11 +113,6 @@ class PreparationRepository(private val db: IronvellumDatabase, private val warm
 
     internal suspend fun allRoutines(): List<PreparationRoutine> = dao.routines().map { it.domain() }
     internal suspend fun allSessions(ids: Set<Long>? = null): List<SessionPreparation> = dao.sessions().filter { ids == null || it.sessionId in ids }.map { it.domain() }
-    internal suspend fun hasProgress(sessionId: Long): Boolean = dao.sessionsFor(sessionId).any {
-        val p = PreparationCodec.decodeProgress(it.progressJson).getOrNull()
-        p != null && (p.status != PreparationStatus.OPEN || p.completedUnitKeys.isNotEmpty() || p.skippedUnitKeys.isNotEmpty())
-    }
-
     internal suspend fun twinMoves(exercises: List<Exercise>, kept: Set<String>): Int {
         fun moves(steps: List<PreparationStep>) = preparationTwinMoves(steps, exercises, kept).size
         return dao.routines().sumOf { moves(PreparationCodec.decodeSteps(it.stepsJson).getOrThrow()) } +

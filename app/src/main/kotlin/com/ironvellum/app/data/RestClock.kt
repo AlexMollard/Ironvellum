@@ -27,6 +27,11 @@ object RestClock {
         _timer.value = RestTimer.start(sessionId, seconds, now(), maxSeconds)
     }
 
+    /** Restore a process-death snapshot without replacing a newer rest. */
+    fun restore(timer: RestTimer) {
+        if (_timer.value == null && !timer.isOver(now())) _timer.value = timer
+    }
+
     fun extend(sessionId: Long) {
         _timer.update { t -> if (t?.sessionId == sessionId) t.extended(RestTimer.EXTEND_SECONDS, now()) else t }
     }

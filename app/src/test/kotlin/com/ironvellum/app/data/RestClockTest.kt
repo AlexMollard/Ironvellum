@@ -1,6 +1,7 @@
 package com.ironvellum.app.data
 
 import org.junit.After
+import com.ironvellum.app.domain.RestTimer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -89,5 +90,17 @@ class RestClockTest {
         RestClock.finish(old)
         assertEquals(2L, RestClock.timer.value!!.sessionId)
         assertEquals(65_000L, RestClock.timer.value!!.endsAtMs)
+    }
+
+    @Test
+    fun `restore does not replace a newer rest or revive an expired one`() {
+        RestClock.start(1, 30)
+        val newer = RestClock.timer.value!!
+        RestClock.restore(RestTimer.start(2, 60, now))
+        assertEquals(newer, RestClock.timer.value)
+
+        RestClock.cancel(1)
+        RestClock.restore(RestTimer(2, now - 1, 1_000))
+        assertNull(RestClock.timer.value)
     }
 }

@@ -25,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -66,6 +67,44 @@ class ExportRoundTripTest {
     fun tearDown() {
         db.close()
         context.deleteDatabase(TEST_DB)
+    }
+
+    @Test
+    fun localArchivePreservesAnUnfinishedWorkout() = runTest {
+        val preset = db.presetDao().observePresets().first().first().preset
+        val liveId = repo.startSessionFromPreset(preset.id)
+        val set = db.sessionDao().setsFor(liveId).first()
+        repo.updateSet(set.id, reps = 7, weightKg = 47.5, done = false)
+
+        val archive = repo.exportJson()
+        db.sessionDao().clearAll()
+        repo.importArchive(archive).getOrThrow()
+
+        val restored = db.sessionDao().liveSession()!!
+        val restoredSet = db.sessionDao().setsFor(restored.id).first()
+        assertNull("the live workout must remain unfinished", restored.completedAtMs)
+        assertEquals(7, restoredSet.reps)
+        assertEquals(47.5, restoredSet.weightKg!!, 0.0)
+        assertEquals(false, restoredSet.done)
+    }
+
+    @Test
+    fun cloudArchiveOmitsButNeverDeletesLocalUnfinishedWork() = runTest {
+        val preset = db.presetDao().observePresets().first().first().preset
+        val liveId = repo.startSessionFromPreset(preset.id)
+        val originalSet = db.sessionDao().setsFor(liveId).first()
+        repo.updateSet(originalSet.id, reps = 6, weightKg = 45.0, done = false)
+
+        val archive = repo.exportArchive(includeDeviceOnly = false).json
+        repo.importArchive(archive).getOrThrow()
+
+        val restored = db.sessionDao().liveSession()!!
+        assertEquals(liveId, restored.id)
+        assertEquals(6, db.sessionDao().setsFor(liveId).first().reps)
+        assertEquals(45.0, db.sessionDao().setsFor(liveId).first().weightKg!!, 0.0)
+        assertNull("cloud archive must omit live state", JSONObject(archive).getJSONArray("sessions").let { rows ->
+            (0 until rows.length()).firstOrNull { rows.getJSONObject(it).getLong("id") == liveId }
+        })
     }
 
     @Test

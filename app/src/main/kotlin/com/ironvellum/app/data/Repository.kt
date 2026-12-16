@@ -1227,24 +1227,15 @@ class Repository(
     // ---------------------------------------------------------------- sessions
 
     /**
-     * One live session at a time. Starting a second one left the first stranded
-     * forever: it never completes, so it pays no XP, and the dashboard's resume
-     * row only ever surfaces the most recent — the older trial became
-     * invisible work. A live session with nothing ticked off is an accidental
-     * start and is discarded; one with logged sets is real training, so it is
-     * returned instead of being replaced, and the caller lands back in it.
-     *
-     * Returns the id of a live session that must be used instead of a new one,
-     * or null when the field is clear.
+     * One live session at a time. A second start returns it even when no set is
+     * done: edited pending values are work too, and a tap alone cannot prove
+     * the lifter intended to discard them. Abandon remains an explicit action.
      */
     private suspend fun claimLiveSession(): Long? {
         val live = sessionDao.liveSession() ?: return null
         // Upgraded sessions may have only device warmup answers until their first preparation row is written.
         preparations.ensureSession(live.id)
-        val hasProgress = sessionDao.setsFor(live.id).any { it.done || it.warmupDone }
-        if (hasProgress || preparations.hasProgress(live.id)) return live.id
-        sessionDao.deleteAbandoned(live.id)
-        return null
+        return live.id
     }
 
     private suspend fun trainingMode(): TrainingMode =
@@ -4026,6 +4017,10 @@ class Repository(
     private suspend fun completedSessionsWithSets(names: Map<Long, String>): List<Pair<WorkoutSession, List<SessionSet>>> =
         sessionDao.observeCompletedWithSets().first().map { it.toHistoryRow(names) }
 
+    private suspend fun archiveSessionsWithSets(names: Map<Long, String>, includeLive: Boolean): List<Pair<WorkoutSession, List<SessionSet>>> =
+        (if (includeLive) sessionDao.observeAllWithSets() else sessionDao.observeCompletedWithSets())
+            .first().map { it.toHistoryRow(names) }
+
     /** One period of trials as a Strong-format CSV, or null when the period holds none. */
     suspend fun exportCsv(period: WorkoutCsvWriter.Period, today: LocalDate, zone: ZoneId): String? {
         val names = exerciseDao.observeAll().first().associate { it.id to it.name }
@@ -4082,7 +4077,7 @@ class Repository(
                 )
             }
             val notesBySession = sessionDao.allExerciseNotes().groupBy { it.sessionId }
-            val sessions = completedSessionsWithSets(names).map { (session, sets) ->
+            val sessions = archiveSessionsWithSets(names, includeDeviceOnly).map { (session, sets) ->
                 val notes = notesBySession[session.id].orEmpty().map { ExerciseNote(names[it.exerciseId] ?: "Unknown", it.note) }
                 session.copy(exerciseNotes = notes) to sets
             }
@@ -4261,6 +4256,8 @@ class Repository(
                 val keptPhotos = if (archive.photos == null) photoLibrary.snapshot { sessionDao.byId(it)?.startedAtMs } else null
                 val previousCompleted = sessionDao.completedSessions()
                 val previousCompletedIds = previousCompleted.mapTo(mutableSetOf()) { it.id }
+                val keptLive = if (archive.deviceDataOmitted) sessionDao.liveSession() else null
+                val keptLiveId = keptLive?.id
                 // Imported workouts dedupe by start time and normalized label, not by phone-local IDs.
                 fun noteKey(id: Long, start: Long, label: String, imported: Boolean) =
                     Triple(if (imported) 0L else id, start, if (imported) label.trim().lowercase() else null)
@@ -4284,7 +4281,7 @@ class Repository(
                 }
                 presetDao.clearAll()
                 programDao.clearAll()
-                sessionDao.clearAll()
+                if (archive.deviceDataOmitted) sessionDao.clearCompleted() else sessionDao.clearAll()
                 db.preparationDao().clearRoutines()
                 titleDao.clearAll()
                 skillPracticeDao.clearAll()
@@ -4468,11 +4465,18 @@ class Repository(
                     }
                     preparations.setChoices(newPresetId, choices)
                 }
+                keptLive?.let { live ->
+                    sessionDao.updateSession(live.copy(presetId = live.presetId?.let { presetIdByOldId[it] }))
+                }
 
                 val sessionIdByOldId = mutableMapOf<Long, Long>()
                 // Fresh fallback IDs must not steal an archived identity or a removed workout's pending deletion.
-                var nextSessionId = maxOf(archive.sessions.maxOfOrNull { it.first.id } ?: 0L, previousCompletedIds.maxOrNull() ?: 0L, 0L)
-                val usedSessionIds = mutableSetOf<Long>()
+                var nextSessionId = maxOf(
+                    archive.sessions.maxOfOrNull { it.first.id } ?: 0L,
+                    previousCompletedIds.maxOrNull() ?: 0L,
+                    keptLiveId ?: 0L,
+                )
+                val usedSessionIds = mutableSetOf<Long>().apply { keptLiveId?.let(::add) }
                 archive.sessions.forEach { (session, sets) ->
                     val key = noteKey(session.id, session.startedAtMs, session.label, session.imported)
                     val sameWorkout = localWorkouts[key]?.singleOrNull()?.takeIf { restoredKeyCounts[key] == 1 }

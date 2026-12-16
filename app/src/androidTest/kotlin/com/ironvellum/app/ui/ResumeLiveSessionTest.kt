@@ -67,6 +67,17 @@ class ResumeLiveSessionTest {
     }
 
     @Test
+    fun aRecentLiveSessionSurvivesActivityRecreation() {
+        plantLiveSession("Restored Trial", ageMs = 20 * 60_000L)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            waitForText("Restored Trial")
+            scenario.recreate()
+            waitForText("Restored Trial")
+            assertTrue(shows("Trial in progress"))
+        }
+    }
+
+    @Test
     fun aStaleLiveSessionIsOfferedNotForced() {
         plantLiveSession("Yesterday's Trial", ageMs = Repository.RESUME_WINDOW_MS + 60 * 60_000L)
         ActivityScenario.launch(MainActivity::class.java).use {

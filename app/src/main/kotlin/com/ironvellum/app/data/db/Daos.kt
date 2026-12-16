@@ -345,6 +345,10 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE completedAtMs IS NOT NULL ORDER BY startedAtMs DESC")
     fun observeCompletedWithSets(): Flow<List<SessionWithSets>>
 
+    @Transaction
+    @Query("SELECT * FROM sessions ORDER BY startedAtMs DESC")
+    fun observeAllWithSets(): Flow<List<SessionWithSets>>
+
     /** One completed session with its sets; null while it is live or gone. */
     @Transaction
     @Query("SELECT * FROM sessions WHERE id = :id AND completedAtMs IS NOT NULL")
@@ -401,6 +405,10 @@ interface SessionDao {
     /** Import is a full restore: sessions go, their set_logs follow by cascade. */
     @Query("DELETE FROM sessions")
     suspend fun clearAll()
+
+    /** A cloud archive replaces the completed ledger but never omits local in-progress work. */
+    @Query("DELETE FROM sessions WHERE completedAtMs IS NOT NULL")
+    suspend fun clearCompleted()
 
     /**
      * The CSV-import idempotence key: (startedAtMs, normalised label). A

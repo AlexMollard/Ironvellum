@@ -325,13 +325,20 @@ internal fun IronvellumRoot(
         var resumeChecked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         androidx.compose.runtime.LaunchedEffect(Unit) {
             if (resumeChecked) return@LaunchedEffect
-            resumeChecked = true
-            if (routeRequest != null || trialRequest != null || inboxRequest > 0 || todayRequest > 0) return@LaunchedEffect
-            val id = repo.resumableSessionId(System.currentTimeMillis()) ?: return@LaunchedEffect
+            if (routeRequest != null || trialRequest != null || inboxRequest > 0 || todayRequest > 0) {
+                resumeChecked = true
+                return@LaunchedEffect
+            }
+            val id = repo.resumableSessionId(System.currentTimeMillis())
+            if (id == null) {
+                resumeChecked = true
+                return@LaunchedEffect
+            }
             // Only on a started screen: navigating while the activity is being
             // torn down strands a back stack entry mid-lifecycle and crashes.
             navController.whenReady(lifecycle) {
                 if (navController.currentDestination?.route != Routes.SESSION) navController.navigate(Routes.session(id))
+                resumeChecked = true
             }
         }
         // One inbox read per launch once an account is live, so the Allies dot

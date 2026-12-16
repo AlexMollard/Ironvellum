@@ -33,6 +33,7 @@ import android.os.Build
 import com.ironvellum.app.domain.PhotoRules
 import java.time.LocalDate
 import android.os.Bundle
+import android.provider.Settings
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -300,6 +301,74 @@ data class SessionUi(
 )
 
 private const val TWIN_PROMPT_KEY = "twin_prompt"
+private const val REST_TIMER_KEY = "live_rest_timer"
+private const val SET_CLOCKS_KEY = "live_set_clocks"
+
+private fun Context.bootCount(): Int = Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1)
+
+internal fun RestTimer.toBundle(bootCount: Int): Bundle = Bundle().apply {
+    putLong("sessionId", sessionId)
+    putLong("endsAtMs", endsAtMs)
+    putLong("totalMs", totalMs)
+    putInt("maxSeconds", maxSeconds)
+    putInt("bootCount", bootCount)
+    putLong("savedAtEpochMs", System.currentTimeMillis())
+    putLong("savedAtElapsedMs", SystemClock.elapsedRealtime())
+}
+
+internal fun Bundle.restTimer(bootCount: Int): RestTimer? {
+    val endsAtElapsed = getLong("endsAtMs")
+    if (endsAtElapsed == 0L) return null
+    val elapsed = SystemClock.elapsedRealtime()
+    val savedAtElapsed = getLong("savedAtElapsedMs")
+    val savedAtEpoch = getLong("savedAtEpochMs")
+    val sameBoot = getInt("bootCount", -1) == bootCount
+    val endsAt = if (sameBoot) endsAtElapsed else elapsed +
+        (savedAtEpoch + (endsAtElapsed - savedAtElapsed) - System.currentTimeMillis()).coerceAtLeast(0L)
+    return RestTimer(
+        sessionId = getLong("sessionId"),
+        endsAtMs = endsAt,
+        totalMs = getLong("totalMs"),
+        maxSeconds = getInt("maxSeconds"),
+    ).takeIf { !it.isOver(elapsed) }
+}
+
+internal fun Map<Long, SetClock>.toClockBundle(bootCount: Int): Bundle = Bundle().apply {
+    putInt("bootCount", bootCount)
+    putLong("savedAtEpochMs", System.currentTimeMillis())
+    putLong("savedAtElapsedMs", SystemClock.elapsedRealtime())
+    forEach { (setId, clock) ->
+        putBundle(setId.toString(), Bundle().apply {
+            clock.targetSec?.let { putInt("targetSec", it) }
+            clock.startedAtMs?.let { putLong("startedAtMs", it) }
+            clock.stoppedSec?.let { putInt("stoppedSec", it) }
+            putBoolean("goCued", clock.goCued)
+            putBoolean("targetCued", clock.targetCued)
+        })
+    }
+}
+
+internal fun Bundle.setClocks(bootCount: Int): Map<Long, SetClock> {
+    val elapsed = SystemClock.elapsedRealtime()
+    val savedAtElapsed = getLong("savedAtElapsedMs")
+    val savedAtEpoch = getLong("savedAtEpochMs")
+    val sameBoot = getInt("bootCount", -1) == bootCount
+    return keySet().filter { it != "bootCount" && it != "savedAtEpochMs" && it != "savedAtElapsedMs" }
+        .mapNotNull { key ->
+            val value = getBundle(key) ?: return@mapNotNull null
+            val setId = key.toLongOrNull() ?: return@mapNotNull null
+            val startedAt = value.takeIf { it.containsKey("startedAtMs") }?.getLong("startedAtMs")?.let { start ->
+                if (sameBoot) start else elapsed + (savedAtEpoch + (start - savedAtElapsed) - System.currentTimeMillis())
+            }
+            setId to SetClock(
+                targetSec = value.takeIf { it.containsKey("targetSec") }?.getInt("targetSec"),
+                startedAtMs = startedAt,
+                stoppedSec = value.takeIf { it.containsKey("stoppedSec") }?.getInt("stoppedSec"),
+                goCued = value.getBoolean("goCued"),
+                targetCued = value.getBoolean("targetCued"),
+            )
+        }.toMap()
+}
 
 class SessionViewModel(
     private val repo: Repository,
@@ -680,16 +749,24 @@ class SessionViewModel(
 
     private val actions = LiveTrialActions(repo, appContext, sessionId)
 
-    /**
-     * The clocks running on timed sets, by set id. Held here, not in the row, so a card folding
-     * or the screen turning does not stop a hold being timed. In memory only: a trial reopened
-     * after the process died starts its timers fresh.
-     */
-    private val _clocks = MutableStateFlow<Map<Long, SetClock>>(emptyMap())
+    /** The clocks running on timed sets, by set id. Saved state preserves them across process death. */
+    private val _clocks = MutableStateFlow(savedState.get<Bundle>(SET_CLOCKS_KEY)?.setClocks(appContext.bootCount()).orEmpty())
     val clocks: StateFlow<Map<Long, SetClock>> = _clocks
 
+    init {
+        savedState.get<Bundle>(REST_TIMER_KEY)?.restTimer(appContext.bootCount())?.takeIf { it.sessionId == sessionId }
+            ?.let(RestClock::restore)
+        viewModelScope.launch {
+            RestClock.timer.collect { timer ->
+                savedState[REST_TIMER_KEY] = timer?.takeIf { it.sessionId == sessionId }?.toBundle(appContext.bootCount())
+            }
+        }
+    }
+
     fun setClock(setId: Long, clock: SetClock?) {
-        _clocks.value = if (clock == null) _clocks.value - setId else _clocks.value + (setId to clock)
+        val next = if (clock == null) _clocks.value - setId else _clocks.value + (setId to clock)
+        _clocks.value = next
+        savedState[SET_CLOCKS_KEY] = next.toClockBundle(appContext.bootCount())
     }
 
     fun extendRest() = RestClock.extend(sessionId)

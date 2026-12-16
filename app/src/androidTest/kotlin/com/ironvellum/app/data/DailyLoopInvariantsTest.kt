@@ -9,8 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -79,12 +77,12 @@ class DailyLoopInvariantsTest {
         val heavy = savePreset("Heavy Pull", ids)
         val volume = savePreset("Volume Pull", ids)
 
-        // An accidental start with nothing ticked is discarded, not stranded.
-        val abandoned = repo.startSessionFromPreset(heavy)
+        // A start is not proof that the new routine was intentional. Keep the
+        // existing session rather than silently discarding it.
+        val live = repo.startSessionFromPreset(heavy)
         val fresh = repo.startSessionFromPreset(volume)
-        assertNotEquals("an empty live session must not be reused", abandoned, fresh)
-        assertNull("the empty session must be deleted, not left live", db.sessionDao().byId(abandoned))
-        assertEquals(listOf(fresh), liveSessionIds())
+        assertEquals("an existing live session must be reused", live, fresh)
+        assertEquals(listOf(live), liveSessionIds())
 
         // Once real work is logged the live session wins: starting another
         // preset lands back in it instead of minting a rival that can never
@@ -93,6 +91,23 @@ class DailyLoopInvariantsTest {
         repo.updateSet(set.id, reps = 5, weightKg = 40.0, done = true)
         assertEquals("a live session with logged work must be returned", fresh, repo.startSessionFromPreset(heavy))
         assertEquals("only ever one live session", listOf(fresh), liveSessionIds())
+    }
+
+    @Test
+    fun startingAnotherRoutinePreservesEditedPendingSetValues() = runBlocking {
+        val ids = repsExerciseIds(2)
+        val heavy = savePreset("Heavy Pull", ids)
+        val volume = savePreset("Volume Pull", ids)
+        val live = repo.startSessionFromPreset(heavy)
+        val set = db.sessionDao().setsFor(live).first()
+
+        repo.updateSet(set.id, reps = 7, weightKg = 47.5, done = false)
+
+        assertEquals(live, repo.startSessionFromPreset(volume))
+        val kept = db.sessionDao().setsFor(live).first()
+        assertEquals(7, kept.reps)
+        assertEquals(47.5, kept.weightKg!!, 0.0)
+        assertEquals(false, kept.done)
     }
 
     @Test
