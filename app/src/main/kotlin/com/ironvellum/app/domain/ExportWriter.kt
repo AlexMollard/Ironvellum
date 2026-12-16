@@ -324,22 +324,16 @@ object ExportWriter {
         append("}")
     }
 
-    private fun StringBuilder.appendCrestFrames(frames: List<CrestFrameSnapshot>) {
-        append("[")
-        frames.forEachIndexed { i, f ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendCrestFrames(frames: List<CrestFrameSnapshot>) =
+        appendJsonArray(frames) { f ->
             append("{\"frameId\":").appendEscaped(f.frameId)
             append(",\"ownedAtMs\":").append(f.ownedAtMs)
             append(",\"source\":").appendEscaped(f.source)
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendRelics(relics: List<RelicSnapshot>) {
-        append("[")
-        relics.forEachIndexed { i, r ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendRelics(relics: List<RelicSnapshot>) =
+        appendJsonArray(relics) { r ->
             append("{\"name\":").appendEscaped(r.name)
             append(",\"multiplier\":").append(r.multiplier)
             append(",\"drawnAtMs\":").append(r.drawnAtMs)
@@ -347,13 +341,9 @@ object ExportWriter {
             append(",\"refinements\":").append(r.refinements)
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendPresets(presets: List<WorkoutPreset>) {
-        append("[")
-        presets.forEachIndexed { pi, preset ->
-            if (pi > 0) append(",")
+    private fun StringBuilder.appendPresets(presets: List<WorkoutPreset>) =
+        appendJsonArray(presets) { preset ->
             append("{\"id\":").append(preset.id)
             append(",\"name\":").appendEscaped(preset.name)
             append(",\"note\":").appendEscaped(preset.note)
@@ -393,8 +383,6 @@ object ExportWriter {
             }
             append("]}")
         }
-        append("]")
-    }
 
     private fun StringBuilder.appendSessions(
         sessions: List<Pair<WorkoutSession, List<SessionSet>>>,
@@ -483,34 +471,24 @@ object ExportWriter {
         append("]")
     }
 
-    private fun StringBuilder.appendStats(stats: List<StatEntry>) {
-        append("[")
-        stats.forEachIndexed { i, stat ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendStats(stats: List<StatEntry>) =
+        appendJsonArray(stats) { stat ->
             append("{\"takenAtMs\":").append(stat.takenAtMs)
             append(",\"weightKg\":").append(stat.weightKg)
             append(",\"heightCm\":").append(stat.heightCm)
             append(",\"bodyFatPct\":").appendNullable(stat.bodyFatPct) { append(it) }
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendTitles(titles: List<UnlockedTitle>) {
-        append("[")
-        titles.forEachIndexed { i, title ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendTitles(titles: List<UnlockedTitle>) =
+        appendJsonArray(titles) { title ->
             append("{\"titleId\":").appendEscaped(title.titleId)
             append(",\"unlockedAtMs\":").append(title.unlockedAtMs)
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendSkills(skills: List<SkillPractice>) {
-        append("[")
-        skills.forEachIndexed { i, skill ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendSkills(skills: List<SkillPractice>) =
+        appendJsonArray(skills) { skill ->
             append("{\"skillName\":").appendEscaped(skill.skillName)
             append(",\"practicedAtMs\":").append(skill.practicedAtMs)
             append(",\"claimed\":").append(skill.claimed)
@@ -519,13 +497,9 @@ object ExportWriter {
             if (skill.passed) append(",\"passed\":true")
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendHealthDays(healthDays: List<HealthDay>) {
-        append("[")
-        healthDays.forEachIndexed { i, day ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendHealthDays(healthDays: List<HealthDay>) =
+        appendJsonArray(healthDays) { day ->
             append("{\"date\":").appendEscaped(day.date.toString())
             append(",\"steps\":").append(day.steps)
             append(",\"distanceKm\":").append(day.distanceKm)
@@ -534,13 +508,9 @@ object ExportWriter {
             append(",\"restingHr\":").appendNullable(day.restingHr) { append(it) }
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendPhotos(photos: List<PhotoSnapshot>) {
-        append("[")
-        photos.forEachIndexed { i, p ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendPhotos(photos: List<PhotoSnapshot>) =
+        appendJsonArray(photos) { p ->
             append("{\"kind\":").appendEscaped(p.kind.name)
             append(",\"day\":").append(p.day)
             p.sessionStartedAtMs?.let { append(",\"session\":").append(it) }
@@ -549,23 +519,27 @@ object ExportWriter {
             append(",\"takenAtMs\":").append(p.takenAtMs)
             append("}")
         }
-        append("]")
-    }
 
-    private fun StringBuilder.appendMeasurements(measurements: List<MeasurementEntry>) {
-        append("[")
-        measurements.forEachIndexed { i, m ->
-            if (i > 0) append(",")
+    private fun StringBuilder.appendMeasurements(measurements: List<MeasurementEntry>) =
+        appendJsonArray(measurements) { m ->
             append("{\"site\":").appendEscaped(m.site.name)
             append(",\"valueCm\":").append(m.valueCm)
             append(",\"takenAtMs\":").append(m.takenAtMs)
             append("}")
         }
-        append("]")
-    }
 
     private inline fun <T> StringBuilder.appendNullable(value: T?, block: StringBuilder.(T) -> Unit) {
         if (value == null) append("null") else block(value)
+    }
+
+    /** The wrap every snapshot array shares: comma-separated elements, no whitespace, byte-identical to the hand-rolled form. */
+    private inline fun <T> StringBuilder.appendJsonArray(items: List<T>, element: StringBuilder.(T) -> Unit) {
+        append("[")
+        items.forEachIndexed { i, item ->
+            if (i > 0) append(",")
+            element(item)
+        }
+        append("]")
     }
 
     internal fun StringBuilder.appendEscaped(value: String) {
