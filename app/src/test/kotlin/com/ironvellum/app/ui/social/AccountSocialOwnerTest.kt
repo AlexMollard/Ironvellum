@@ -85,6 +85,16 @@ class AccountSocialOwnerTest {
         assertTrue(vm.ui.value.friends.isEmpty())
         assertNotNull(vm.ui.value.error)
     }
+
+    @Test fun aCurrentOwnerActionClearsTheErrorAndAppliesItsResult() {
+        val gateway = Gateway()
+        val vm = AccountViewModel(AccountRepository(), gateway)
+        assertEquals("old", vm.ui.value.friends.single().displayName)
+        vm.removeFriend("a")
+        assertEquals(listOf("a"), gateway.removedAs)
+        assertTrue(vm.ui.value.friends.isEmpty())
+        assertNull(vm.ui.value.error)
+    }
     @Test fun failedFirstRosterStaysUnknownUntilSuccessfulRetry() {
         val gateway = Gateway().apply { friendResult = Result.failure(IllegalStateException("offline")) }
         val vm = AccountViewModel(AccountRepository(), gateway)

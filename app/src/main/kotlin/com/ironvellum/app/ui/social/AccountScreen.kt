@@ -281,50 +281,49 @@ class AccountViewModel internal constructor(
     /** Extract the genuine reason from a Result failure — shown verbatim. */
     private fun Throwable.reason(): UiText = reasonText(UiText.res(R.string.acct_failure_unknown))
 
-    fun signIn(email: String, password: String) {
-        launchBusy {
-            _ui.value = _ui.value.copy(error = null, notice = null)
-            accountRepo.signIn(email, password)
-                .onFailure { _ui.value = _ui.value.copy(error = it.reason()) }
+    /** One auth call: busy tracked, the notice slate cleared, the reason shown on failure. */
+    private fun <T> busyAuth(call: suspend () -> Result<T>, onSuccess: (T) -> Unit = {}) = launchBusy {
+        _ui.value = _ui.value.copy(error = null, notice = null)
+        call()
+            .onSuccess { onSuccess(it) }
+            .onFailure { _ui.value = _ui.value.copy(error = it.reason()) }
+    }
+
+    /** One signed-in social action: error cleared, its result applied only while the owner still holds the screen. */
+    private fun <T> socialAction(call: suspend () -> Result<T>, onSuccess: (T) -> Unit = {}) =
+        socialRequest(action = true) { expected, scope ->
+            _ui.value = _ui.value.copy(error = null)
+            call()
+                .onSuccess { if (current(expected, scope)) onSuccess(it) }
+                .onFailure { if (current(expected, scope)) _ui.value = _ui.value.copy(error = it.reason()) }
         }
+
+    fun signIn(email: String, password: String) {
+        busyAuth(call = { accountRepo.signIn(email, password) })
     }
 
     fun signUp(email: String, password: String, displayName: String) {
-        launchBusy {
-            _ui.value = _ui.value.copy(error = null, notice = null)
-            accountRepo.signUp(email, password, displayName)
-                .onSuccess { outcome ->
-                    if (outcome is SignUpOutcome.ConfirmEmail) {
-                        _ui.value = _ui.value.copy(
-                            notice = UiText.res(R.string.acct_signup_confirm_notice, email),
-                        )
-                    }
-                }
-                .onFailure { _ui.value = _ui.value.copy(error = it.reason()) }
+        busyAuth({ accountRepo.signUp(email, password, displayName) }) { outcome ->
+            if (outcome is SignUpOutcome.ConfirmEmail) {
+                _ui.value = _ui.value.copy(
+                    notice = UiText.res(R.string.acct_signup_confirm_notice, email),
+                )
+            }
         }
     }
 
-
     fun sendResetCode(email: String) {
-        launchBusy {
-            _ui.value = _ui.value.copy(error = null, notice = null)
-            accountRepo.sendPasswordReset(email)
-                .onSuccess {
-                    _ui.value = _ui.value.copy(
-                        resetCodeSentTo = email,
-                        notice = UiText.res(R.string.acct_reset_sent_notice, email),
-                    )
-                }
-                .onFailure { _ui.value = _ui.value.copy(error = it.reason()) }
+        busyAuth({ accountRepo.sendPasswordReset(email) }) {
+            _ui.value = _ui.value.copy(
+                resetCodeSentTo = email,
+                notice = UiText.res(R.string.acct_reset_sent_notice, email),
+            )
         }
     }
 
     fun resetPassword(email: String, code: String, newPassword: String) {
-        launchBusy {
-            _ui.value = _ui.value.copy(error = null, notice = null)
-            accountRepo.resetPassword(email, code, newPassword)
-                .onSuccess { _ui.value = _ui.value.copy(resetCodeSentTo = null) }
-                .onFailure { _ui.value = _ui.value.copy(error = it.reason()) }
+        busyAuth({ accountRepo.resetPassword(email, code, newPassword) }) {
+            _ui.value = _ui.value.copy(resetCodeSentTo = null)
         }
     }
 
@@ -369,11 +368,7 @@ class AccountViewModel internal constructor(
     }
 
     fun setVisibility(visibility: String) {
-        socialRequest(action = true) { expected, scope ->
-            _ui.value = _ui.value.copy(error = null)
-            accountRepo.setVisibility(visibility)
-                .onFailure { if (current(expected, scope)) _ui.value = _ui.value.copy(error = it.reason()) }
-        }
+        socialAction(call = { accountRepo.setVisibility(visibility) })
     }
 
     fun claimName(raw: String) {
@@ -483,29 +478,16 @@ class AccountViewModel internal constructor(
     }
 
     fun acceptFriend(userId: String) {
-        socialRequest(action = true) { expected, scope ->
-            _ui.value = _ui.value.copy(error = null)
-            cloudSync.acceptFriend(userId)
-                .onSuccess { if (current(expected, scope)) refreshFriends() }
-                .onFailure { if (current(expected, scope)) _ui.value = _ui.value.copy(error = it.reason()) }
-        }
+        socialAction({ cloudSync.acceptFriend(userId) }) { refreshFriends() }
     }
 
     fun requestFriend(displayName: String) {
-        socialRequest(action = true) { expected, scope ->
-            _ui.value = _ui.value.copy(error = null)
-            cloudSync.requestFriend(displayName)
-                .onSuccess { if (current(expected, scope)) refreshFriends() }
-                .onFailure { if (current(expected, scope)) _ui.value = _ui.value.copy(error = it.reason()) }
-        }
+        socialAction({ cloudSync.requestFriend(displayName) }) { refreshFriends() }
     }
 
     fun removeFriend(userId: String) {
-        socialRequest(action = true) { expected, scope ->
-            _ui.value = _ui.value.copy(error = null)
-            cloudSync.removeFriend(userId)
-                .onSuccess { if (current(expected, scope)) _ui.value = _ui.value.copy(friends = _ui.value.friends.filter { it.userId != userId }) }
-                .onFailure { if (current(expected, scope)) _ui.value = _ui.value.copy(error = it.reason()) }
+        socialAction({ cloudSync.removeFriend(userId) }) {
+            _ui.value = _ui.value.copy(friends = _ui.value.friends.filter { it.userId != userId })
         }
     }
 
@@ -519,11 +501,8 @@ class AccountViewModel internal constructor(
     }
 
     fun unblock(userId: String) {
-        socialRequest(action = true) { expected, scope ->
-            _ui.value = _ui.value.copy(error = null)
-            cloudSync.unblock(userId)
-                .onSuccess { if (current(expected, scope)) _ui.value = _ui.value.copy(blocked = _ui.value.blocked.filter { it.userId != userId }) }
-                .onFailure { if (current(expected, scope)) _ui.value = _ui.value.copy(error = it.reason()) }
+        socialAction({ cloudSync.unblock(userId) }) {
+            _ui.value = _ui.value.copy(blocked = _ui.value.blocked.filter { it.userId != userId })
         }
     }
 }
