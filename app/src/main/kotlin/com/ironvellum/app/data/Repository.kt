@@ -773,6 +773,47 @@ class Repository(
         warmup = warmup,
     )
 
+    /** One preset row: the weekdays are stored as the mask, their oldest day kept for legacy readers. */
+    private fun toPresetEntity(
+        name: String,
+        note: String,
+        weekdays: Collection<Int>,
+        programId: Long,
+        importKey: String? = null,
+    ) = PresetEntity(
+        name = name,
+        note = note,
+        scheduledDay = weekdays.minOrNull(),
+        scheduledDaysMask = ScheduleDays.encode(weekdays),
+        importKey = importKey,
+        programId = programId,
+    )
+
+    /** One preset entry row; [scheme] is stored normalised, and null (Straight) unless the layout says otherwise. */
+    private fun toPresetEntryEntity(
+        presetId: Long,
+        exerciseId: Long,
+        targetSets: Int,
+        targetReps: Int,
+        targetWeightKg: Double?,
+        modifiers: String,
+        position: Int,
+        supersetGroup: Int? = null,
+        scheme: SetScheme? = null,
+        warmup: Boolean = false,
+    ) = PresetEntryEntity(
+        presetId = presetId,
+        exerciseId = exerciseId,
+        targetSets = targetSets,
+        targetReps = targetReps,
+        targetWeightKg = targetWeightKg,
+        modifiers = modifiers,
+        position = position,
+        supersetGroup = supersetGroup,
+        setScheme = scheme?.normalised()?.encode(),
+        warmup = warmup,
+    )
+
     data class PresetDraftEntry(
         val exerciseId: Long,
         val targetSets: Int,
@@ -801,7 +842,7 @@ class Repository(
         val firstDay = days.minOrNull()
         if (presetId != null) sessionDao.liveSession()?.takeIf { it.presetId == presetId }?.let { preparations.ensureSession(it.id) }
         val id = if (presetId == null) {
-            presetDao.insertPreset(PresetEntity(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask, programId = activeProgramId()))
+            presetDao.insertPreset(toPresetEntity(name, note, days, activeProgramId()))
         } else {
             val existing = checkNotNull(presetDao.presetWithEntries(presetId)?.preset)
             presetDao.updatePreset(existing.copy(name = name, note = note, scheduledDay = firstDay, scheduledDaysMask = mask))
@@ -814,7 +855,7 @@ class Repository(
         val groups = Supersets.effective(ordered.map { if (it.warmup) null else it.supersetGroup })
         presetDao.insertEntries(
             ordered.mapIndexed { position, e ->
-                PresetEntryEntity(
+                toPresetEntryEntity(
                     presetId = id,
                     exerciseId = e.exerciseId,
                     targetSets = e.targetSets,
@@ -823,7 +864,7 @@ class Repository(
                     modifiers = e.modifiers,
                     position = position,
                     supersetGroup = groups[position],
-                    setScheme = e.scheme.normalised().encode(),
+                    scheme = e.scheme,
                     warmup = e.warmup,
                 )
             },
@@ -855,14 +896,14 @@ class Repository(
         val startKg = addedLoadKg(exerciseId, targetReps, level)
         return db.withTransaction {
             val (id, name, position) = if (presetId == null) {
-                Triple(presetDao.insertPreset(PresetEntity(name = exerciseName, note = "", scheduledDay = null, programId = activeProgramId())), exerciseName, 0)
+                Triple(presetDao.insertPreset(toPresetEntity(exerciseName, "", emptyList(), activeProgramId())), exerciseName, 0)
             } else {
                 val rite = presetDao.presetWithEntries(presetId) ?: error("${Words.rite.c} $presetId no longer exists")
                 Triple(presetId, rite.preset.name, (rite.entries.maxOfOrNull { it.position } ?: -1) + 1)
             }
             presetDao.insertEntries(
                 listOf(
-                    PresetEntryEntity(
+                    toPresetEntryEntity(
                         presetId = id,
                         exerciseId = exerciseId,
                         targetSets = targetSets,
@@ -1198,18 +1239,10 @@ class Repository(
                 presetDao.clearProgram(programId)
             }
             resolved.forEach { preset ->
-                val presetId = presetDao.insertPreset(
-                    PresetEntity(
-                        name = preset.name,
-                        note = preset.note,
-                        scheduledDay = preset.scheduledDays.minOrNull(),
-                        scheduledDaysMask = ScheduleDays.encode(preset.scheduledDays),
-                        programId = programId,
-                    ),
-                )
+                val presetId = presetDao.insertPreset(toPresetEntity(preset.name, preset.note, preset.scheduledDays, programId))
                 presetDao.insertEntries(
                     preset.entries.mapIndexed { position, entry ->
-                        PresetEntryEntity(
+                        toPresetEntryEntity(
                             presetId = presetId,
                             exerciseId = idByName.getValue(entry.exerciseName),
                             targetSets = entry.targetSets,
@@ -2224,9 +2257,7 @@ class Repository(
     private suspend fun relayout(sessionId: Long, plan: (List<Supersets.Block>) -> Supersets.Layout?): Boolean {
         if (isSealed(sessionId)) return false
         val rows = sessionDao.setsFor(sessionId)
-        val blocks = Supersets.blocks(
-            rows.map { SessionSet(id = it.id, exerciseId = it.exerciseId, exercisePosition = it.exercisePosition, setIndex = it.setIndex, reps = it.reps, done = it.done, kind = it.setKind(), supersetGroup = it.supersetGroup) },
-        )
+        val blocks = Supersets.blocks(rows.map { it.asDomainForOrder() })
         val layout = plan(blocks) ?: return false
         layout.order.forEachIndexed { slot, old ->
             val key = blocks[old].key
@@ -2346,9 +2377,7 @@ class Repository(
         val moving = mine.filter { !it.done && !it.isWarmup }
         if (moving.isEmpty()) return@withTransaction TwinSwitch.NONE
 
-        val blocks = Supersets.blocks(
-            rows.map { SessionSet(id = it.id, exerciseId = it.exerciseId, exercisePosition = it.exercisePosition, setIndex = it.setIndex, reps = it.reps, done = it.done, kind = it.setKind(), supersetGroup = it.supersetGroup) },
-        )
+        val blocks = Supersets.blocks(rows.map { it.asDomainForOrder() })
         val at = blocks.indexOfFirst { it.key == block }
         val full = (Supersets.runAt(blocks.map { it.group }, at)?.count() ?: 0) >= Supersets.MAX_SIZE
         if (full) {
@@ -2512,15 +2541,7 @@ class Repository(
 
 
         // Full ledger: a partial one here made every step/skill title dead.
-        val ledger = Titles.ledgerOf(
-            totalXp = newTotal,
-            history = observeHistory().first(),
-            healthDays = observeHealthDays().first(),
-            practices = observeSkillPractices().first(),
-            exercises = exerciseCatalogue(),
-            sex = profileSex(),
-            bodyweightAt = bodyweightLookup(),
-        )
+        val ledger = ledgerOf(newTotal)
         val newly = Titles.newlyUnlocked(ledger, titleDao.heldIds().toSet())
         val now = finishedAt
         titleDao.insertAll(unlockRows(newly, ledger, now))
@@ -2608,21 +2629,8 @@ class Repository(
         // What the workout was meant to be: the rite's entries as the override chosen at its start changed them, so a
         // swap or a lightened exercise picked on Today is not offered back as an edit to the rite.
         // A warm-up exercise is never offered a change: it was not worked, so the trial says nothing about it.
-        val entries = beganWith(sessionId, pw).sortedBy { it.position }.map { e ->
-            PresetEntry(
-                id = e.id,
-                exerciseId = e.exerciseId,
-                exerciseName = catalogue[e.exerciseId]?.name ?: "Unknown",
-                targetSets = e.targetSets,
-                targetReps = e.targetReps,
-                targetWeightKg = e.targetWeightKg,
-                modifiers = e.modifiers,
-                position = e.position,
-                scheme = SetScheme.decode(e.setScheme),
-                supersetGroup = e.supersetGroup,
-                warmup = e.warmup,
-            )
-        }
+        val names = catalogue.mapValues { (_, exercise) -> exercise.name }
+        val entries = beganWith(sessionId, pw).sortedBy { it.position }.map { it.toPresetEntry(names) }
         val sets = sessionDao.setsFor(sessionId).map { s ->
             SessionSet(
                 id = s.id,
@@ -2711,10 +2719,10 @@ class Repository(
         arranged.forEach { e ->
             val row = rows[e.id]
             if (row == null) {
-                fresh += PresetEntryEntity(
+                fresh += toPresetEntryEntity(
                     presetId = presetId, exerciseId = e.exerciseId, targetSets = e.targetSets, targetReps = e.targetReps,
                     targetWeightKg = e.targetWeightKg, modifiers = e.modifiers, position = e.position,
-                    supersetGroup = e.supersetGroup, setScheme = e.scheme.normalised().encode(),
+                    supersetGroup = e.supersetGroup, scheme = e.scheme,
                 )
             } else {
                 val scheme = if (e.scheme != SetScheme.decode(row.setScheme)) e.scheme.normalised().encode() else row.setScheme
@@ -3515,8 +3523,11 @@ class Repository(
      */
 
     /** Ledger over everything logged: sessions, health days and skill practice. */
-    suspend fun currentLedger(): Titles.Ledger = Titles.ledgerOf(
-        totalXp = profileDao.get()?.totalXp ?: 0L,
+    suspend fun currentLedger(): Titles.Ledger = ledgerOf(profileDao.get()?.totalXp ?: 0L)
+
+    /** The one ledger construction: callers differ only in the XP they just banked. */
+    private suspend fun ledgerOf(totalXp: Long): Titles.Ledger = Titles.ledgerOf(
+        totalXp = totalXp,
         history = observeHistory().first(),
         healthDays = observeHealthDays().first(),
         practices = observeSkillPractices().first(),
@@ -3615,15 +3626,7 @@ class Repository(
         val newTotal = before.totalXp + plan.xp
         profileDao.addXp(plan.xp.toLong())
         bankLevelRolls(levelBefore, Xp.levelFor(newTotal))
-        val ledger = Titles.ledgerOf(
-            totalXp = newTotal,
-            history = observeHistory().first(),
-            healthDays = observeHealthDays().first(),
-            practices = observeSkillPractices().first(),
-            exercises = exerciseCatalogue(),
-            sex = profileSex(),
-            bodyweightAt = bodyweightLookup(),
-        )
+        val ledger = ledgerOf(newTotal)
         val newly = Titles.newlyUnlocked(ledger, titleDao.heldIds().toSet())
         titleDao.insertAll(unlockRows(newly, ledger, now))
         settleNewTitles(newly)
@@ -3866,15 +3869,7 @@ class Repository(
 
         val newly = if (plan.settlement.withinWindow) {
             val profile = profileDao.get() ?: error("Profile missing")
-            val ledger = Titles.ledgerOf(
-                totalXp = profile.totalXp,
-                history = observeHistory().first(),
-                healthDays = observeHealthDays().first(),
-                practices = observeSkillPractices().first(),
-                exercises = exerciseCatalogue(),
-                sex = profileSex(),
-                bodyweightAt = bodyweightLookup(),
-            )
+            val ledger = ledgerOf(profile.totalXp)
             Titles.newlyUnlocked(ledger, titleDao.heldIds().toSet()).also { found ->
                 titleDao.insertAll(unlockRows(found, ledger, nowMs))
                 settleNewTitles(found)
@@ -4418,13 +4413,12 @@ class Repository(
                 val presetIdByOldId = mutableMapOf<Long, Long>()
                 archive.presets.forEach { preset ->
                     val newPresetId = presetDao.insertPreset(
-                        PresetEntity(
-                            name = preset.name,
-                            note = preset.note,
-                            scheduledDay = preset.weekdays.minOrNull(),
-                            scheduledDaysMask = ScheduleDays.encode(preset.weekdays),
+                        toPresetEntity(
+                            preset.name,
+                            preset.note,
+                            preset.weekdays,
+                            programIdByOldId[presetProgramByOldId[preset.id]] ?: programDao.active()!!.id,
                             importKey = preset.importKey,
-                            programId = programIdByOldId[presetProgramByOldId[preset.id]] ?: programDao.active()!!.id,
                         ),
                     )
                     preset.id.takeIf { it > 0 }?.let { presetIdByOldId[it] = newPresetId }
@@ -4441,7 +4435,7 @@ class Repository(
                                 )
                                 return@mapNotNull null
                             }
-                            PresetEntryEntity(
+                            toPresetEntryEntity(
                                 presetId = newPresetId,
                                 exerciseId = exerciseId,
                                 targetSets = entry.targetSets,
@@ -4450,7 +4444,7 @@ class Repository(
                                 modifiers = entry.modifiers,
                                 position = entry.position,
                                 supersetGroup = entry.supersetGroup,
-                                setScheme = entry.scheme.normalised().encode(),
+                                scheme = entry.scheme,
                                 warmup = entry.warmup,
                             )
                         },
@@ -4846,11 +4840,11 @@ class Repository(
                 if (draft == null) {
                     routinesSkipped++
                 } else {
-                    val id = presetDao.insertPreset(PresetEntity(name = draft.name, note = draft.note, scheduledDay = null, importKey = candidate.key, programId = activeProgramId()))
+                    val id = presetDao.insertPreset(toPresetEntity(draft.name, draft.note, emptyList(), activeProgramId(), importKey = candidate.key))
                     presetDao.insertEntries(draft.entries.map { e ->
-                        PresetEntryEntity(presetId = id, exerciseId = e.exerciseId, targetSets = e.targetSets,
+                        toPresetEntryEntity(presetId = id, exerciseId = e.exerciseId, targetSets = e.targetSets,
                             targetReps = e.targetReps, targetWeightKg = e.targetWeightKg, modifiers = e.modifiers,
-                            position = e.position, supersetGroup = e.supersetGroup, setScheme = e.scheme.normalised().encode(), warmup = e.warmup)
+                            position = e.position, supersetGroup = e.supersetGroup, scheme = e.scheme, warmup = e.warmup)
                     })
                     routines++
                 }
@@ -4945,15 +4939,7 @@ class Repository(
         // Titles re-evaluate through the existing engine, dated at import time.
         // Same ledger call completeSession uses; nothing is "newly dated".
         val profile = profileDao.get() ?: error("Profile missing")
-        val ledger = Titles.ledgerOf(
-            totalXp = profile.totalXp,
-            history = observeHistory().first(),
-            healthDays = observeHealthDays().first(),
-            practices = observeSkillPractices().first(),
-            exercises = exerciseCatalogue(),
-            sex = profileSex(),
-            bodyweightAt = bodyweightLookup(),
-        )
+        val ledger = ledgerOf(profile.totalXp)
         val newly = Titles.newlyUnlocked(ledger, titleDao.heldIds().toSet())
         titleDao.insertAll(unlockRows(newly, ledger, System.currentTimeMillis()))
         settleNewTitles(newly)
