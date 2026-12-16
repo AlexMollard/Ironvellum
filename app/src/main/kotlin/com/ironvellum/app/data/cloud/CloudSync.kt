@@ -854,79 +854,61 @@ class CloudSync private constructor(
      */
     data class BackupInfo(val atMs: Long, val bytes: Int)
 
-    suspend fun backupArchive(): Result<BackupInfo> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            // The private note, body readings, measurements, height, sex and
-            // Health Connect days are device-only by the app's own promise
-            // (PRIVACY.md); the cloud copy omits all of them, which is the
-            // entire reason for the flag rather than reusing EXPORT ARCHIVE.
-            val archive = repo.exportArchive(includeDeviceOnly = false)
-            val bytes = archive.json.toByteArray()
-            // Refuse here, where the message can name the fix: the server
-            // check would answer the same payload with an opaque 23514.
-            if (bytes.size > WireLimits.ARCHIVE_MAX_BYTES) {
-                throw MessageException(
-                    cloudText(R.string.cloud_backup_too_large, bytes.size, WireLimits.ARCHIVE_MAX_BYTES),
-                )
-            }
-            client.postgrest.from("cloud_archives").upsert(
-                ArchiveDto(
-                    userId = me.userId,
-                    archive = archive.json,
-                    sizeBytes = bytes.size,
-                ),
-            ) {
-                onConflict = "user_id"
-            }
-            BackupInfo(atMs = System.currentTimeMillis(), bytes = bytes.size)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+    suspend fun backupArchive(): Result<BackupInfo> = cloudCall { me, client ->
+        // The private note, body readings, measurements, height, sex and
+        // Health Connect days are device-only by the app's own promise
+        // (PRIVACY.md); the cloud copy omits all of them, which is the
+        // entire reason for the flag rather than reusing EXPORT ARCHIVE.
+        val archive = repo.exportArchive(includeDeviceOnly = false)
+        val bytes = archive.json.toByteArray()
+        // Refuse here, where the message can name the fix: the server
+        // check would answer the same payload with an opaque 23514.
+        if (bytes.size > WireLimits.ARCHIVE_MAX_BYTES) {
+            throw MessageException(
+                cloudText(R.string.cloud_backup_too_large, bytes.size, WireLimits.ARCHIVE_MAX_BYTES),
+            )
+        }
+        client.postgrest.from("cloud_archives").upsert(
+            ArchiveDto(
+                userId = me.userId,
+                archive = archive.json,
+                sizeBytes = bytes.size,
+            ),
+        ) {
+            onConflict = "user_id"
+        }
+        BackupInfo(atMs = System.currentTimeMillis(), bytes = bytes.size)
+    }
+
+    suspend fun latestBackup(): Result<BackupInfo?> = cloudCall { me, client ->
+        // Two columns only. Selecting * here would download the whole
+        // archive text just to render a timestamp on the account screen.
+        client.postgrest.from("cloud_archives").select(
+            Columns.raw("size_bytes, updated_at"),
+        ) {
+            filter { eq("user_id", me.userId) }
+            order("updated_at", Order.DESCENDING)
+            limit(1)
+        }.decodeList<ArchiveStatusDto>().firstOrNull()?.let {
+            BackupInfo(
+                atMs = it.updatedAt?.let { at -> Instant.parse(at).toEpochMilli() }
+                    ?: System.currentTimeMillis(),
+                bytes = it.sizeBytes,
+            )
         }
     }
 
-    suspend fun latestBackup(): Result<BackupInfo?> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            // Two columns only. Selecting * here would download the whole
-            // archive text just to render a timestamp on the account screen.
-            client.postgrest.from("cloud_archives").select(
-                Columns.raw("size_bytes, updated_at"),
-            ) {
-                filter { eq("user_id", me.userId) }
-                order("updated_at", Order.DESCENDING)
-                limit(1)
-            }.decodeList<ArchiveStatusDto>().firstOrNull()?.let {
-                BackupInfo(
-                    atMs = it.updatedAt?.let { at -> Instant.parse(at).toEpochMilli() }
-                        ?: System.currentTimeMillis(),
-                    bytes = it.sizeBytes,
-                )
-            }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
-        }
-    }
-
-    suspend fun restoreArchive(): Result<Repository.ImportResult> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            val row = client.postgrest.from("cloud_archives").select {
-                filter { eq("user_id", me.userId) }
-            }.decodeList<ArchiveDto>().firstOrNull()
-                ?: throw MessageException(cloudText(R.string.cloud_backup_none))
-            // Device-only data comes back absent BY DESIGN: the archive was
-            // built with includeDeviceOnly = false, so private notes are empty
-            // and the importer keeps this device's own readings, measurements
-            // and Health Connect days instead of clearing them.
-            repo.importArchive(row.archive).getOrElse { error ->
-                throw MessageException(error.messageText(cloudText(R.string.cloud_backup_restore_failed)))
-            }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+    suspend fun restoreArchive(): Result<Repository.ImportResult> = cloudCall { me, client ->
+        val row = client.postgrest.from("cloud_archives").select {
+            filter { eq("user_id", me.userId) }
+        }.decodeList<ArchiveDto>().firstOrNull()
+            ?: throw MessageException(cloudText(R.string.cloud_backup_none))
+        // Device-only data comes back absent BY DESIGN: the archive was
+        // built with includeDeviceOnly = false, so private notes are empty
+        // and the importer keeps this device's own readings, measurements
+        // and Health Connect days instead of clearing them.
+        repo.importArchive(row.archive).getOrElse { error ->
+            throw MessageException(error.messageText(cloudText(R.string.cloud_backup_restore_failed)))
         }
     }
 
@@ -935,39 +917,27 @@ class CloudSync private constructor(
      * levels up — never per second. Re-entering the board screen twice in a
      * minute is the common case, so one request serves it.
      */
-    suspend fun leaderboard(force: Boolean = false): Result<List<LeaderboardRow>> {
-        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            cache.getOrFetch(
-                key = CloudReadCache.KEY_LEADERBOARD,
-                ttlMs = 60_000,
-                force = force,
-                userId = account.account.value?.userId,
-                backend = client,
-            ) {
-                client.postgrest.from("leaderboard").select {
-                    order("total_xp", Order.DESCENDING, nullsFirst = true)
-                    limit(100)
-                }.decodeList<LeaderboardDto>().map {
-                    LeaderboardRow(
-                        userId = it.id,
-                        displayName = it.displayName,
-                        level = it.level,
-                        totalXp = it.totalXp,
-                        streakDays = it.streakDays,
-                        titlesCount = it.titlesCount,
-                        lifetimeStrength = it.lifetimeStrength,
-                        sessionsLast7d = it.sessionsLast7d,
-                        // Names resolve locally via Titles.byId — id only.
-                        currentTitleId = it.currentTitleId,
-                        crestId = it.currentCrestId,
-                    )
-                }
+    suspend fun leaderboard(force: Boolean = false): Result<List<LeaderboardRow>> =
+        cachedRead(CloudReadCache.KEY_LEADERBOARD, ttlMs = 60_000, force = force, usePushClient = true) { client ->
+            client.postgrest.from("leaderboard").select {
+                order("total_xp", Order.DESCENDING, nullsFirst = true)
+                limit(100)
+            }.decodeList<LeaderboardDto>().map {
+                LeaderboardRow(
+                    userId = it.id,
+                    displayName = it.displayName,
+                    level = it.level,
+                    totalXp = it.totalXp,
+                    streakDays = it.streakDays,
+                    titlesCount = it.titlesCount,
+                    lifetimeStrength = it.lifetimeStrength,
+                    sessionsLast7d = it.sessionsLast7d,
+                    // Names resolve locally via Titles.byId — id only.
+                    currentTitleId = it.currentTitleId,
+                    crestId = it.currentCrestId,
+                )
             }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /** Rank the visible rolling-window population, not the lifetime board's top 100. */
     suspend fun workoutXpLeaderboard(force: Boolean = false): Result<List<LeaderboardRow>> {
@@ -1014,24 +984,12 @@ class CloudSync private constructor(
      * tiers change only when someone pushes. A lift value this build does not
      * know is skipped, so a newer client's extra lift cannot blank the board.
      */
-    suspend fun liftBoard(force: Boolean = false): Result<List<LiftBoardRow>> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            cache.getOrFetch(
-                key = CloudReadCache.KEY_LIFT_BOARD,
-                ttlMs = 60_000,
-                force = force,
-                userId = account.account.value?.userId,
-                backend = client,
-            ) {
-                client.postgrest.from("lift_board").select()
-                    .decodeList<LiftBoardDto>()
-                    .mapNotNull { it.toRow() }
-            }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+    suspend fun liftBoard(force: Boolean = false): Result<List<LiftBoardRow>> =
+        cachedRead(CloudReadCache.KEY_LIFT_BOARD, ttlMs = 60_000, force = force) { client ->
+            client.postgrest.from("lift_board").select()
+                .decodeList<LiftBoardDto>()
+                .mapNotNull { it.toRow() }
         }
-    }
 
     /**
      * One workout with its full sets. RLS decides visibility, so an
@@ -1040,73 +998,61 @@ class CloudSync private constructor(
      * TTL 15s: sets never change after completion, but reactions on the same
      * screen are refetched separately.
      */
-    suspend fun workout(sessionId: String, force: Boolean = false): Result<AllyWorkout> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            cache.getOrFetch(
-                key = "${CloudReadCache.KEY_WORKOUT}:$sessionId",
-                ttlMs = 15_000,
-                force = force,
-                userId = account.account.value?.userId,
-                backend = client,
+    suspend fun workout(sessionId: String, force: Boolean = false): Result<AllyWorkout> =
+        cachedRead("${CloudReadCache.KEY_WORKOUT}:$sessionId", ttlMs = 15_000, force = force) { client ->
+            val session = client.postgrest.from("sessions").select(
+                Columns.list(
+                    "id", "user_id", "label", "title", "note",
+                    "completed_at", "started_at", "xp_awarded", "strength_score",
+                ),
             ) {
-                val session = client.postgrest.from("sessions").select(
-                    Columns.list(
-                        "id", "user_id", "label", "title", "note",
-                        "completed_at", "started_at", "xp_awarded", "strength_score",
-                    ),
-                ) {
-                    filter { eq("id", sessionId) }
-                }.decodeList<AllyWorkoutSessionDto>().firstOrNull()
-                    ?: throw MessageException(cloudThemed(R.string.cloud_sync_trial_hidden, R.string.cloud_sync_trial_hidden__t))
-                val sets = client.postgrest.from("session_sets").select {
-                    filter { eq("session_id", sessionId) }
-                    // A workout tops out far below PostgREST's 1000-row cap.
-                    limit(1000)
-                }.decodeList<AllySetDto>()
-                // Null positions (rows pushed before schema 20) sort last, then
-                // by name, so the order is stable rather than arrival-dependent.
-                // One exercise per (name, position): a movement the lifter's rite names twice reads as two blocks.
-                val exercises = sets.groupBy { it.exerciseName to it.exercisePosition }
-                    .entries
-                    .sortedWith(
-                        compareBy<Map.Entry<Pair<String, Int?>, List<AllySetDto>>>(
-                            { e -> e.value.mapNotNull { it.exercisePosition }.minOrNull() ?: Int.MAX_VALUE },
-                        ).thenBy { it.key.first },
-                    )
-                    .map { (key, rows) ->
-                        AllyExercise(
-                            name = key.first,
-                            sets = rows.sortedBy { it.setIndex }.map {
-                                AllySet(
-                                    setIndex = it.setIndex,
-                                    reps = it.reps,
-                                    weightKg = it.weightKg,
-                                    durationSec = it.durationSec,
-                                    distanceM = it.distanceM,
-                                    grade = it.grade,
-                                    modifiers = it.modifiers,
-                                    done = it.done,
-                                )
-                            },
-                        )
-                    }
-                AllyWorkout(
-                    sessionId = session.id,
-                    userId = session.userId,
-                    headline = session.title.ifBlank { session.label },
-                    note = session.note,
-                    completedAtMs = session.completedAt?.let { Instant.parse(it).toEpochMilli() },
-                    startedAtMs = session.startedAt?.let { Instant.parse(it).toEpochMilli() },
-                    xpAwarded = session.xpAwarded,
-                    strengthScore = session.strengthScore,
-                    exercises = exercises,
+                filter { eq("id", sessionId) }
+            }.decodeList<AllyWorkoutSessionDto>().firstOrNull()
+                ?: throw MessageException(cloudThemed(R.string.cloud_sync_trial_hidden, R.string.cloud_sync_trial_hidden__t))
+            val sets = client.postgrest.from("session_sets").select {
+                filter { eq("session_id", sessionId) }
+                // A workout tops out far below PostgREST's 1000-row cap.
+                limit(1000)
+            }.decodeList<AllySetDto>()
+            // Null positions (rows pushed before schema 20) sort last, then
+            // by name, so the order is stable rather than arrival-dependent.
+            // One exercise per (name, position): a movement the lifter's rite names twice reads as two blocks.
+            val exercises = sets.groupBy { it.exerciseName to it.exercisePosition }
+                .entries
+                .sortedWith(
+                    compareBy<Map.Entry<Pair<String, Int?>, List<AllySetDto>>>(
+                        { e -> e.value.mapNotNull { it.exercisePosition }.minOrNull() ?: Int.MAX_VALUE },
+                    ).thenBy { it.key.first },
                 )
-            }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+                .map { (key, rows) ->
+                    AllyExercise(
+                        name = key.first,
+                        sets = rows.sortedBy { it.setIndex }.map {
+                            AllySet(
+                                setIndex = it.setIndex,
+                                reps = it.reps,
+                                weightKg = it.weightKg,
+                                durationSec = it.durationSec,
+                                distanceM = it.distanceM,
+                                grade = it.grade,
+                                modifiers = it.modifiers,
+                                done = it.done,
+                            )
+                        },
+                    )
+                }
+            AllyWorkout(
+                sessionId = session.id,
+                userId = session.userId,
+                headline = session.title.ifBlank { session.label },
+                note = session.note,
+                completedAtMs = session.completedAt?.let { Instant.parse(it).toEpochMilli() },
+                startedAtMs = session.startedAt?.let { Instant.parse(it).toEpochMilli() },
+                xpAwarded = session.xpAwarded,
+                strengthScore = session.strengthScore,
+                exercises = exercises,
+            )
         }
-    }
 
     /**
      * The muster roll's board. Separate from [leaderboard] by design: idle
@@ -1116,39 +1062,27 @@ class CloudSync private constructor(
      * TTL 60s, matching the training board — banked essence only changes when
      * someone opens the app and pushes.
      */
-    suspend fun shadowBoard(force: Boolean = false): Result<List<ShadowBoardRow>> {
-        val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            cache.getOrFetch(
-                key = CloudReadCache.KEY_SHADOW_BOARD,
-                ttlMs = 60_000,
-                force = force,
-                userId = account.account.value?.userId,
-                backend = client,
+    suspend fun shadowBoard(force: Boolean = false): Result<List<ShadowBoardRow>> =
+        cachedRead(CloudReadCache.KEY_SHADOW_BOARD, ttlMs = 60_000, force = force, usePushClient = true) { client ->
+            // Read the visible scores in index order so PostgreSQL can stop at the top 100.
+            client.postgrest.from("profiles").select(
+                Columns.list("id", "display_name", "current_title_id", "level", "shadow_essence", "shadow_count", "shadow_rate", "current_crest_id"),
             ) {
-                // Read the visible scores in index order so PostgreSQL can stop at the top 100.
-                client.postgrest.from("profiles").select(
-                    Columns.list("id", "display_name", "current_title_id", "level", "shadow_essence", "shadow_count", "shadow_rate", "current_crest_id"),
-                ) {
-                    order("shadow_essence", Order.DESCENDING, nullsFirst = true)
-                    limit(100)
-                }.decodeList<ShadowBoardDto>().map {
-                    ShadowBoardRow(
-                        userId = it.id,
-                        displayName = it.displayName,
-                        currentTitleId = it.currentTitleId,
-                        crestId = it.currentCrestId,
-                        level = it.level,
-                        essence = it.shadowEssence,
-                        shadows = it.shadowCount,
-                        ratePerHour = it.shadowRate,
-                    )
-                }
+                order("shadow_essence", Order.DESCENDING, nullsFirst = true)
+                limit(100)
+            }.decodeList<ShadowBoardDto>().map {
+                ShadowBoardRow(
+                    userId = it.id,
+                    displayName = it.displayName,
+                    currentTitleId = it.currentTitleId,
+                    crestId = it.currentCrestId,
+                    level = it.level,
+                    essence = it.shadowEssence,
+                    shadows = it.shadowCount,
+                    ratePerHour = it.shadowRate,
+                )
             }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /** Unlike the roster, this also finds public lifters who are not friends. */
     internal suspend fun visibleProfile(userId: String): Result<ProfileNameDto?> {
@@ -1246,52 +1180,37 @@ class CloudSync private constructor(
      * The caller's circle, or null when they are in none. TTL 30s like the
      * friends list; create/join/leave invalidate it at once.
      */
-    suspend fun circle(force: Boolean = false): Result<Circle?> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            cache.getOrFetch(
-                key = CloudReadCache.KEY_CIRCLE,
-                ttlMs = 30_000,
-                force = force,
-                userId = me.userId,
-                backend = client,
-            ) {
-                fetchCircle(client)
-            }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+    suspend fun circle(force: Boolean = false): Result<Circle?> =
+        cachedRead(CloudReadCache.KEY_CIRCLE, ttlMs = 30_000, force = force, requireSignIn = true) { client ->
+            fetchCircle(client)
         }
-    }
 
     private suspend fun fetchCircle(client: io.github.jan.supabase.SupabaseClient): Circle? =
         client.postgrest.rpc(RPC_MY_CIRCLE).decodeList<CircleDto>().singleOrNull()?.toCircle()
 
     suspend fun createCircle(name: String): Result<Circle> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        requireAccount(account).getOrElse { return failure(it) }
+        Cloud.requireConfigured.getOrElse { return failure(it) }
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
             return failure(MessageException(cloudThemed(R.string.cloud_circle_name_missing, R.string.cloud_circle_name_missing__t)))
         }
-        return runCatching {
+        return cloudCall { _, client ->
             client.postgrest.rpc(RPC_CREATE_CIRCLE, rpcArgs(CreateCircleArgs(name = trimmed)))
             cache.invalidate(CloudReadCache.KEY_CIRCLE)
             fetchCircle(client)
                 ?: throw MessageException(cloudThemed(R.string.cloud_circle_missing, R.string.cloud_circle_missing__t))
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
     }
 
     suspend fun joinCircle(code: String): Result<Circle> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        requireAccount(account).getOrElse { return failure(it) }
+        Cloud.requireConfigured.getOrElse { return failure(it) }
         val cleaned = code.trim().uppercase()
         if (!isValidInviteCode(cleaned)) {
             return failure(MessageException(cloudText(R.string.cloud_circle_code_shape)))
         }
-        return runCatching {
+        return cloudCall { _, client ->
             val status = JoinStatus.parse(
                 client.postgrest.rpc(RPC_JOIN_CIRCLE, rpcArgs(JoinCircleArgs(code = cleaned))).data,
             )
@@ -1299,23 +1218,13 @@ class CloudSync private constructor(
             cache.invalidate(CloudReadCache.KEY_CIRCLE)
             fetchCircle(client)
                 ?: throw MessageException(cloudThemed(R.string.cloud_circle_missing, R.string.cloud_circle_missing__t))
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
     }
 
-    suspend fun leaveCircle(): Result<Unit> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+    suspend fun leaveCircle(): Result<Unit> =
+        cloudCall(onDone = { cache.invalidate(CloudReadCache.KEY_CIRCLE) }) { _, client ->
             client.postgrest.rpc(RPC_LEAVE_CIRCLE)
-            Unit
-        }.onSuccess {
-            cache.invalidate(CloudReadCache.KEY_CIRCLE)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /**
      * The Keeper sets how many days each member aims to train per week; the
@@ -1323,17 +1232,12 @@ class CloudSync private constructor(
      */
     suspend fun setCircleGoal(perMember: Int): Result<Unit> {
         requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        Cloud.requireConfigured.getOrElse { return failure(it) }
         if (perMember !in Circle.PER_MEMBER_RANGE) {
             return failure(MessageException(cloudText(R.string.cloud_circle_goal_range)))
         }
-        return runCatching {
+        return cloudCall(onDone = { cache.invalidate(CloudReadCache.KEY_CIRCLE) }) { _, client ->
             client.postgrest.rpc(RPC_SET_CIRCLE_GOAL, rpcArgs(SetCircleGoalArgs(perMember = perMember)))
-            Unit
-        }.onSuccess {
-            cache.invalidate(CloudReadCache.KEY_CIRCLE)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
     }
 
@@ -1354,14 +1258,54 @@ class CloudSync private constructor(
         circleWrite { it.postgrest.rpc(RPC_KICK_CIRCLE_MEMBER, rpcArgs(KickCircleMemberArgs(userId = userId))) }
             .map { }
 
-    /** One Keeper write: signed in, configured, the circle read dropped on success, errors in the app's words. */
-    private suspend fun <T> circleWrite(call: suspend (io.github.jan.supabase.SupabaseClient) -> T): Result<T> {
-        requireAccount(account).getOrElse { return failure(it) }
+    /**
+     * One cloud call needing a signed-in lifter: account first (the clearest
+     * refusal), then the configured backend, errors in the app's words. The
+     * cause rides along so [Cloud.isNotSetUp] can still see through the wrap.
+     * [onDone] runs only after the call succeeded (the cache drop a write owes).
+     */
+    private suspend fun <T> cloudCall(
+        onDone: suspend () -> Unit = {},
+        call: suspend (Account, io.github.jan.supabase.SupabaseClient) -> T,
+    ): Result<T> {
+        val me = requireAccount(account).getOrElse { return failure(it) }
         val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching { call(client) }
-            .onSuccess { cache.invalidate(CloudReadCache.KEY_CIRCLE) }
-            .recoverCatching { error -> throw MessageException(Cloud.explain(error)) }
+        return runCatching { call(me, client) }
+            .onSuccess { onDone() }
+            .recoverCatching { error -> throw MessageException(Cloud.explain(error), error) }
     }
+
+    /**
+     * One cached cloud read: the TTL cache owns identity and backend matching.
+     * [requireSignIn] refuses an unsigned caller; [usePushClient] reads via the
+     * push override when one is installed (tests, an in-flight push).
+     */
+    private suspend fun <T> cachedRead(
+        key: String,
+        ttlMs: Long,
+        force: Boolean,
+        requireSignIn: Boolean = false,
+        usePushClient: Boolean = false,
+        fetch: suspend (io.github.jan.supabase.SupabaseClient) -> T,
+    ): Result<T> {
+        val me = if (requireSignIn) {
+            requireAccount(account).getOrElse { return failure(it) }
+        } else {
+            account.account.value
+        }
+        val override = if (usePushClient) pushClientOverride else null
+        val client = (override?.let { Result.success(it) } ?: Cloud.requireConfigured)
+            .getOrElse { return failure(it) }
+        return runCatching {
+            cache.getOrFetch(key = key, ttlMs = ttlMs, force = force, userId = me?.userId, backend = client) { fetch(client) }
+        }.recoverCatching { error ->
+            throw MessageException(Cloud.explain(error), error)
+        }
+    }
+
+    /** One Keeper write: signed in, configured, the circle read dropped on success, errors in the app's words. */
+    private suspend fun <T> circleWrite(call: suspend (io.github.jan.supabase.SupabaseClient) -> T): Result<T> =
+        cloudCall(onDone = { cache.invalidate(CloudReadCache.KEY_CIRCLE) }) { _, client -> call(client) }
 
     /**
      * The weekly bonus the lifter is owed, from the server's SETTLED record:
@@ -1369,15 +1313,8 @@ class CloudSync private constructor(
      * it also settles whatever is due, so it is the call every circle read
      * makes (CircleBonus). Never cached: a stale answer would pay late.
      */
-    suspend fun circleBonuses(): Result<List<CircleBonusDto>> {
-        requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            client.postgrest.rpc(RPC_CIRCLE_BONUSES).decodeList<CircleBonusDto>()
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
-        }
-    }
+    suspend fun circleBonuses(): Result<List<CircleBonusDto>> =
+        cloudCall { _, client -> client.postgrest.rpc(RPC_CIRCLE_BONUSES).decodeList<CircleBonusDto>() }
 
     suspend fun requestFriend(displayName: String): Result<Unit> {
         val me = requireAccount(account).getOrElse { return failure(it) }
@@ -1454,10 +1391,8 @@ class CloudSync private constructor(
         }
     }
 
-    suspend fun acceptFriend(userId: String): Result<Unit> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+    suspend fun acceptFriend(userId: String): Result<Unit> =
+        cloudCall(onDone = { cache.invalidate(CloudReadCache.KEY_FRIENDS) }) { me, client ->
             // RLS: only the addressee may flip accepted. Asking the rows back
             // tells us whether anything actually changed.
             val updated = client.postgrest.from("friendships").update(
@@ -1474,12 +1409,7 @@ class CloudSync private constructor(
             if (updated.isEmpty()) {
                 throw MessageException(cloudThemed(R.string.cloud_ally_no_pending, R.string.cloud_ally_no_pending__t))
             }
-        }.onSuccess {
-            cache.invalidate(CloudReadCache.KEY_FRIENDS)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     suspend fun friendSessions(userId: String, limit: Int = 20): Result<List<FriendSession>> {
         val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
@@ -1583,36 +1513,29 @@ class CloudSync private constructor(
      * Sets (or with null, removes) the caller's one reaction to a workout.
      * Idempotent: repeating the current state is a no-op, never an error.
      */
-    suspend fun react(sessionId: String, reaction: Reaction?): Result<Unit> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            if (reaction == null) {
-                client.postgrest.from("session_likes").delete {
-                    filter {
-                        eq("session_id", sessionId)
-                        eq("user_id", me.userId)
-                    }
-                }
-            } else {
-                client.postgrest.from("session_likes").upsert(
-                    SessionLikeDto(sessionId = sessionId, userId = me.userId, kind = reaction.wire),
-                ) {
-                    // Merge, not DO NOTHING: since 0018 an update policy lets
-                    // the row's owner change `kind`, and switching salute to
-                    // flame IS the conflict path. ignoreDuplicates would keep
-                    // the old kind and report success.
-                    onConflict = "session_id,user_id"
+    suspend fun react(sessionId: String, reaction: Reaction?): Result<Unit> = cloudCall { me, client ->
+        if (reaction == null) {
+            client.postgrest.from("session_likes").delete {
+                filter {
+                    eq("session_id", sessionId)
+                    eq("user_id", me.userId)
                 }
             }
-            // Optimistic: record the overlay the feed applies at hand-out —
-            // this also covers older paged entries, which are never cached.
-            cache.recordReaction(sessionId, reaction)
-            cache.invalidate("${CloudReadCache.KEY_LIKERS}:$sessionId")
-            Unit
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+        } else {
+            client.postgrest.from("session_likes").upsert(
+                SessionLikeDto(sessionId = sessionId, userId = me.userId, kind = reaction.wire),
+            ) {
+                // Merge, not DO NOTHING: since 0018 an update policy lets
+                // the row's owner change `kind`, and switching salute to
+                // flame IS the conflict path. ignoreDuplicates would keep
+                // the old kind and report success.
+                onConflict = "session_id,user_id"
+            }
         }
+        // Optimistic: record the overlay the feed applies at hand-out —
+        // this also covers older paged entries, which are never cached.
+        cache.recordReaction(sessionId, reaction)
+        cache.invalidate("${CloudReadCache.KEY_LIKERS}:$sessionId")
     }
 
     internal suspend fun reactionSummary(sessionId: String): Result<Pair<Map<Reaction, Int>, Reaction?>> {
@@ -1705,32 +1628,20 @@ class CloudSync private constructor(
      * catch up quickly, but re-entering it inside a few seconds should not
      * re-download it. Our own add/delete invalidate the key at once.
      */
-    suspend fun comments(sessionId: String, force: Boolean = false): Result<List<Comment>> {
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
-            cache.getOrFetch(
-                key = "${CloudReadCache.KEY_COMMENTS}:$sessionId",
-                ttlMs = 15_000,
-                force = force,
-                userId = account.account.value?.userId,
-                backend = client,
+    suspend fun comments(sessionId: String, force: Boolean = false): Result<List<Comment>> =
+        cachedRead("${CloudReadCache.KEY_COMMENTS}:$sessionId", ttlMs = 15_000, force = force) { client ->
+            client.postgrest.from("session_comments").select(
+                Columns.raw(COMMENT_COLUMNS),
             ) {
-                client.postgrest.from("session_comments").select(
-                    Columns.raw(COMMENT_COLUMNS),
-                ) {
-                    filter { eq("session_id", sessionId) }
-                    order("created_at", Order.ASCENDING)
-                    limit(COMMENTS_PER_WORKOUT)
-                }.decodeList<CommentDto>().map { it.toComment() }
-            }
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
+                filter { eq("session_id", sessionId) }
+                order("created_at", Order.ASCENDING)
+                limit(COMMENTS_PER_WORKOUT)
+            }.decodeList<CommentDto>().map { it.toComment() }
         }
-    }
 
     suspend fun addComment(sessionId: String, body: String): Result<Comment> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
+        requireAccount(account).getOrElse { return failure(it) }
+        Cloud.requireConfigured.getOrElse { return failure(it) }
         val text = body.trim()
         // Refused here so the lifter reads why; the server check would
         // answer the same text with an opaque 23514.
@@ -1742,7 +1653,13 @@ class CloudSync private constructor(
                 MessageException(UiText.themedPlural(R.plurals.cloud_remark_too_long, R.plurals.cloud_remark_too_long__t, WireLimits.COMMENT_MAX)),
             )
         }
-        return runCatching {
+        return cloudCall(
+            onDone = {
+                cache.invalidate("${CloudReadCache.KEY_COMMENTS}:$sessionId")
+                // The card's comment count lives on the cached first page.
+                cache.invalidate(CloudReadCache.KEY_FEED_FIRST_PAGE)
+            },
+        ) { me, client ->
             // Read back so the thread shows the server's author_name and
             // created_at (set by trigger) rather than a local guess.
             client.postgrest.from("session_comments").insert(
@@ -1750,19 +1667,18 @@ class CloudSync private constructor(
             ) {
                 select(Columns.raw(COMMENT_COLUMNS))
             }.decodeSingle<CommentDto>().toComment()
-        }.onSuccess {
-            cache.invalidate("${CloudReadCache.KEY_COMMENTS}:$sessionId")
-            // The card's comment count lives on the cached first page.
-            cache.invalidate(CloudReadCache.KEY_FEED_FIRST_PAGE)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
     }
 
-    suspend fun deleteComment(commentId: String): Result<Unit> {
-        requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+    suspend fun deleteComment(commentId: String): Result<Unit> =
+        cloudCall(
+            onDone = {
+                // The session id is not known here; threads are cheap to refetch.
+                cache.invalidatePrefix("${CloudReadCache.KEY_COMMENTS}:")
+                cache.invalidate(CloudReadCache.KEY_FEED_FIRST_PAGE)
+                cache.invalidate(CloudReadCache.KEY_INBOX)
+            },
+        ) { _, client ->
             // RLS turns a delete it refuses into "0 rows", not an error, so
             // ask for the rows back: otherwise a refused delete would report
             // success and the comment would reappear on the next refresh.
@@ -1773,15 +1689,7 @@ class CloudSync private constructor(
             if (deleted.isEmpty()) {
                 throw MessageException(cloudThemed(R.string.cloud_remark_gone, R.string.cloud_remark_gone__t))
             }
-        }.onSuccess {
-            // The session id is not known here; threads are cheap to refetch.
-            cache.invalidatePrefix("${CloudReadCache.KEY_COMMENTS}:")
-            cache.invalidate(CloudReadCache.KEY_FEED_FIRST_PAGE)
-            cache.invalidate(CloudReadCache.KEY_INBOX)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /**
      * The caller's inbox: ally requests, accepted requests, comments and
@@ -1910,10 +1818,8 @@ class CloudSync private constructor(
      * friendships row is deleted whichever side created it. Nothing to
      * delete is success — the pair is already apart.
      */
-    suspend fun removeFriend(userId: String): Result<Unit> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+    suspend fun removeFriend(userId: String): Result<Unit> =
+        cloudCall(onDone = { invalidateSocialReads() }) { me, client ->
             client.postgrest.from("friendships").delete {
                 filter {
                     or {
@@ -1928,14 +1834,8 @@ class CloudSync private constructor(
                     }
                 }
             }
-            Unit
-        }.onSuccess {
             // Friends-only workouts of theirs leave our feed with the alliance.
-            invalidateSocialReads()
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /** TTL 30s; our own block/unblock invalidate it at once. */
     suspend fun blocked(force: Boolean = false): Result<List<BlockedLifter>> {
@@ -1987,24 +1887,18 @@ class CloudSync private constructor(
         }
     }
 
-    suspend fun unblock(userId: String): Result<Unit> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+    suspend fun unblock(userId: String): Result<Unit> =
+        cloudCall(onDone = {
+            invalidateSocialReads()
+            cache.invalidate(CloudReadCache.KEY_BLOCKED)
+        }) { me, client ->
             client.postgrest.from("blocks").delete {
                 filter {
                     eq("blocker_id", me.userId)
                     eq("blocked_id", userId)
                 }
             }
-            Unit
-        }.onSuccess {
-            invalidateSocialReads()
-            cache.invalidate(CloudReadCache.KEY_BLOCKED)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /** Ids of the lifters the caller muted. TTL 30s; mute/unmute invalidate it. */
     suspend fun mutedIds(force: Boolean = false): Result<Set<String>> {
@@ -2048,24 +1942,18 @@ class CloudSync private constructor(
         }
     }
 
-    suspend fun unmute(userId: String): Result<Unit> {
-        val me = requireAccount(account).getOrElse { return failure(it) }
-        val client = Cloud.requireConfigured.getOrElse { return failure(it) }
-        return runCatching {
+    suspend fun unmute(userId: String): Result<Unit> =
+        cloudCall(onDone = {
+            invalidateSocialReads()
+            cache.invalidate(CloudReadCache.KEY_MUTED)
+        }) { me, client ->
             client.postgrest.from("mutes").delete {
                 filter {
                     eq("muter_id", me.userId)
                     eq("muted_id", userId)
                 }
             }
-            Unit
-        }.onSuccess {
-            invalidateSocialReads()
-            cache.invalidate(CloudReadCache.KEY_MUTED)
-        }.recoverCatching { error ->
-            throw MessageException(Cloud.explain(error), error)
         }
-    }
 
     /**
      * Files a report for the owner to review in the Supabase dashboard.

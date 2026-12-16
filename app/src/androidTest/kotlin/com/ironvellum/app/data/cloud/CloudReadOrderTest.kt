@@ -3,7 +3,10 @@ package com.ironvellum.app.data.cloud
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ironvellum.app.IronvellumApp
+import com.ironvellum.app.R
 import com.ironvellum.app.data.AppearanceStore
+import com.ironvellum.app.data.MessageException
+import com.ironvellum.app.domain.UiText
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.createSupabaseClient
@@ -16,6 +19,7 @@ import io.ktor.http.headersOf
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -72,6 +76,18 @@ class CloudReadOrderTest {
         assertEquals("/rest/v1/leaderboard", request.encodedPath)
         assertEquals("100", request.parameters["limit"])
         assertEquals("total_xp.desc.nullsfirst", request.parameters["order"])
+    }
+
+    @Test fun keeperWritesRefuseTheSignedOutLifterBeforeTouchingTheBackend() = withCloud { sync, requests ->
+        val refused = sync.renameCircle("North Gate")
+
+        assertTrue(refused.isFailure)
+        assertEquals(
+            UiText.res(R.string.cloud_account_signed_out),
+            (refused.exceptionOrNull() as MessageException).text,
+        )
+        // The refusal is the guard's, not the backend's: nothing left this phone.
+        assertTrue(requests.isEmpty())
     }
 
     private fun withCloud(response: String = "[]", verify: suspend (CloudSync, List<Url>) -> Unit) = runBlocking {
