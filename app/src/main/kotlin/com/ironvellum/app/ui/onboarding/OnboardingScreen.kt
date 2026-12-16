@@ -1121,18 +1121,16 @@ private fun TrainingStep(
         SplitPicker(split = split, days = daysPerWeek, onPick = onSplit)
         FieldCaption(splitCaption(split, daysPerWeek))
 
-        Spacer(Modifier.height(12.dp))
-        FieldLabel(stringResource(R.string.onboarding_training_sets_label))
-        InkSegmented(
+        SegmentedField(
+            label = stringResource(R.string.onboarding_training_sets_label),
             options = VolumeLevel.entries.map { it to it.label },
             selected = tier,
             onPick = onTier,
+            caption = startingSetsCaption(tier),
         )
-        FieldCaption(startingSetsCaption(tier))
 
-        Spacer(Modifier.height(12.dp))
-        FieldLabel(stringResource(R.string.onboarding_training_focus_label))
-        InkSegmented(
+        SegmentedField(
+            label = stringResource(R.string.onboarding_training_focus_label),
             options = listOf(
                 TrainingFocus.STRENGTH to stringResource(R.string.onboarding_focus_power),
                 TrainingFocus.MUSCLE to stringResource(R.string.onboarding_focus_muscle),
@@ -1143,9 +1141,7 @@ private fun TrainingStep(
             ),
             selected = focus,
             onPick = onFocus,
-        )
-        FieldCaption(
-            when (focus) {
+            caption = when (focus) {
                 TrainingFocus.STRENGTH ->
                     stringResource(R.string.onboarding_focus_power_caption)
                 TrainingFocus.MUSCLE ->
@@ -1157,29 +1153,27 @@ private fun TrainingStep(
             },
         )
 
-        Spacer(Modifier.height(12.dp))
-        FieldLabel(stringResource(R.string.onboarding_training_effort_label))
-        InkSegmented(
+        SegmentedField(
+            label = stringResource(R.string.onboarding_training_effort_label),
             options = listOf(
                 EffortScale.RIR to stringResource(R.string.onboarding_effort_rir),
                 EffortScale.RPE to stringResource(R.string.onboarding_effort_rpe),
             ),
             selected = effortScale,
             onPick = onEffortScale,
+            caption = Effort.hint(effortScale),
         )
-        FieldCaption(Effort.hint(effortScale))
 
-        Spacer(Modifier.height(12.dp))
-        FieldLabel(stringResource(R.string.onboarding_training_experience_label))
-        InkSegmented(
+        SegmentedField(
+            label = stringResource(R.string.onboarding_training_experience_label),
             options = listOf(
                 LiftingExperience.UNDER_TWO_MONTHS to stringResource(R.string.lifting_experience_new),
                 LiftingExperience.LONGER to stringResource(R.string.lifting_experience_longer),
             ),
             selected = experience,
             onPick = onExperience,
+            caption = stringResource(R.string.onboarding_training_experience_caption),
         )
-        FieldCaption(stringResource(R.string.onboarding_training_experience_caption))
 
         // Last: it is the longest question and the one Continue waits for.
         Spacer(Modifier.height(12.dp))
@@ -1210,6 +1204,21 @@ private fun FieldCaption(text: String) {
         color = IronvellumColors.InkMuted,
         modifier = Modifier.padding(top = 6.dp),
     )
+}
+
+/** One of the stacked segmented questions: the gap, its label, the control and one caption. */
+@Composable
+private fun <T> SegmentedField(
+    label: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onPick: (T) -> Unit,
+    caption: String,
+) {
+    Spacer(Modifier.height(12.dp))
+    FieldLabel(label)
+    InkSegmented(options = options, selected = selected, onPick = onPick)
+    FieldCaption(caption)
 }
 
 /**
