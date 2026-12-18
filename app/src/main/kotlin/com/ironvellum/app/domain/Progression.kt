@@ -36,8 +36,11 @@ object Progression {
     /** Failed sessions at the same load before the engine backs the weight off. */
     const val STALLS_BEFORE_DELOAD = 3
 
+    /** How much load comes off on a deload, as the screens state it. */
+    const val DELOAD_PERCENT = 10
+
     /** How much load comes off on a deload. */
-    const val DELOAD_FRACTION = 0.10
+    const val DELOAD_FRACTION = DELOAD_PERCENT / 100.0
 
     /** What progress means for a movement: the one thing the next trial should ask for more of. */
     enum class Lever {

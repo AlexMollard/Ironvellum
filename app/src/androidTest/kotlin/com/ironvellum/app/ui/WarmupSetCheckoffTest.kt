@@ -159,8 +159,11 @@ class WarmupSetCheckoffTest {
 
         compose.onNode(hasText("20 kg × 10") and hasClickAction() and hasAnyDescendant(hasContentDescription(warmupLabel(1, "Barbell Row"))))
             .performSemanticsAction(SemanticsActions.OnClick)
-        driver.awaitText(app.getString(R.string.session_close_button))
-        driver.click(app.getString(R.string.session_close_button))
+        // Folding the open exercise by its name leaves the partner's checked warm-up as it was.
+        val fold = app.getString(R.string.session_fold_description, "Bench Press")
+        compose.onNode(SemanticsMatcher(fold) { SemanticsActions.OnClick in it.config && it.config[SemanticsActions.OnClick].label == fold })
+            .performSemanticsAction(SemanticsActions.OnClick)
+        driver.settle()
         row1.assertIsOn()
 
         val working = compose.onNodeWithContentDescription("Log set 1")

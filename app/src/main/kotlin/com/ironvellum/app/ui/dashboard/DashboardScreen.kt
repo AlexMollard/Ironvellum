@@ -706,7 +706,6 @@ fun DashboardScreen(
             onDismissPoses = { PhotoPrefs.dismissPrompt(appContext, LocalDate.now().toEpochDay()) },
             onSelectDay = viewModel::selectDay,
             onBeginPreset = { presetId -> viewModel.beginPreset(presetId, onStartSession) },
-            onBeginDeload = { presetId -> viewModel.beginPreset(presetId, onStartSession, deload = true) },
             deloadWeek = deloadWeek,
             onBeginOpen = { viewModel.beginOpen(onStartSession) },
             onBeginAdjusted = { presetId, override -> viewModel.beginAdjusted(presetId, override, onStartSession) },
@@ -843,7 +842,6 @@ internal class TodayActions(
     val onDismissPoses: () -> Unit = {},
     val onSelectDay: (Int) -> Unit = {},
     val onBeginPreset: (Long) -> Unit = {},
-    val onBeginDeload: (Long) -> Unit = {},
     val deloadWeek: Boolean = false,
     val onBeginOpen: () -> Unit = {},
     /** Adjust today: begins the rite with this workout's changes. */
@@ -1149,6 +1147,19 @@ private fun TodayDayBody(
                         corner = { RiteGlyph(glyphSets, fit = true) },
                         cornerFits = true,
                     )
+                    // Deload is switched on and off on Train; Today only says it is on, and until when.
+                    if (actions.deloadWeek && kind == DayKind.BEGIN) {
+                        val sunday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY))
+                        Text(
+                            UiText.themed(R.string.today_deload_week_tag, R.string.today_deload_week_tag__t, formatDate(sunday.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "EEE"))
+                                .asString().uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.5.sp,
+                            color = IronvellumColors.Abyss,
+                            modifier = Modifier.padding(top = 8.dp).background(IronvellumColors.Caution).padding(horizontal = 6.dp, vertical = 3.dp),
+                        )
+                    }
                     // Fatigue, above the exercise lines: the line to adjust, or on a worn-out day the panel to rest.
                     if (advice != null && report != null) {
                         when (val a = advice.advice) {
@@ -1179,19 +1190,11 @@ private fun TodayDayBody(
                             QuietLink(stringResource(R.string.fatigue_rest_anyway, rite.name), { actions.onBeginPreset(rite.id) })
                         } else {
                             IronvellumButton(
-                                label = if (actions.deloadWeek) {
-                                    UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString()
-                                } else stringResource(R.string.today_begin_button, rite.name),
+                                label = stringResource(R.string.today_begin_button, rite.name),
                                 onClick = { actions.onBeginPreset(rite.id) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            if (!actions.deloadWeek) {
-                                QuietLink(
-                                    UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString(),
-                                    { actions.onBeginDeload(rite.id) },
-                                )
-                            }
-                    }
+                        }
                     }
                 }
                 DayKind.RESPITE -> {

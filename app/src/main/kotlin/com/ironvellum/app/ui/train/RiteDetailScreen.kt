@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.ironvellum.app.ui.program.RiteMuscleMap
 import com.ironvellum.app.domain.ProgramRules
+import com.ironvellum.app.domain.Progression
 import com.ironvellum.app.domain.PlannedPreset
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,19 @@ import com.ironvellum.app.domain.PresetEntry
 import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.program.ExerciseInspection
-import com.ironvellum.app.ui.dashboard.QuietLink
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import com.ironvellum.app.ui.components.InkIconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import com.ironvellum.app.ui.program.RiteMusclesSheet
 import com.ironvellum.app.ui.program.toPlanned
 import com.ironvellum.app.ui.theme.ChakraPetch
@@ -178,20 +191,67 @@ fun RiteDetailScreen(
         if (preset != null) {
             val resume = live?.takeIf { it.presetId == preset.id }
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = GROUP_GAP, bottom = SECTION_GAP)) {
-                IronvellumButton(
-                    label = when {
-                        resume != null -> stringResource(R.string.ritedetail_continue_button, preset.name)
-                        deloadWeek -> UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString()
-                        else -> stringResource(R.string.ritedetail_begin_button, preset.name)
-                    },
-                    onClick = { if (resume != null) onStartSession(resume.id) else viewModel.begin(preset.id, onStartSession) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (resume == null && !deloadWeek) {
-                    QuietLink(
-                        UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString(),
-                        { viewModel.begin(preset.id, onStartSession, deload = true) },
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IronvellumButton(
+                        label = if (resume != null) stringResource(R.string.ritedetail_continue_button, preset.name) else stringResource(R.string.ritedetail_begin_button, preset.name),
+                        onClick = { if (resume != null) onStartSession(resume.id) else viewModel.begin(preset.id, onStartSession) },
+                        modifier = Modifier.weight(1f),
                     )
+                    // The other ways to begin wait behind ⋮, so Begin is the one thing the page asks for.
+                    if (resume == null) {
+                        var moreOpen by remember { mutableStateOf(false) }
+                        Box {
+                            // Begin's height and cut corners, in the chips' fill: a second button, plainly quieter.
+                            InkIconButton(
+                                onClick = { moreOpen = true },
+                                modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(IronvellumColors.Raised),
+                            ) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.ritedetail_more_ways), tint = IronvellumColors.Ink)
+                            }
+                            DropdownMenu(
+                                expanded = moreOpen,
+                                onDismissRequest = { moreOpen = false },
+                                shape = MaterialTheme.shapes.small,
+                                containerColor = IronvellumColors.VaultHigh,
+                            ) {
+                                Text(
+                                    stringResource(R.string.ritedetail_more_ways).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    letterSpacing = IronvellumTracking.SectionHeader,
+                                    color = IronvellumColors.InkMuted,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).semantics { heading() },
+                                )
+                                // A deload week already lightens every trial, so a lighter trial is only offered outside one.
+                                if (!deloadWeek) {
+                                    DropdownMenuItem(
+                                        leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = IronvellumColors.Caution) },
+                                        text = {
+                                            Column {
+                                                Text(UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString(), color = IronvellumColors.Ink)
+                                                Text(
+                                                    UiText.themed(R.string.ritedetail_lighter_caption, R.string.ritedetail_lighter_caption__t, Progression.DELOAD_PERCENT).asString(),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = IronvellumColors.InkMuted,
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            moreOpen = false
+                                            viewModel.begin(preset.id, onStartSession, deload = true)
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null, tint = IronvellumColors.InkMuted) },
+                                    text = { Text(stringResource(R.string.ritedetail_edit_first), color = IronvellumColors.Ink) },
+                                    onClick = {
+                                        moreOpen = false
+                                        onEdit(preset.id)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

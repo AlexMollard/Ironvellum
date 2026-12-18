@@ -1208,9 +1208,7 @@
     </plurals>
     <string name="session_minutes_left">残り約%1$d分 · %2$sごろ終了</string>
     <string name="session_xp_gain">+%1$d XP</string>
-    <string name="session_xp_description">%1$d XP</string>
-    <string name="session_xp_earned_description">これまでに%1$d XPを獲得</string>
-    <string name="session_info_description">%1$sについて</string>
+    <string name="session_xp_description">%1$d XP</string>    <string name="session_info_description">%1$sについて</string>
     <string name="session_change_chip">変更</string>
     <string name="session_change_exercise_description">種目を変更</string>
     <string name="session_plates_chip">プレート</string>
@@ -1246,6 +1244,11 @@
     <string name="session_menu_move_down">下へ移動</string>
     <string name="session_menu_superset_with">%1$sとスーパーセット</string>
     <string name="session_menu_remove_exercise">種目を削除</string>
+    <string name="session_menu_how_to">やり方</string>
+    <string name="session_menu_unit">単位</string>
+    <string name="session_menu_group_sets">セット</string>
+    <string name="session_menu_group_lift">重量と休憩</string>
+    <string name="session_menu_group_order">順番</string>
     <string name="session_new_peak_tag">自己ベスト更新</string>
     <string name="session_new_peak_tag__t">新たな頂</string>
     <string name="session_logged_description">記録済み</string>
@@ -1287,12 +1290,12 @@
     <string name="session_grade_gym_hint">例：V5、青、6B、プロジェクト</string>
     <string name="session_grade_block_hint">グレードや課題ごとに1ブロック使用します。試行回数とジムのラベルを一緒に記録します。</string>
     <string name="session_folded_open_description">%1$sを開く</string>
+    <string name="session_fold_description">%1$sを折りたたむ</string>
     <string name="session_folded_open_note_description">%1$sを開く。メモあり。</string>
     <string name="session_folded_note_description">メモあり</string>
     <string name="session_end_add_exercise">種目を追加</string>
-    <string name="session_end_name_title">ワークアウトに名前を付ける</string>
-    <string name="session_end_name_title__t">試練に名を付ける</string>
-    <string name="session_end_note_hint">共有するか非公開にする</string>
+    <string name="session_end_details_title">ワークアウトの名前とメモ</string>
+    <string name="session_end_details_title__t">試練の名とメモ</string>
     <string name="session_name_default">初期値：%1$s · %2$s</string>
     <string name="session_slide_to_seal">スライドして終了</string>
     <string name="session_slide_to_seal__t">スライドして封じる</string>
@@ -1308,6 +1311,7 @@
     <string name="session_rest_next_label">休息 · 次はセット%1$d</string>
     <string name="session_rest_max">推奨上限 %1$s</string>
     <string name="session_next_label">次</string>
+    <string name="session_up_next">このあと</string>
     <string name="session_next_no_rest_label">次 · 休息前</string>
     <string name="session_log_set_description">セット%1$dを記録</string>
     <string name="session_next_line">セット%1$d · %2$s</string>
@@ -1768,6 +1772,10 @@
     <string name="ritedetail_lands_description">筋肉別セット数</string>
     <string name="ritedetail_continue_button">%1$sを続ける</string>
     <string name="ritedetail_begin_button">%1$sを開始</string>
+    <string name="ritedetail_more_ways">ほかの開始方法</string>
+    <string name="ritedetail_edit_first">開始前に編集</string>
+    <string name="ritedetail_lighter_caption">このワークアウトだけディロード：重量−%1$d%%、自重種目は1セット減</string>
+    <string name="ritedetail_lighter_caption__t">この試練だけ軽く：重量−%1$d%%、自重種目は1セット減</string>
     <string name="routineshare_clip_label">Ironvellum ウィークリープラン</string>
     <string name="routineshare_clip_label__t">Ironvellum 周期</string>
     <string name="routineshare_copied">ウィークリープランのコードをコピーしました</string>
@@ -3185,6 +3193,8 @@
     </plurals>
     <string name="today_continue_button">%1$sを続行</string>
     <string name="today_begin_button">%1$sを開始</string>
+    <string name="today_deload_week_tag">ディロード週 · %1$sまで</string>
+    <string name="today_deload_week_tag__t">軽めの週 · %1$sまで</string>
     <string name="today_card_sealed_today">今日終了</string>
     <string name="today_card_sealed_today__t">本日封印</string>
     <string name="today_no_cycle_title">ウィークリープランはまだありません</string>
@@ -6186,10 +6196,7 @@
     <string name="local_ai_raw_share">JSONファイルを共有</string>
     <string name="local_ai_raw_share__t">JSONファイルを共有</string>
     <string name="local_ai_raw_save">コピーを保存</string>
-    <string name="local_ai_raw_save__t">コピーを保存</string>
-    <string name="manual_deload_week_on">デロード週間オン</string>
-    <string name="manual_deload_week_on__t">デロード週間オン</string>
-    <string name="manual_deload_week_off">今週をデロードする</string>
+    <string name="local_ai_raw_save__t">コピーを保存</string>    <string name="manual_deload_week_off">今週をデロードする</string>
     <string name="manual_deload_week_off__t">今週をデロードする</string>
     <string name="manual_deload_week_description">次の月曜日より前に始めるワークアウトに適用されます。保存済みのルーティンは変更されません。</string>
     <string name="manual_deload_week_description__t">次の月曜日より前に始める儀式を軽くします。保存済みの儀式は変更されません。</string>
@@ -6197,6 +6204,9 @@
     <string name="manual_deload_workout__t">軽い儀式として開始</string>
     <string name="manual_deload_session_title">デロード · %1$s</string>
     <string name="manual_deload_session_title__t">軽い儀式 · %1$s</string>
+    <string name="session_deload_tag">ディロード</string>
+    <string name="session_deload_tag__t">軽め</string>
+    <string name="session_deload_line">今日は軽め：重量 −%1$d%%、自重種目は1セット少なく。</string>
     <string name="setssheet_tile_reverse_pyramid">リバースピラミッド</string>
     <string name="setssheet_role_pyramid">減量セット</string>
     <string name="setssheet_pyramidsets_fewer_description">減量セットを減らす</string>
@@ -6211,7 +6221,7 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">トップセット + 減量セット%1$d</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d段階 · 負荷−%2$d%% · 毎段階+%3$d回</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">リバースピラミッド%1$d段階</item></plurals>
-    <string name="program_selector">トレーニングプログラム</string><string name="program_selector_description">トレーニングプログラムを選択</string><string name="program_active">使用中のプログラム</string><string name="program_new">新しいプログラム</string><string name="program_name">プログラム名</string><string name="program_create">プログラムを作成</string><plurals name="program_workouts_count"><item quantity="other">%1$d ワークアウト</item></plurals>
-    <string name="mesocycle_repeating">繰り返しルーティン</string><string name="mesocycle_plan_hint">終了日を決めてメソサイクルを計画</string><string name="mesocycle_title">メソサイクルを計画</string><string name="mesocycle_weeks">週数</string><string name="mesocycle_deload_weeks">計画したディロード週</string><string name="mesocycle_week">第%1$d週</string><string name="mesocycle_save">メソサイクルを保存</string><string name="mesocycle_active">%2$d週中の第%1$d週</string><string name="mesocycle_active_deload">%2$d週中の第%1$d週 · ディロード</string><string name="mesocycle_complete">メソサイクル完了</string><string name="mesocycle_starts">%1$s 開始</string><string name="mesocycle_ends">%1$s 終了</string><string name="mesocycle_repeat">このサイクルを繰り返す</string><string name="mesocycle_restart">このサイクルを最初から再開</string><string name="mesocycle_remove">繰り返しルーティンに戻す</string>
-    <string name="periodization_title">週ごとの目標</string><string name="periodization_hint">空欄は種目の保存済み目標を引き継ぎます。</string><string name="periodization_sets">作業セット</string><string name="periodization_rep_low">回数範囲の下限</string><string name="periodization_rep_high">回数範囲の上限</string><string name="periodization_rir">目標RIR (0–5)</string><string name="periodization_session_target">目標: %1$s</string><string name="periodization_session_reps">%1$d回</string><string name="periodization_session_rep_range">%1$d–%2$d回</string><string name="periodization_session_rir">RIR %1$d</string>
+    <string name="program_selector">トレーニングプログラム</string><string name="train_programs_chip">プログラム</string><string name="program_selector_description">トレーニングプログラムを選択</string><string name="program_active">使用中のプログラム</string><string name="program_new">新しいプログラム</string><string name="program_name">プログラム名</string><string name="program_create">プログラムを作成</string><plurals name="program_workouts_count"><item quantity="other">%1$d ワークアウト</item></plurals>
+    <string name="mesocycle_repeating">繰り返しルーティン</string><string name="mesocycle_title">メソサイクルを計画</string><string name="mesocycle_weeks">週数</string><string name="mesocycle_fewer_weeks">週を減らす</string><string name="mesocycle_more_weeks">週を増やす</string><string name="mesocycle_week_hint">週をタップして目標を設定。琥珀色の週はディロードです。</string><string name="mesocycle_week_hint__t">週をタップして目標を設定。琥珀色の週は軽めです。</string><string name="mesocycle_deload_switch">ディロード週</string><string name="mesocycle_deload_switch__t">軽めの週</string><string name="mesocycle_week">第%1$d週</string><string name="mesocycle_week_short">%1$d週</string><string name="mesocycle_week_deload_description">第%1$d週、ディロード</string><string name="mesocycle_edit">サイクルと計画したディロードを編集</string><string name="mesocycle_save">メソサイクルを保存</string><string name="mesocycle_active">%2$d週中の第%1$d週</string><string name="mesocycle_active_deload">%2$d週中の第%1$d週 · ディロード</string><string name="mesocycle_complete">メソサイクル完了</string><string name="mesocycle_starts">%1$s 開始</string><string name="mesocycle_repeat">このサイクルを繰り返す</string><string name="mesocycle_restart">このサイクルを最初から再開</string><string name="mesocycle_remove">繰り返しルーティンに戻す</string>
+    <string name="periodization_hint">空欄は種目の保存済み目標を引き継ぎます。</string><string name="periodization_sets">作業セット</string><string name="periodization_rep_low">回数範囲の下限</string><string name="periodization_rep_high">回数範囲の上限</string><string name="periodization_rir">目標RIR (0–5)</string><string name="periodization_session_target">目標: %1$s</string><string name="periodization_session_reps">%1$d回</string><string name="periodization_session_rep_range">%1$d–%2$d回</string><string name="periodization_session_rir">RIR %1$d</string>
 </resources>

@@ -114,10 +114,10 @@ class RestBarEffortTest {
             }
             // Stored: RPE 8 is RIR 2.
             assertEquals(listOf(8), ratedSets())
-            // The chips collapse to a quiet line that can be changed, and the header chip counts the XP.
+            // The chips collapse to a quiet line that can be changed, and the logged set shows its XP.
             flow.awaitAnyText { it.contains("✓") }
             assertTrue(flow.allText().any { it == "Change" })
-            assertTrue("the XP tally shows in the trial header: ${flow.allText()}", flow.allText().any { it.matches(Regex("""\+\d+ XP""")) })
+            assertTrue("the logged set shows its XP: ${flow.allText()}",flow.allText().any { it.matches(Regex("""\+\d+ XP""")) })
         }
     }
 

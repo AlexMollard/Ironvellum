@@ -1348,8 +1348,6 @@
     <!-- XP just earned by a set or the workout. %1$d is the amount. -->
     <string name="session_xp_gain">+%1$d XP</string>
     <string name="session_xp_description">%1$d XP</string>
-    <string name="session_xp_earned_description">%1$d XP earned so far</string>
-
     <!-- The open exercise card. -->
     <string name="session_info_description">About %1$s</string>
     <string name="session_change_chip">Change</string>
@@ -1391,6 +1389,11 @@
     <!-- Exercise menu entry. %1$s is the exercise name (catalogue data, not translated yet). -->
     <string name="session_menu_superset_with">Superset with %1$s</string>
     <string name="session_menu_remove_exercise">Remove exercise</string>
+    <string name="session_menu_how_to">How to</string>
+    <string name="session_menu_unit">Unit</string>
+    <string name="session_menu_group_sets">Sets</string>
+    <string name="session_menu_group_lift">Load and rest</string>
+    <string name="session_menu_group_order">Order</string>
 
     <!-- A set row. -->
     <string name="session_new_peak_tag">NEW PR</string>
@@ -1441,14 +1444,14 @@
 
     <!-- Folded exercise row. %1$s is the exercise name. -->
     <string name="session_folded_open_description">Open %1$s</string>
+    <string name="session_fold_description">Fold %1$s</string>
     <string name="session_folded_open_note_description">Open %1$s. Has a note.</string>
     <string name="session_folded_note_description">Has a note</string>
 
     <!-- Rows under the exercise list. -->
     <string name="session_end_add_exercise">Add exercise</string>
-    <string name="session_end_name_title">Name this workout</string>
-    <string name="session_end_name_title__t">Name this trial</string>
-    <string name="session_end_note_hint">Share it, or keep it private</string>
+    <string name="session_end_details_title">Workout name and note</string>
+    <string name="session_end_details_title__t">Trial name and note</string>
     <!-- Hint for the workout name. %1$s is the routine name, %2$s the date (for example "3 Oct"). -->
     <string name="session_name_default">Defaults to %1$s · %2$s</string>
 
@@ -1468,6 +1471,7 @@
     <string name="session_rest_shorten_button" translatable="false">−%1$d</string>
     <string name="session_rest_extend_button" translatable="false">+%1$d</string>
     <string name="session_next_label">NEXT</string>
+    <string name="session_up_next">UP NEXT</string>
     <string name="session_next_no_rest_label">NEXT · NO REST YET</string>
     <string name="session_log_set_description">Log set %1$d</string>
     <!-- The set in hand. %1$d is the set number, %2$s its figure; the second form also names the exercise (%2$s), with the figure in %3$s. -->
@@ -2022,6 +2026,10 @@
     <string name="ritedetail_continue_button">Continue %1$s</string>
     <!-- Rite detail: pinned button starting a session. %1$s is the routine's name. -->
     <string name="ritedetail_begin_button">Begin %1$s</string>
+    <string name="ritedetail_more_ways">More ways to begin</string>
+    <string name="ritedetail_edit_first">Edit before you begin</string>
+    <string name="ritedetail_lighter_caption">Deload just this workout: loads −%1$d%%, bodyweight lifts one set fewer</string>
+    <string name="ritedetail_lighter_caption__t">Lighten just this trial: loads −%1$d%%, bodyweight lifts one set fewer</string>
     <!-- Share routine code: label of the clipboard item (not shown in the app). -->
     <string name="routineshare_clip_label">Ironvellum weekly plan</string>
     <string name="routineshare_clip_label__t">Ironvellum cycle</string>
@@ -2217,29 +2225,31 @@
     <string name="preseteditor_close_button">Close</string>
 
     <string name="program_selector">Training programs</string>
+    <string name="train_programs_chip">Programs</string>
     <string name="program_selector_description">Choose a training program</string>
     <string name="program_active">Active program</string>
     <string name="program_new">New program</string>
     <string name="program_name">Program name</string>
     <string name="program_create">Create program</string>
     <plurals name="program_workouts_count"><item quantity="one">%1$d workout</item><item quantity="other">%1$d workouts</item></plurals>
-    <string name="mesocycle_repeating">Repeating routine</string>
-    <string name="mesocycle_plan_hint">Plan a mesocycle with a clear end</string>
-    <string name="mesocycle_title">Plan mesocycle</string>
+    <string name="mesocycle_repeating">Repeating routine</string>    <string name="mesocycle_title">Plan mesocycle</string>
     <string name="mesocycle_weeks">Weeks</string>
-    <string name="mesocycle_deload_weeks">Planned deload weeks</string>
-    <string name="mesocycle_week">Week %1$d</string>
+    <string name="mesocycle_fewer_weeks">Fewer weeks</string>
+    <string name="mesocycle_more_weeks">More weeks</string>
+    <string name="mesocycle_week_hint">Tap a week to set its targets. Amber weeks are deloads.</string>
+    <string name="mesocycle_week_hint__t">Tap a week to set its targets. Amber weeks are lighter.</string>
+    <string name="mesocycle_deload_switch">Deload week</string>
+    <string name="mesocycle_deload_switch__t">Lighter week</string>    <string name="mesocycle_week">Week %1$d</string>
+    <string name="mesocycle_week_short">W%1$d</string>
+    <string name="mesocycle_week_deload_description">Week %1$d, deload</string>
+    <string name="mesocycle_edit">Edit cycle and planned deloads</string>
     <string name="mesocycle_save">Save mesocycle</string>
     <string name="mesocycle_active">Week %1$d of %2$d</string>
     <string name="mesocycle_active_deload">Week %1$d of %2$d · deload</string>
     <string name="mesocycle_complete">Mesocycle complete</string>
-    <string name="mesocycle_starts">Starts %1$s</string>
-    <string name="mesocycle_ends">Ends %1$s</string>
-    <string name="mesocycle_repeat">Repeat cycle</string>
+    <string name="mesocycle_starts">Starts %1$s</string>    <string name="mesocycle_repeat">Repeat cycle</string>
     <string name="mesocycle_restart">Restart cycle</string>
-    <string name="mesocycle_remove">Return to repeating routine</string>
-    <string name="periodization_title">Weekly prescriptions</string>
-    <string name="periodization_hint">Leave a field blank to keep each exercise’s saved target.</string>
+    <string name="mesocycle_remove">Return to repeating routine</string>    <string name="periodization_hint">Leave a field blank to keep each exercise’s saved target.</string>
     <string name="periodization_sets">Working sets</string>
     <string name="periodization_rep_low">Rep range low</string>
     <string name="periodization_rep_high">Rep range high</string>
@@ -2271,10 +2281,7 @@
     <plurals name="scheme_clause_reverse_pyramid">
         <item quantity="one">reverse pyramid, %1$d step</item>
         <item quantity="other">reverse pyramid, %1$d steps</item>
-    </plurals>
-    <string name="manual_deload_week_on">Deload week on</string>
-    <string name="manual_deload_week_on__t">Deload week on</string>
-    <string name="manual_deload_week_off">Deload this week</string>
+    </plurals>    <string name="manual_deload_week_off">Deload this week</string>
     <string name="manual_deload_week_off__t">Deload this week</string>
     <string name="manual_deload_week_description">Affects workouts started before next Monday. Your saved routine is unchanged.</string>
     <string name="manual_deload_week_description__t">Lightens trials begun before next Monday. Your saved rite stays unchanged.</string>
@@ -2282,6 +2289,9 @@
     <string name="manual_deload_workout__t">Begin as a lighter trial</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>
     <string name="manual_deload_session_title__t">Lighter trial · %1$s</string>
+    <string name="session_deload_tag">Deload</string>
+    <string name="session_deload_tag__t">Lighter</string>
+    <string name="session_deload_line">Lighter today: loads −%1$d%%, bodyweight lifts one set fewer.</string>
     <string name="preseteditor_discard_title">Discard your changes?</string>
     <string name="preseteditor_discard_body">Unsaved edits to this routine will be lost.</string>
     <string name="preseteditor_discard_body__t">Unsaved edits to this rite will be lost.</string>
@@ -3997,6 +4007,8 @@
     <string name="today_continue_button">Continue %1$s</string>
     <!-- Button that starts a routine from Today. %1$s is the routine's name (user data). -->
     <string name="today_begin_button">Begin %1$s</string>
+    <string name="today_deload_week_tag">Deload week · ends %1$s</string>
+    <string name="today_deload_week_tag__t">Lighter week · ends %1$s</string>
     <!-- Day card subtitle on a rest day that already holds a finished workout. -->
     <string name="today_card_sealed_today">Finished today</string>
     <string name="today_card_sealed_today__t">Sealed today</string>

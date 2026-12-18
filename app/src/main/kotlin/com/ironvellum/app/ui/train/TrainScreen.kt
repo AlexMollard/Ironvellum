@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -49,11 +52,18 @@ fun TrainScreen(
         }),
 ) {
     val live by viewModel.live.collectAsStateWithLifecycle()
+    // Not saved: restoring a count would reopen the sheet after rotation. The sheet's own state is saved.
+    var programsRequests by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(12.dp))
             // The title's row is a fixed height: the chip leaves (a trial is under way) and the title stays put.
             TabTitle(stringResource(R.string.presets_title)) {
+                InkChip(
+                    stringResource(R.string.train_programs_chip),
+                    clickLabel = stringResource(R.string.program_selector_description),
+                    modifier = Modifier.padding(end = 8.dp),
+                ) { programsRequests++ }
                 // No second trial while one is under way.
                 if (live == null) {
                     InkChip(
@@ -76,6 +86,7 @@ fun TrainScreen(
                 onOpenMuscles = onOpenMuscles,
                 onOpenWorkout = onOpenWorkout,
                 draftEntry = draftEntry,
+                programsRequests = programsRequests,
                 viewModel = viewModel,
             )
         }

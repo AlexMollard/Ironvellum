@@ -778,7 +778,7 @@ class TodayFitsTest {
         onRite: (Long) -> Unit = {},
         onPresets: () -> Unit = {},
         onMuscles: (com.ironvellum.app.ui.program.MusclesView) -> Unit = {},
-        onBeginDeload: (Long) -> Unit = {},
+        deloadWeek: Boolean = false,
         onBegin: (Long) -> Unit = {},
     ) {
         val todayRite = rite(1, day = 1)
@@ -801,7 +801,7 @@ class TodayFitsTest {
                                     ui = DashboardUi(presets = listOf(todayRite)),
                                     selectedDay = 1, today = today, live = null, liveSets = emptyList(),
                                     bodyGap = null, strengthRank = "Iron", rankBreakdown = null,
-                                    veil = null, actions = TodayActions(onBeginPreset = onBegin, onBeginDeload = onBeginDeload),
+                                    veil = null, actions = TodayActions(onBeginPreset = onBegin, deloadWeek = deloadWeek),
                                 )
                                 }
                             },
@@ -870,12 +870,16 @@ class TodayFitsTest {
     }
 
     @Test
-    fun todayCanBeginOneWorkoutAsDeload() {
-        var deloaded: Long? = null
-        showDashboardPanes(411, onBeginDeload = { deloaded = it })
-        val label = Words.text(UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t))
-        compose.onNodeWithText(label).assertIsDisplayed().performClick()
-        assertEquals(1L, deloaded)
+    fun todayOnlyReflectsADeloadWeek() {
+        var begun: Long? = null
+        showDashboardPanes(411, deloadWeek = true, onBegin = { begun = it })
+        // Deload is offered on Train and the rite page, not as a second way to begin on Today.
+        val lighter = Words.text(UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t))
+        compose.onAllNodesWithText(lighter).assertCountEquals(0)
+        compose.onNodeWithText("Begin Full Body A").assertIsDisplayed().performClick()
+        assertEquals(1L, begun)
+        val tag = Words.text(UiText.themed(R.string.today_deload_week_tag, R.string.today_deload_week_tag__t, "x")).substringBefore("x").uppercase()
+        compose.onNodeWithText(tag, substring = true).assertIsDisplayed()
     }
 
     @Test

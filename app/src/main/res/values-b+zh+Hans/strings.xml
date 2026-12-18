@@ -1208,9 +1208,7 @@
     </plurals>
     <string name="session_minutes_left">剩余约 %1$d 分钟 · 预计 %2$s 结束</string>
     <string name="session_xp_gain">+%1$d XP</string>
-    <string name="session_xp_description">%1$d XP</string>
-    <string name="session_xp_earned_description">目前获得 %1$d XP</string>
-    <string name="session_info_description">关于 %1$s</string>
+    <string name="session_xp_description">%1$d XP</string>    <string name="session_info_description">关于 %1$s</string>
     <string name="session_change_chip">更改</string>
     <string name="session_change_exercise_description">更换动作</string>
     <string name="session_plates_chip">杠铃片</string>
@@ -1246,6 +1244,11 @@
     <string name="session_menu_move_down">下移</string>
     <string name="session_menu_superset_with">与 %1$s 组成超级组</string>
     <string name="session_menu_remove_exercise">移除动作</string>
+    <string name="session_menu_how_to">动作要领</string>
+    <string name="session_menu_unit">单位</string>
+    <string name="session_menu_group_sets">组</string>
+    <string name="session_menu_group_lift">重量与休息</string>
+    <string name="session_menu_group_order">顺序</string>
     <string name="session_new_peak_tag">新纪录</string>
     <string name="session_new_peak_tag__t">登临巅峰</string>
     <string name="session_logged_description">已记录</string>
@@ -1287,12 +1290,12 @@
     <string name="session_grade_gym_hint">例如 V5、蓝色、6B、项目</string>
     <string name="session_grade_block_hint">每个难度或线路使用一个区块，尝试次数与岩馆难度一起记录。</string>
     <string name="session_folded_open_description">打开 %1$s</string>
+    <string name="session_fold_description">收起 %1$s</string>
     <string name="session_folded_open_note_description">打开 %1$s。含有备注。</string>
     <string name="session_folded_note_description">含有备注</string>
     <string name="session_end_add_exercise">添加动作</string>
-    <string name="session_end_name_title">为此次训练命名</string>
-    <string name="session_end_name_title__t">为此试炼命名</string>
-    <string name="session_end_note_hint">分享或保密</string>
+    <string name="session_end_details_title">训练名称和备注</string>
+    <string name="session_end_details_title__t">试炼名称和备注</string>
     <string name="session_name_default">默认为 %1$s · %2$s</string>
     <string name="session_slide_to_seal">滑动完成</string>
     <string name="session_slide_to_seal__t">滑动封存</string>
@@ -1308,6 +1311,7 @@
     <string name="session_rest_next_label">休息 · 接下来第 %1$d 组</string>
     <string name="session_rest_max">建议最长 %1$s</string>
     <string name="session_next_label">接下来</string>
+    <string name="session_up_next">之后</string>
     <string name="session_next_no_rest_label">接下来 · 尚未休息</string>
     <string name="session_log_set_description">记录第 %1$d 组</string>
     <string name="session_next_line">第 %1$d 组 · %2$s</string>
@@ -1768,6 +1772,10 @@
     <string name="ritedetail_lands_description">每块肌肉的组数</string>
     <string name="ritedetail_continue_button">继续 %1$s</string>
     <string name="ritedetail_begin_button">开始 %1$s</string>
+    <string name="ritedetail_more_ways">其他开始方式</string>
+    <string name="ritedetail_edit_first">开始前编辑</string>
+    <string name="ritedetail_lighter_caption">仅本次训练减量：负重 −%1$d%%，自重动作少一组</string>
+    <string name="ritedetail_lighter_caption__t">仅本次试炼减轻：负重 −%1$d%%，自重动作少一组</string>
     <string name="routineshare_clip_label">Ironvellum 周计划</string>
     <string name="routineshare_clip_label__t">Ironvellum 循环</string>
     <string name="routineshare_copied">周计划代码已复制</string>
@@ -3185,6 +3193,8 @@
     </plurals>
     <string name="today_continue_button">继续 %1$s</string>
     <string name="today_begin_button">开始 %1$s</string>
+    <string name="today_deload_week_tag">减量周 · 至%1$s</string>
+    <string name="today_deload_week_tag__t">轻量周 · 至%1$s</string>
     <string name="today_card_sealed_today">今天已完成</string>
     <string name="today_card_sealed_today__t">今日已封存</string>
     <string name="today_no_cycle_title">尚无周计划</string>
@@ -6186,10 +6196,7 @@
     <string name="local_ai_raw_share">分享 JSON 文件</string>
     <string name="local_ai_raw_share__t">分享 JSON 文件</string>
     <string name="local_ai_raw_save">保存副本</string>
-    <string name="local_ai_raw_save__t">保存副本</string>
-    <string name="manual_deload_week_on">减量周已开启</string>
-    <string name="manual_deload_week_on__t">减量周已开启</string>
-    <string name="manual_deload_week_off">本周减量</string>
+    <string name="local_ai_raw_save__t">保存副本</string>    <string name="manual_deload_week_off">本周减量</string>
     <string name="manual_deload_week_off__t">本周减量</string>
     <string name="manual_deload_week_description">适用于下周一之前开始的训练。已保存的例程不会改变。</string>
     <string name="manual_deload_week_description__t">减轻下周一之前开始的仪式。已保存的仪式不会改变。</string>
@@ -6197,6 +6204,9 @@
     <string name="manual_deload_workout__t">以轻量仪式开始</string>
     <string name="manual_deload_session_title">减量 · %1$s</string>
     <string name="manual_deload_session_title__t">轻量仪式 · %1$s</string>
+    <string name="session_deload_tag">减量</string>
+    <string name="session_deload_tag__t">轻量</string>
+    <string name="session_deload_line">今天更轻：重量 −%1$d%%，自重动作少一组。</string>
     <string name="setssheet_tile_reverse_pyramid">倒金字塔</string>
     <string name="setssheet_role_pyramid">递减组</string>
     <string name="setssheet_pyramidsets_fewer_description">减少递减组</string>
@@ -6211,7 +6221,7 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">顶组 + %1$d 个递减组</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d 阶 · 负重−%2$d%% · 每阶+%3$d 次</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">倒金字塔 %1$d 阶</item></plurals>
-    <string name="program_selector">训练计划</string><string name="program_selector_description">选择训练计划</string><string name="program_active">当前计划</string><string name="program_new">新建计划</string><string name="program_name">计划名称</string><string name="program_create">创建计划</string><plurals name="program_workouts_count"><item quantity="other">%1$d 次训练</item></plurals>
-    <string name="mesocycle_repeating">循环训练安排</string><string name="mesocycle_plan_hint">规划有明确终点的中周期</string><string name="mesocycle_title">规划中周期</string><string name="mesocycle_weeks">周数</string><string name="mesocycle_deload_weeks">计划减量周</string><string name="mesocycle_week">第 %1$d 周</string><string name="mesocycle_save">保存中周期</string><string name="mesocycle_active">第 %1$d 周，共 %2$d 周</string><string name="mesocycle_active_deload">第 %1$d 周，共 %2$d 周 · 减量</string><string name="mesocycle_complete">中周期已完成</string><string name="mesocycle_starts">%1$s 开始</string><string name="mesocycle_ends">%1$s 结束</string><string name="mesocycle_repeat">重复此周期</string><string name="mesocycle_restart">重新开始此周期</string><string name="mesocycle_remove">返回循环训练安排</string>
-    <string name="periodization_title">每周训练目标</string><string name="periodization_hint">留空可保留每个动作已保存的目标。</string><string name="periodization_sets">有效组数</string><string name="periodization_rep_low">次数下限</string><string name="periodization_rep_high">次数上限</string><string name="periodization_rir">目标 RIR (0–5)</string><string name="periodization_session_target">目标：%1$s</string><string name="periodization_session_reps">%1$d 次</string><string name="periodization_session_rep_range">%1$d–%2$d 次</string><string name="periodization_session_rir">RIR %1$d</string>
+    <string name="program_selector">训练计划</string><string name="train_programs_chip">计划</string><string name="program_selector_description">选择训练计划</string><string name="program_active">当前计划</string><string name="program_new">新建计划</string><string name="program_name">计划名称</string><string name="program_create">创建计划</string><plurals name="program_workouts_count"><item quantity="other">%1$d 次训练</item></plurals>
+    <string name="mesocycle_repeating">循环训练安排</string><string name="mesocycle_title">规划中周期</string><string name="mesocycle_weeks">周数</string><string name="mesocycle_fewer_weeks">减少周数</string><string name="mesocycle_more_weeks">增加周数</string><string name="mesocycle_week_hint">点按某一周设定目标。琥珀色的周为减量周。</string><string name="mesocycle_week_hint__t">点按某一周设定目标。琥珀色的周较轻。</string><string name="mesocycle_deload_switch">减量周</string><string name="mesocycle_deload_switch__t">轻量周</string><string name="mesocycle_week">第 %1$d 周</string><string name="mesocycle_week_short">第%1$d周</string><string name="mesocycle_week_deload_description">第 %1$d 周，减量</string><string name="mesocycle_edit">编辑周期和计划减量周</string><string name="mesocycle_save">保存中周期</string><string name="mesocycle_active">第 %1$d 周，共 %2$d 周</string><string name="mesocycle_active_deload">第 %1$d 周，共 %2$d 周 · 减量</string><string name="mesocycle_complete">中周期已完成</string><string name="mesocycle_starts">%1$s 开始</string><string name="mesocycle_repeat">重复此周期</string><string name="mesocycle_restart">重新开始此周期</string><string name="mesocycle_remove">返回循环训练安排</string>
+    <string name="periodization_hint">留空可保留每个动作已保存的目标。</string><string name="periodization_sets">有效组数</string><string name="periodization_rep_low">次数下限</string><string name="periodization_rep_high">次数上限</string><string name="periodization_rir">目标 RIR (0–5)</string><string name="periodization_session_target">目标：%1$s</string><string name="periodization_session_reps">%1$d 次</string><string name="periodization_session_rep_range">%1$d–%2$d 次</string><string name="periodization_session_rir">RIR %1$d</string>
 </resources>

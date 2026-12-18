@@ -43,7 +43,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consumePositionChange
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.zIndex
@@ -62,6 +64,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.Checkbox
@@ -72,17 +75,20 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import com.ironvellum.app.ui.components.lastLoggedFigure
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -1067,20 +1073,28 @@ fun SessionScreen(
     var editLoadFor by remember { mutableStateOf<SessionSet?>(null) }
     var platesFor by remember { mutableStateOf<Int?>(null) }
     var typing by remember { mutableStateOf<Pair<SessionSet, FigureKind>?>(null) }
-    var showName by rememberSaveable { mutableStateOf(false) }
-    var showNote by rememberSaveable { mutableStateOf(false) }
+    var showDetails by rememberSaveable { mutableStateOf(false) }
     // The exercise whose own note is being written.
     var noteForExercise by rememberSaveable { mutableStateOf<Long?>(null) }
     // The block (its position) the lifter opened by hand; null follows the next unlogged set.
     var openOverride by rememberSaveable { mutableStateOf<Int?>(null) }
     // A logged set opened for editing or un-logging.
     var editingSetId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var collapsedSetId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The lifter folded the open exercise by its name; it reopens from its row, or when another exercise opens.
+    var openFolded by rememberSaveable { mutableStateOf(false) }
+    // Hold and drag: the held block's position, how far the finger has carried it, and the index it would land on.
     var draggedExercise by remember { mutableStateOf<Int?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var dragTarget by remember { mutableIntStateOf(0) }
-    var dragStartCenter by remember { mutableFloatStateOf(0f) }
+    // False until the fold at pick-up has been laid out and scrolled back.
+    var dragSettled by remember { mutableStateOf(true) }
+    var dragPad by remember { mutableFloatStateOf(0f) }
+    // Each block's centre and height where layout put it, before any drag shift, in root pixels.
     val blockCenters = remember { mutableStateMapOf<Int, Float>() }
+    val blockHeights = remember { mutableStateMapOf<Int, Float>() }
+    // Where the list's viewport sits on screen, for scrolling at its edges.
+    var listTop by remember { mutableFloatStateOf(0f) }
+    var listBottom by remember { mutableFloatStateOf(0f) }
     var undo by remember { mutableStateOf<UndoPrompt?>(null) }
     var undoSerial by remember { mutableIntStateOf(0) }
     // An exercise with logged sets asks before it goes; one with none just offers Undo.
@@ -1268,14 +1282,47 @@ fun SessionScreen(
     val nextBlock = blocks.firstOrNull { it.key == nextSet?.blockKey }
     val openBlock = blocks.firstOrNull { it.position == openOverride } ?: nextBlock ?: blocks.lastOrNull()
     val activeSet = openBlock?.sets?.firstOrNull { it.isPending } ?: nextSet
+    val fromIndex = draggedExercise?.let { held -> blocks.indexOfFirst { it.position == held } } ?: -1
+    // The index the held block lands on: past every other block whose centre its own centre has crossed.
+    fun retarget() {
+        val held = draggedExercise ?: return
+        val center = (blockCenters[held] ?: return) + dragOffset
+        val target = blocks.count { it.position != held && (blockCenters[it.position] ?: Float.MAX_VALUE) < center }
+        if (target != dragTarget) {
+            dragTarget = target
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+
     fun finishExerciseDrag() {
         val from = draggedExercise ?: return
+        val fromAt = blocks.indexOfFirst { it.position == from }
         val to = dragTarget
         draggedExercise = null
         dragOffset = 0f
-        if (from == to) return
+        dragPad = 0f
+        if (fromAt < 0 || fromAt == to) return
         if (openBlock?.position == from) openOverride = to
         viewModel.moveExerciseTo(from, to)
+    }
+
+    val scroll = rememberScrollState()
+    val edgeDensity = LocalDensity.current
+    // Near the top or bottom of the list the held block scrolls it; the layout compensation in the block's
+    // onGloballyPositioned keeps the block under the finger while the content moves.
+    LaunchedEffect(draggedExercise) {
+        val held = draggedExercise ?: return@LaunchedEffect
+        val edge = with(edgeDensity) { 72.dp.toPx() }
+        while (draggedExercise == held) {
+            val center = (blockCenters[held] ?: 0f) + dragOffset
+            val step = when {
+                center < listTop + edge -> -((listTop + edge - center) / edge).coerceAtMost(1f) * 18f
+                center > listBottom - edge -> ((center - (listBottom - edge)) / edge).coerceAtMost(1f) * 18f
+                else -> 0f
+            }
+            if (step != 0f) scroll.scrollBy(step)
+            withFrameMillis { }
+        }
     }
 
     fun exerciseDragModifier(position: Int) = Modifier.pointerInput(position) {
@@ -1283,19 +1330,21 @@ fun SessionScreen(
             onDragStart = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 draggedExercise = position
+                dragSettled = false
                 dragOffset = 0f
-                dragTarget = position
-                dragStartCenter = blockCenters[position] ?: 0f
+                dragTarget = blocks.indexOfFirst { it.position == position }
             },
             onDrag = { change, amount ->
-                change.consumePositionChange()
+                change.consume()
                 dragOffset += amount.y
-                dragTarget = blockCenters.entries.minByOrNull { (_, center) ->
-                    kotlin.math.abs(center - (dragStartCenter + dragOffset))
-                }?.key ?: position
+                retarget()
             },
             onDragEnd = ::finishExerciseDrag,
-            onDragCancel = { draggedExercise = null; dragOffset = 0f },
+            onDragCancel = {
+                draggedExercise = null
+                dragOffset = 0f
+                dragPad = 0f
+            },
         )
     }
     val groups = remember(blocks) { blocks.map { b -> b.sets.firstNotNullOfOrNull { it.supersetGroup } } }
@@ -1396,8 +1445,7 @@ fun SessionScreen(
         val at = blocks.indexOfFirst { it.key == nextSet?.blockKey }
         if (nextSet != null && Supersets.runAt(groups, at) != null) openOverride = null
     }
-    LaunchedEffect(openBlock?.key) { collapsedSetId = null; editingSetId = null }
-    LaunchedEffect(activeSet?.id) { collapsedSetId = null }
+    LaunchedEffect(openBlock?.key) { editingSetId = null; openFolded = false }
 
     val seekOpen = remember { BringIntoViewRequester() }
     LaunchedEffect(warmupAnchor ?: openBlock?.key, warmupAnchor != null) {
@@ -1479,7 +1527,6 @@ fun SessionScreen(
         val metrics = exercises.associate { it.id to it.metric }
         SessionClock.remainingSeconds(ui.sets, { metrics[it] }, focus, pace, trialPrefs::restPreferences) { block -> SchemePlan.restAfterTop(schemes[block]) }
     }
-    val scroll = rememberScrollState()
     val expanded = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() >= 840.dp }
 
     @Composable
@@ -1530,7 +1577,8 @@ fun SessionScreen(
     } else Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TrialHeader(
-                title = displayTitle,
+                title = session.title.ifBlank { session.label },
+                deload = session.deload,
                 gain = gain,
                 motion = animatorsOn(LocalContext.current),
                 onGainGone = { id -> if (gain?.serial == id) gain = null },
@@ -1539,7 +1587,6 @@ fun SessionScreen(
                 total = workCount,
                 secondsLeft = secondsLeft,
                 startedAtMs = session.startedAtMs,
-                xp = tally.total,
                 onBack = onExit,
                 onMuscles = { showRiteMuscles = true },
                 onLock = { locked = true },
@@ -1562,9 +1609,20 @@ fun SessionScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .onGloballyPositioned { bounds ->
+                        bounds.boundsInRoot().let {
+                            listTop = it.top
+                            listBottom = it.bottom
+                        }
+                    }
                     .verticalScroll(scroll)
                     .padding(horizontal = 16.dp),
             ) {
+                // A short trial keeps Add exercise, its name and the slider at the foot of the screen, over the log
+                // bar, rather than floating under the last exercise; a long one scrolls them in after it.
+                val viewport = with(LocalDensity.current) { (listBottom - listTop).coerceAtLeast(0f).toDp() }
+                Column(Modifier.fillMaxWidth().heightIn(min = viewport), verticalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.fillMaxWidth()) {
                 // A single Room-backed offer replaces the old reminder and legacy checklist.
                 val preparation = warmupPreparation?.forWarmupSetting(viewModel.warmupEnabled)
                 AnimatedVisibility(preparation != null && warmupOffered(preparation, viewModel.warmupEnabled) && doneCount == 0) {
@@ -1645,24 +1703,63 @@ fun SessionScreen(
                         }
                     }
                     val rail = run?.let { RailPosition.of(blockIdx, it) }
+                    val held = draggedExercise == block.position
+                    // The blocks between where the held one was and where it would land step aside by its height.
+                    val heldHeight = draggedExercise?.let { blockHeights[it] } ?: 0f
+                    val shift by animateFloatAsState(
+                        when {
+                            held || fromIndex < 0 -> 0f
+                            blockIdx in (fromIndex + 1)..dragTarget -> -heldHeight
+                            blockIdx in dragTarget until fromIndex -> heldHeight
+                            else -> 0f
+                        },
+                        label = "reorder shift",
+                    )
                     // A superset's members share a thin rail in the left gutter, one segment per member.
                     Column(
                         (if (rail != null) Modifier.supersetRail(rail, if (block.key == openBlock?.key) OPEN_TITLE_CENTER else FOLDED_TITLE_CENTER) else Modifier)
-                            .onGloballyPositioned { if (draggedExercise != block.position) blockCenters[block.position] = it.boundsInRoot().center.y }
-                            .graphicsLayer {
-                                translationY = if (draggedExercise == block.position) dragOffset else 0f
-                                scaleX = if (draggedExercise == block.position) 1.01f else 1f
-                                scaleY = if (draggedExercise == block.position) 1.01f else 1f
-                                alpha = if (draggedExercise == block.position) 0.96f else 1f
+                            // Before the layer, so these are layout positions without the drag shift.
+                            .onGloballyPositioned {
+                                val center = it.boundsInRoot().center.y
+                                val before = blockCenters[block.position]
+                                // Folding at pick-up and scrolling move the held block's layout; the offset absorbs
+                                // that move so the block stays under the finger. The fold itself is also scrolled
+                                // back, so the rows around the finger stay where the lifter last saw them.
+                                if (held && before != null && center != before) {
+                                    dragOffset -= center - before
+                                    if (!dragSettled) {
+                                        dragSettled = true
+                                        // At the top of the list there is nothing to scroll back: a pad above the
+                                        // first block takes up what the scroll could not.
+                                        val delta = center - before
+                                        dragPad = (-(delta - scroll.dispatchRawDelta(delta))).coerceAtLeast(0f)
+                                    }
+                                }
+                                blockCenters[block.position] = center
+                                blockHeights[block.position] = it.size.height.toFloat()
+                                if (held) retarget()
                             }
-                            .zIndex(if (draggedExercise == block.position) 1f else 0f),
+                            .graphicsLayer {
+                                translationY = if (held) dragOffset else shift
+                                scaleX = if (held) 1.02f else 1f
+                                scaleY = if (held) 1.02f else 1f
+                                shadowElevation = if (held) 16.dp.toPx() else 0f
+                            }
+                            .then(
+                                if (held) {
+                                    Modifier.background(IronvellumColors.VaultHigh).inkBorder(IronvellumColors.Emerald, RectangleShape, 1.dp)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .zIndex(if (held) 1f else 0f),
                     ) {
                     key(block.key) {
                         val first = block.first
                         val metric = metricOf(block.exerciseId)
                         val exercise = exercises.firstOrNull { it.id == block.exerciseId }
                         val weighted = exercise?.isWeighted ?: false
-                        if (block.key == openBlock?.key) {
+                        if (block.key == openBlock?.key && !openFolded) {
                             Spacer(Modifier.height(12.dp))
                             val modifiersEditable = canEditModifiers(
                                 exercise?.let(::applicableModifiers).orEmpty(),
@@ -1699,11 +1796,11 @@ fun SessionScreen(
                                 modifiersEditable = modifiersEditable,
                                 activeSetId = if (activeSet?.blockKey == block.key) activeSet.id else null,
                                 editingSetId = editingSetId,
-                                collapsedSetId = collapsedSetId,
                                 newPeaks = newPeakSetIds(block.sets, metric, peakBook),
                                 canMoveUp = blockIdx > 0,
                                 canMoveDown = blockIdx < blocks.lastIndex,
                                 onInfo = { infoFor = block.exerciseId },
+                                onFold = { editingSetId = null; openFolded = true },
                                 onEditModifiers = { editModifiersFor = block.position },
                                 onMove = { up -> viewModel.moveExercise(first.exercisePosition, up) },
                                 onChangeExercise = { swapExerciseFor = block.key },
@@ -1806,15 +1903,8 @@ fun SessionScreen(
                                 onTimedLog = { seconds -> logActive(seconds) },
                                 onTypeLoad = { editLoadFor = it },
                                 onTypeFigure = { set, kind -> typing = set to kind },
-                                onToggleEdit = { set ->
-                                    if (set.id == activeSet?.id) {
-                                        collapsedSetId = if (collapsedSetId == set.id) null else set.id
-                                        editingSetId = null
-                                    } else {
-                                        collapsedSetId = null
-                                        editingSetId = if (editingSetId == set.id) null else set.id
-                                    }
-                                },
+                                // The set in hand stays open; any other set opens to edit and closes again.
+                                onToggleEdit = { set -> editingSetId = if (editingSetId == set.id) null else set.id },
                                 onSetKind = { set, kind -> viewModel.setKind(set.id, kind) },
                                 onWarmupDone = { set, done -> viewModel.setWarmupDone(set.id, done) },
                                 sharedWarmups = run != null,
@@ -1824,8 +1914,22 @@ fun SessionScreen(
                                 },
                                 modifier = if (warmupAnchor == null) Modifier.bringIntoViewRequester(seekOpen) else Modifier,
                                 headerModifier = exerciseDragModifier(block.position),
+                                // While any block is held every card shows only its header, so the whole trial is in reach.
+                                compact = draggedExercise != null,
+                                framed = false,
                             )
-                            Spacer(Modifier.height(12.dp))
+                            if (blockIdx < blocks.lastIndex && draggedExercise == null) {
+                                FolderRuleFull()
+                                Text(
+                                    stringResource(R.string.session_up_next),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    letterSpacing = 3.sp,
+                                    color = IronvellumColors.InkMuted,
+                                    modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 2.dp),
+                                )
+                            } else {
+                                Spacer(Modifier.height(12.dp))
+                            }
                             previousFolded = false
                         } else {
                             if (previousFolded) FolderRule()
@@ -1837,7 +1941,8 @@ fun SessionScreen(
                                 done = block.sets.count { it.done },
                                 total = block.sets.count { !it.warmup },
                                 hasNote = exerciseNotes[block.exerciseId] != null,
-                                onOpen = { openOverride = block.position },
+                                current = block.key == openBlock?.key,
+                                onOpen = { openOverride = block.position; openFolded = false },
                                 modifier = exerciseDragModifier(block.position),
                             )
                             previousFolded = true
@@ -1856,7 +1961,10 @@ fun SessionScreen(
                     }
                     }
                 }
+                if (dragPad > 0f) Spacer(Modifier.height(with(LocalDensity.current) { dragPad.toDp() }))
                 blocks.forEachIndexed { blockIdx, block -> BlockItem(blockIdx, block) }
+                }
+                Column(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.height(16.dp))
                 TrialEndRows(
                     nameValue = session.title.ifBlank { null }
@@ -1865,8 +1973,7 @@ fun SessionScreen(
                     noteValue = session.note.lineSequence().firstOrNull { it.isNotBlank() }
                         ?: session.privateNote.lineSequence().firstOrNull { it.isNotBlank() },
                     onAddExercise = { showExercisePicker = true },
-                    onName = { showName = true },
-                    onNote = { showNote = true },
+                    onDetails = { showDetails = true },
                 )
                 if (!allLogged) {
                     // Sealing early: the same slider the footer shows once every set is logged.
@@ -1884,6 +1991,8 @@ fun SessionScreen(
                     )
                 }
                 Spacer(Modifier.height(24.dp))
+                }
+                }
             }
             if (!expanded) SessionFooter()
             }
@@ -2185,30 +2294,20 @@ fun SessionScreen(
         )
     }
 
-    if (showName) {
-        TrialNameDialog(
-            current = session.title,
-            signedIn = signedIn,
-            hint = stringResource(R.string.session_name_default, session.label, formatDate(session.startedAtMs, "d MMM")),
-            onSave = { name ->
-                viewModel.setSessionTitle(name)
-                showName = false
-            },
-            onDismiss = { showName = false },
-        )
-    }
-
-    if (showNote) {
-        TrialNoteDialog(
+    if (showDetails) {
+        TrialDetailsDialog(
+            name = session.title,
+            nameHint = stringResource(R.string.session_name_default, session.label, formatDate(session.startedAtMs, "d MMM")),
             publicNote = session.note,
             privateNote = session.privateNote,
             signedIn = signedIn,
-            onSave = { publicNote, privateNote ->
+            onSave = { name, publicNote, privateNote ->
+                viewModel.setSessionTitle(name)
                 viewModel.setSessionNote(publicNote)
                 viewModel.setSessionPrivateNote(privateNote)
-                showNote = false
+                showDetails = false
             },
-            onDismiss = { showNote = false },
+            onDismiss = { showDetails = false },
         )
     }
 
@@ -2900,6 +2999,8 @@ internal fun foldedSubline(block: TrialBlock, metric: ExerciseMetric, weighted: 
 private fun TrialHeader(
     /** The rite's name (or the trial's own): the page's identity, so it leads. */
     title: String,
+    /** A deload trial: a tag beside the title and one line on what got lighter, and nothing else says so. */
+    deload: Boolean,
     /** What the tick just earned, shown in the stats line for a moment: a slot of its own, so it never sits over anything. */
     gain: LiveGain?,
     motion: Boolean,
@@ -2910,8 +3011,6 @@ private fun TrialHeader(
     total: Int,
     secondsLeft: Int,
     startedAtMs: Long,
-    /** XP the ticked sets have earned so far; the chip shows once there is some. */
-    xp: Int,
     onBack: () -> Unit,
     onMuscles: () -> Unit,
     onLock: () -> Unit,
@@ -2928,14 +3027,8 @@ private fun TrialHeader(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // The chip shares the title's line, not the label's: beside the BACK, lock and menu controls it left the
-                // label "Workout in" wide, and a +280 XP chip is wider still.
-                // A flow, not a row: at a large text size the chip drops under the title instead of squeezing it to "H...".
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
+                // The title alone: XP shows on the set that earned it, so a tick never reflows the header.
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         title,
                         style = MaterialTheme.typography.titleMedium,
@@ -2943,8 +3036,23 @@ private fun TrialHeader(
                         // One line, cut with an ellipsis, when the title alone is wider than the header.
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (xp > 0) XpChip(xp)
+                    if (deload) {
+                        Text(
+                            UiText.themed(R.string.session_deload_tag, R.string.session_deload_tag__t).asString().uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = ChakraPetch,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = IronvellumTracking.InlineLabel,
+                            color = IronvellumColors.Abyss,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .background(IronvellumColors.Caution)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
                 }
             }
             NavChip(
@@ -3017,6 +3125,14 @@ private fun TrialHeader(
             }
             SessionElapsed(startedAtMs)
         }
+        if (deload) {
+            Text(
+                stringResource(R.string.session_deload_line, Progression.DELOAD_PERCENT),
+                style = MaterialTheme.typography.labelMedium,
+                color = IronvellumColors.Caution,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (scrolled) IronvellumColors.Rune else Color.Transparent))
     }
@@ -3041,7 +3157,6 @@ internal fun OpenExerciseCard(
     modifiersEditable: Boolean,
     activeSetId: Long?,
     editingSetId: Long?,
-    collapsedSetId: Long? = null,
     newPeaks: Set<Long>,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -3049,6 +3164,8 @@ internal fun OpenExerciseCard(
     onEditModifiers: () -> Unit,
     onMove: (up: Boolean) -> Unit,
     onEditLoad: (() -> Unit)?,
+    // The live trial folds the open exercise by its name; the amend editor has nothing to fold into.
+    onFold: (() -> Unit)? = null,
     onWarmup: (() -> Unit)?,
     /** This movement's rest switch (null where none applies, as in an amendment or for an activity). */
     restOff: Boolean?,
@@ -3099,6 +3216,10 @@ internal fun OpenExerciseCard(
     onAddDrop: (() -> Unit)? = null,
     /** "End drops": takes out the drops still to do after the given set; null in an amendment. */
     onEndDrops: ((afterSetId: Long) -> Unit)? = null,
+    /** The header alone, while a block is being dragged; the header stays so the drag gesture on it lives on. */
+    compact: Boolean = false,
+    /** False in the live trial: no card, the current exercise is marked by an emerald bar at the screen's edge. */
+    framed: Boolean = true,
 ) {
     val first = block.first
     val shape = MaterialTheme.shapes.medium
@@ -3107,73 +3228,76 @@ internal fun OpenExerciseCard(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(IronvellumColors.Vault)
-            .inkBorder(IronvellumColors.Rune, shape, 1.dp)
+            .then(
+                if (framed) {
+                    Modifier.clip(shape).background(IronvellumColors.Vault).inkBorder(IronvellumColors.Rune, shape, 1.dp)
+                } else {
+                    // The list sits 16dp in from the screen; the bar reaches out to the edge.
+                    Modifier.drawBehind {
+                        drawRect(IronvellumColors.Emerald, Offset(-16.dp.toPx(), 0f), Size(3.dp.toPx(), size.height))
+                    }
+                },
+            )
             .padding(vertical = 8.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             // The name and a small (i) are one 44dp target opening the
             // exercise's info. The glyph sits inline, not in a 48dp
             // IconButton, so the name keeps its width at 360dp.
+            // In the live trial the name folds the exercise and the (i) alone opens the info.
             val infoLabel = stringResource(R.string.session_info_description, first.exerciseName)
+            val foldLabel = stringResource(R.string.session_fold_description, first.exerciseName)
             Row(
                 headerModifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .clickable(onClickLabel = infoLabel, onClick = onInfo)
-                    .semantics {
-                        contentDescription = infoLabel
-                        role = Role.Button
-                    },
+                    .then(
+                        if (onFold != null) {
+                            Modifier.clickable(onClickLabel = foldLabel, role = Role.Button, onClick = onFold)
+                        } else {
+                            Modifier.clickable(onClickLabel = infoLabel, onClick = onInfo).semantics {
+                                contentDescription = infoLabel
+                                role = Role.Button
+                            }
+                        },
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     first.exerciseName,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (framed) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = if (framed) null else FontWeight.Bold,
                     color = IronvellumColors.Ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Icon(
-                    Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = IronvellumColors.InkMuted,
-                    modifier = Modifier.padding(start = 4.dp).size(18.dp),
-                )
-            }
-            onChangeExercise?.let { change ->
-                InkChip(
-                    stringResource(R.string.session_change_chip),
-                    clickLabel = stringResource(R.string.session_change_exercise_description),
-                    icon = Icons.Filled.SwapHoriz,
-                    onClick = change,
-                )
-            }
-            // In the header, not on a row of its own: with no last-time line beside it, a lone chip left a
-            // card-wide empty row above the sets.
-            onPlates?.let {
-                InkChip(
-                    stringResource(R.string.session_plates_chip),
-                    clickLabel = stringResource(R.string.session_plates_description),
-                    onClick = it,
-                )
-            }
-            if (metric.isStrength || (metric == ExerciseMetric.DURATION && weighted)) {
-                Row(
-                    Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
-                        .clickable(onClickLabel = stringResource(R.string.exercise_unit_choose_description, first.exerciseName), role = Role.Button) { choosingUnit = true }
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(Units.nameFor(first.exerciseName), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                if (onFold != null) {
+                    Box(
+                        Modifier.size(48.dp).clickable(onClickLabel = infoLabel, role = Role.Button, onClick = onInfo)
+                            .semantics { contentDescription = infoLabel },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Info, contentDescription = null, tint = IronvellumColors.InkMuted, modifier = Modifier.size(18.dp))
+                    }
+                } else {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = IronvellumColors.InkMuted,
+                        modifier = Modifier.padding(start = 4.dp).size(18.dp),
+                    )
                 }
             }
+            // The name keeps the header to itself: Change, Plates and the unit live in the menu sheet's top row.
             ExerciseMenu(
                 name = first.exerciseName,
+                summary = foldedSubline(block, metric, weighted),
+                onChange = onChangeExercise,
+                onPlates = onPlates,
+                unit = Units.nameFor(first.exerciseName).takeIf { metric.isStrength || (metric == ExerciseMetric.DURATION && weighted) },
+                onUnit = { choosingUnit = true },
+                onInfo = onInfo,
                 onMoveUp = if (canMoveUp) ({ onMove(true) }) else null,
                 onMoveDown = if (canMoveDown) ({ onMove(false) }) else null,
                 onModifiers = if (modifiersEditable) onEditModifiers else null,
@@ -3194,6 +3318,7 @@ internal fun OpenExerciseCard(
                 onAddDrop = onAddDrop.takeIf { !amend },
             )
         }
+        if (compact) return@Column
         superset?.let { SupersetStrip(it, first.exerciseName, onUnlink) }
         Column(Modifier.padding(horizontal = 16.dp)) {
             if (reference != null) {
@@ -3244,7 +3369,6 @@ internal fun OpenExerciseCard(
             key(set.id) {
                 val state = when {
                     set.id == editingSetId -> RowState.EDITING
-                    set.id == collapsedSetId -> RowState.UPCOMING
                     set.warmup -> RowState.WARMUP
                     set.done -> RowState.DONE
                     set.id == activeSetId && editingSetId == null -> RowState.ACTIVE
@@ -3591,6 +3715,14 @@ private fun SupersetStrip(line: SupersetLine, name: String, onUnlink: () -> Unit
 @Composable
 private fun ExerciseMenu(
     name: String,
+    /** The card's sets at a glance, beside the name at the top of the sheet. */
+    summary: String,
+    onChange: (() -> Unit)?,
+    onPlates: (() -> Unit)?,
+    /** The unit this lift is weighed in ("kg"), or null where no unit applies. */
+    unit: String?,
+    onUnit: () -> Unit,
+    onInfo: () -> Unit,
     onMoveUp: (() -> Unit)?,
     onMoveDown: (() -> Unit)?,
     onModifiers: (() -> Unit)?,
@@ -3619,55 +3751,89 @@ private fun ExerciseMenu(
         InkIconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.session_menu_description, name), tint = IronvellumColors.InkMuted)
         }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = MaterialTheme.shapes.small,
-            containerColor = IronvellumColors.VaultHigh,
-        ) {
-            @Composable
-            fun item(label: String, color: Color = IronvellumColors.Ink, action: () -> Unit) {
-                DropdownMenuItem(
-                    text = { Text(label, color = color) },
-                    onClick = {
-                        open = false
-                        action()
-                    },
+    }
+    // A sheet, not a dropdown: the lift's most used moves as tiles on top, the rest under a heading each.
+    if (open) IronvellumDialog(
+        onDismissRequest = { open = false },
+        title = {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = IronvellumColors.InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 12.dp),
                 )
             }
-            // Four groups, a rule between: the sets, the lift's own settings, where it sits, and the one way out.
-            // The two set shapes say "today" in their names: they change this trial, never the rite.
-            var groups = 0
-            @Composable
-            fun group(content: @Composable () -> Unit) {
-                if (groups++ > 0) HorizontalDivider(color = IronvellumColors.Rune)
-                content()
+        },
+        text = {
+            fun run(action: () -> Unit): () -> Unit = {
+                open = false
+                action()
             }
-            if (listOf(onAddSet, onRemoveLastSet, onWarmup, onMakeTopSet, onAddDrop).any { it != null }) group {
-                onAddSet?.let { item(stringResource(R.string.session_menu_add_set), action = it) }
-                onRemoveLastSet?.let { item(stringResource(R.string.session_menu_remove_last_set), action = it) }
-                onWarmup?.let { item(stringResource(R.string.session_menu_warmup), action = it) }
-                onMakeTopSet?.let { item(stringResource(R.string.session_menu_make_top_set), action = it) }
-                onAddDrop?.let { item(stringResource(R.string.session_menu_add_drop), action = it) }
-            }
-            if (listOf(onEditLoad, onModifiers, restOff).any { it != null }) group {
-                onEditLoad?.let { item(stringResource(R.string.session_menu_edit_load), action = it) }
-                onModifiers?.let { item(stringResource(R.string.session_menu_edit_modifiers), action = it) }
-                restOff?.let { off ->
-                    item(stringResource(if (off) R.string.session_menu_rest_on else R.string.session_menu_rest_off)) { onRestOff(!off) }
+            Column {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onChange?.let { MenuTile(Icons.Filled.SwapHoriz, stringResource(R.string.session_change_chip), stringResource(R.string.session_change_exercise_description), run(it)) }
+                    onPlates?.let { MenuTile(null, stringResource(R.string.session_plates_chip), stringResource(R.string.session_plates_description), run(it)) }
+                    unit?.let { MenuTile(null, it, stringResource(R.string.exercise_unit_choose_description, name), run(onUnit), face = it) }
+                    MenuTile(Icons.Outlined.Info, stringResource(R.string.session_menu_how_to), stringResource(R.string.session_info_description, name), run(onInfo))
                 }
-                restOff?.let { item(stringResource(R.string.rest_exercise_label)) { editingRest = true } }
-            }
-            if (onMoveUp != null || onMoveDown != null || (supersetWith != null && onSuperset != null)) group {
-                onMoveUp?.let { item(stringResource(R.string.session_menu_move_up), action = it) }
-                onMoveDown?.let { item(stringResource(R.string.session_menu_move_down), action = it) }
-                if (supersetWith != null && onSuperset != null) {
-                    item(stringResource(R.string.session_menu_superset_with, supersetWith), action = onSuperset)
+                @Composable
+                fun item(label: String, color: Color = IronvellumColors.Ink, action: () -> Unit) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = color,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Button, onClick = run(action))
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
                 }
+                @Composable
+                fun group(title: String, content: @Composable () -> Unit) {
+                    Text(
+                        title.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = ChakraPetch,
+                        color = IronvellumColors.InkMuted,
+                        letterSpacing = IronvellumTracking.InlineLabel,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 2.dp).semantics { heading() },
+                    )
+                    content()
+                }
+                // The set shapes say "today" in their names: they change this trial, never the rite.
+                if (listOf(onAddSet, onRemoveLastSet, onWarmup, onMakeTopSet, onAddDrop).any { it != null }) group(stringResource(R.string.session_menu_group_sets)) {
+                    onAddSet?.let { item(stringResource(R.string.session_menu_add_set), action = it) }
+                    onRemoveLastSet?.let { item(stringResource(R.string.session_menu_remove_last_set), action = it) }
+                    onWarmup?.let { item(stringResource(R.string.session_menu_warmup), action = it) }
+                    onMakeTopSet?.let { item(stringResource(R.string.session_menu_make_top_set), action = it) }
+                    onAddDrop?.let { item(stringResource(R.string.session_menu_add_drop), action = it) }
+                }
+                if (listOf(onEditLoad, onModifiers, restOff).any { it != null }) group(stringResource(R.string.session_menu_group_lift)) {
+                    onEditLoad?.let { item(stringResource(R.string.session_menu_edit_load), action = it) }
+                    onModifiers?.let { item(stringResource(R.string.session_menu_edit_modifiers), action = it) }
+                    restOff?.let { off ->
+                        item(stringResource(if (off) R.string.session_menu_rest_on else R.string.session_menu_rest_off)) { onRestOff(!off) }
+                    }
+                    restOff?.let { item(stringResource(R.string.rest_exercise_label)) { editingRest = true } }
+                }
+                if (onMoveUp != null || onMoveDown != null || (supersetWith != null && onSuperset != null)) group(stringResource(R.string.session_menu_group_order)) {
+                    onMoveUp?.let { item(stringResource(R.string.session_menu_move_up), action = it) }
+                    onMoveDown?.let { item(stringResource(R.string.session_menu_move_down), action = it) }
+                    if (supersetWith != null && onSuperset != null) {
+                        item(stringResource(R.string.session_menu_superset_with, supersetWith), action = onSuperset)
+                    }
+                }
+                HorizontalDivider(Modifier.padding(top = 12.dp), color = IronvellumColors.Rune)
+                item(stringResource(R.string.session_menu_remove_exercise), IronvellumColors.DangerRed, onRemoveExercise)
             }
-            group { item(stringResource(R.string.session_menu_remove_exercise), IronvellumColors.DangerRed, onRemoveExercise) }
-        }
-    }
+        },
+        confirmButton = { IronvellumButton(stringResource(R.string.common_done), onClick = { open = false }) },
+    )
     if (editingRest) {
         IronvellumDialog(
             onDismissRequest = { editingRest = false },
@@ -3681,6 +3847,35 @@ private fun ExerciseMenu(
             },
             confirmButton = { IronvellumButton(stringResource(R.string.common_done), onClick = { editingRest = false }) },
         )
+    }
+}
+
+/** A top-row tile of the exercise sheet: an icon (or a short [face] such as "kg") over its label. */
+@Composable
+private fun RowScope.MenuTile(icon: ImageVector?, label: String, description: String, onClick: () -> Unit, face: String? = null) {
+    val shape = MaterialTheme.shapes.small
+    Column(
+        Modifier
+            .weight(1f)
+            .heightIn(min = 64.dp)
+            .clip(shape)
+            .background(IronvellumColors.Vault)
+            .inkBorder(IronvellumColors.Rune, shape, 1.dp)
+            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = IronvellumColors.Emerald, modifier = Modifier.size(20.dp))
+        } else if (face != null) {
+            Text(face, style = MaterialTheme.typography.titleSmall, fontFamily = ChakraPetch, color = IronvellumColors.Emerald)
+        }
+        if (face == null || icon != null) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = IronvellumColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else {
+            Text(stringResource(R.string.session_menu_unit), style = MaterialTheme.typography.labelMedium, color = IronvellumColors.Ink, maxLines = 1)
+        }
     }
 }
 
@@ -3736,8 +3931,10 @@ private fun TrialSetRow(
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(IronvellumColors.Ink.copy(alpha = 0.04f))
-                .drawBehind { drawRect(IronvellumColors.Emerald, size = Size(2.dp.toPx(), size.height)) }
+                // The set being worked is the one boxed thing in the list.
+                .padding(horizontal = 16.dp)
+                .background(IronvellumColors.Vault)
+                .inkBorder(IronvellumColors.Rune, RectangleShape, 1.dp)
                 .padding(vertical = 4.dp),
         ) {
             Row(
@@ -3796,12 +3993,6 @@ private fun TrialSetRow(
                     onFill = { seconds -> onEdit(set.copy(durationSec = seconds)) },
                     modifier = Modifier.padding(start = 36.dp, end = 4.dp),
                 )
-            }
-            if (state == RowState.ACTIVE) {
-                Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.weight(1f))
-                    RowAction(stringResource(R.string.session_close_button), IronvellumColors.InkMuted, onToggleEdit)
-                }
             }
             if (state == RowState.EDITING) {
                 Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -3887,7 +4078,7 @@ private fun TrialSetRow(
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }
-                // What this set added to the trial's XP; the header chip carries the running total.
+                // What this set added to the trial's XP: the one place XP shows mid-trial, announced as it appears.
                 if (xpGain != null) {
                     val xpDescription = stringResource(R.string.session_xp_description, xpGain)
                     Text(
@@ -3899,7 +4090,10 @@ private fun TrialSetRow(
                         maxLines = 1,
                         modifier = Modifier
                             .padding(start = 10.dp)
-                            .semantics { contentDescription = xpDescription },
+                            .semantics {
+                                contentDescription = xpDescription
+                                liveRegion = LiveRegionMode.Polite
+                            },
                     )
                 }
             }
@@ -4153,12 +4347,21 @@ internal fun FoldedExerciseRow(
     hasNote: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    // The folded exercise still holds the next set: it keeps the open card's emerald bar in the gutter.
+    current: Boolean = false,
 ) {
     val complete = total > 0 && done == total
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
+            .then(
+                if (current) {
+                    Modifier.drawBehind { drawRect(IronvellumColors.Emerald, Offset(-16.dp.toPx(), 0f), Size(3.dp.toPx(), size.height)) }
+                } else {
+                    Modifier
+                },
+            )
             .clickable(
                 onClickLabel = stringResource(
                     if (hasNote) R.string.session_folded_open_note_description else R.string.session_folded_open_description,
@@ -4242,27 +4445,19 @@ private fun TrialEndRows(
     nameSet: Boolean,
     noteValue: String?,
     onAddExercise: () -> Unit,
-    onName: () -> Unit,
-    onNote: () -> Unit,
+    onDetails: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
         FolderRuleFull()
         EndRow(Icons.Filled.Add, stringResource(R.string.session_end_add_exercise), null, false, onAddExercise)
         FolderRuleFull()
+        // The name and the notes are one row and one sheet: two rows here read as two chores at the end of a trial.
         EndRow(
             Icons.Outlined.Edit,
-            UiText.themed(R.string.session_end_name_title, R.string.session_end_name_title__t).asString(),
-            nameValue,
-            nameSet,
-            onName,
-        )
-        FolderRuleFull()
-        EndRow(
-            Icons.Outlined.EditNote,
-            stringResource(R.string.session_add_note),
-            noteValue ?: stringResource(R.string.session_end_note_hint),
-            noteValue != null,
-            onNote,
+            UiText.themed(R.string.session_end_details_title, R.string.session_end_details_title__t).asString(),
+            listOfNotNull(nameValue, noteValue).joinToString(" · "),
+            nameSet || noteValue != null,
+            onDetails,
         )
         FolderRuleFull()
     }
@@ -4606,31 +4801,6 @@ private fun LiveGainTag(gain: LiveGain, motion: Boolean, onGone: (serial: Int) -
     }
 }
 
-/** "+164 XP" in the trial header: what the ticked sets have earned so far. A polite live region, so it is announced as it grows. */
-@Composable
-private fun XpChip(xp: Int) {
-    val shape = MaterialTheme.shapes.small
-    val earnedDescription = stringResource(R.string.session_xp_earned_description, xp)
-    Text(
-        stringResource(R.string.session_xp_gain, xp),
-        style = MaterialTheme.typography.labelLarge,
-        fontFamily = ChakraPetch,
-        fontWeight = FontWeight.SemiBold,
-        color = IronvellumColors.EmeraldText,
-        maxLines = 1,
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .clip(shape)
-            .background(IronvellumColors.AccentTint)
-            .inkBorder(IronvellumColors.EmeraldDeep, shape, 1.dp)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-            .semantics {
-                contentDescription = earnedDescription
-                liveRegion = LiveRegionMode.Polite
-            },
-    )
-}
-
 @Composable
 private fun FooterAction(label: String, color: Color, minHeight: Dp, onClick: () -> Unit) {
     Box(
@@ -4770,22 +4940,16 @@ internal fun FigureEntryDialog(
  * so a blank name falls back to the rite's own. Saved on Save, trimmed.
  */
 @Composable
-private fun TrialNameDialog(
-    current: String,
+private fun TrialNameField(
+    draft: String,
+    onDraft: (String) -> Unit,
     signedIn: Boolean,
     hint: String,
-    onSave: (String) -> Unit,
-    onDismiss: () -> Unit,
 ) {
-    var draft by rememberSaveable { mutableStateOf(current) }
-    IronvellumDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(UiText.themed(R.string.session_end_name_title, R.string.session_end_name_title__t).asString()) },
-        text = {
             OutlinedTextField(
                 shape = MaterialTheme.shapes.small,
                 value = draft,
-                onValueChange = { draft = it.take(TITLE_CAP) },
+                onValueChange = { onDraft(it.take(TITLE_CAP)) },
                 singleLine = true,
                 label = {
                     FieldLabel(
@@ -4803,10 +4967,6 @@ private fun TrialNameDialog(
                 colors = fieldColors(accent = IronvellumColors.SystemGreen, unfocusedBorder = IronvellumColors.Rune),
                 modifier = Modifier.fillMaxWidth(),
             )
-        },
-        confirmButton = { IronvellumButton(stringResource(R.string.common_save), onClick = { onSave(draft.trim()) }) },
-        dismissButton = { IronvellumButton(stringResource(R.string.common_cancel), quiet = true, onClick = onDismiss) },
-    )
 }
 
 /**
@@ -4867,20 +5027,25 @@ private fun ExerciseNoteDialog(
  * one, which never leaves the device. The private note is saved as typed.
  */
 @Composable
-private fun TrialNoteDialog(
+private fun TrialDetailsDialog(
+    name: String,
+    nameHint: String,
     publicNote: String,
     privateNote: String,
     signedIn: Boolean,
-    onSave: (publicNote: String, privateNote: String) -> Unit,
+    onSave: (name: String, publicNote: String, privateNote: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var title by rememberSaveable { mutableStateOf(name) }
     var pub by rememberSaveable { mutableStateOf(publicNote) }
     var priv by rememberSaveable { mutableStateOf(privateNote) }
     IronvellumDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.session_add_note)) },
+        title = { Text(UiText.themed(R.string.session_end_details_title, R.string.session_end_details_title__t).asString()) },
         text = {
             Column {
+                TrialNameField(title, { title = it }, signedIn, nameHint)
+                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     shape = MaterialTheme.shapes.small,
                     value = pub,
@@ -4927,7 +5092,7 @@ private fun TrialNoteDialog(
                 )
             }
         },
-        confirmButton = { IronvellumButton(stringResource(R.string.common_save), onClick = { onSave(pub.trim(), priv) }) },
+        confirmButton = { IronvellumButton(stringResource(R.string.common_save), onClick = { onSave(title.trim(), pub.trim(), priv) }) },
         dismissButton = { IronvellumButton(stringResource(R.string.common_cancel), quiet = true, onClick = onDismiss) },
     )
 }

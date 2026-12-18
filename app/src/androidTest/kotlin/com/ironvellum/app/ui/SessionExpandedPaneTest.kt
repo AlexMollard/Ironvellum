@@ -11,6 +11,9 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -176,28 +179,38 @@ class SessionExpandedPaneTest {
         compose.onNode(SemanticsMatcher("edit set 2") {
             it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 2"
         }).performScrollTo().performClick()
-        compose.onNodeWithText("Close").assertIsDisplayed()
+        // A later set opened for editing closes with the text action in its row; only the active set has the arrow.
+        compose.onNodeWithText(context.getString(R.string.session_close_button)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Log set 2").assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.session_stepper_reps_increase)).performClick()
         compose.waitUntil(10_000) {
             runBlocking { db.sessionDao().setsFor(sessionId).count { !it.done && it.reps == 7 } == 1 }
         }
-        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithText(context.getString(R.string.session_close_button)).performClick()
         compose.onNodeWithContentDescription("Log set 1").assertIsDisplayed()
         assertTrue(runBlocking { db.sessionDao().setsFor(sessionId).none { it.done } })
     }
 
     @Test
-    fun theActiveSetCanBeCollapsedAndReopenedWithoutLogging() {
+    fun tappingTheOpenExerciseNameFoldsAndReopensItWithoutLogging() {
         showSession(400f)
-        compose.onNodeWithText("Close").performScrollTo().performClick()
-        compose.onNode(SemanticsMatcher("edit set 1") {
-            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 1"
-        }).assertIsDisplayed()
-        compose.onNode(SemanticsMatcher("edit set 1") {
-            it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 1"
-        }).performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Log set 1").assertIsDisplayed()
+        // No separate Close control: the open exercise folds by its name.
+        compose.onAllNodesWithContentDescription(context.getString(R.string.session_close_button)).assertCountEquals(0)
+        compose.onAllNodesWithText(context.getString(R.string.session_close_button)).assertCountEquals(0)
+        fun clickLabelled(label: String) = compose.onNode(SemanticsMatcher(label) {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == label
+        })
+        clickLabelled(context.getString(R.string.session_fold_description, "Dip")).performScrollTo().performClick()
+        compose.onAllNodes(SemanticsMatcher("fold Dip") {
+            it.config.getOrNull(SemanticsActions.OnClick)?.label == context.getString(R.string.session_fold_description, "Dip")
+        }).assertCountEquals(0)
+        // The recorder holds the clock after its capture; let it run again or nothing after this draws.
+        ShotRecorder.take(compose, "session-folded-exercise")
+        compose.mainClock.autoAdvance = true
+        clickLabelled(context.getString(R.string.session_folded_open_description, "Dip")).performScrollTo().performClick()
+        clickLabelled(context.getString(R.string.session_fold_description, "Dip")).performScrollTo().assertIsDisplayed()
+        // The (i) beside the name still opens the exercise's info.
+        compose.onNodeWithContentDescription(context.getString(R.string.session_info_description, "Dip")).performScrollTo().assertIsDisplayed()
         assertTrue(runBlocking { db.sessionDao().setsFor(sessionId).none { it.done } })
     }
 
@@ -238,6 +251,8 @@ class SessionExpandedPaneTest {
             Units.setExercise(context, name, null)
             showSession(400f)
             compose.onNodeWithText(name).performScrollTo().performClick()
+            // The unit lives in the exercise's ⋮ sheet, not on its header.
+            compose.onNodeWithContentDescription(context.getString(R.string.session_menu_description, name)).performScrollTo().performClick()
             val unitAction = context.getString(R.string.exercise_unit_choose_description, name)
             compose.onNode(SemanticsMatcher("exercise unit action") {
                 it.config.getOrNull(SemanticsActions.OnClick)?.label == unitAction

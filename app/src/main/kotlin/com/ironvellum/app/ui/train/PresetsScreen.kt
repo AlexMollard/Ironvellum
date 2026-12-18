@@ -5,7 +5,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.graphics.compositeOver
+import com.ironvellum.app.ui.theme.inkBorder
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import com.ironvellum.app.ui.components.InkIconButton
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +61,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.wrapContentHeight
+import com.ironvellum.app.ui.components.SettingsSwitchRow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -252,6 +269,8 @@ fun PresetsScreen(
     onOpenMuscles: (MusclesView) -> Unit,
     onOpenWorkout: (Long) -> Unit = {},
     draftEntry: @Composable () -> Unit = {},
+    // Each rise opens the programs sheet from Train's title row; null keeps the chip on this page instead.
+    programsRequests: Int? = null,
     viewModel: PresetsViewModel =
         viewModel(factory = viewModelFactory {
             val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -277,6 +296,7 @@ fun PresetsScreen(
     }
     var showNewChooser by rememberSaveable { mutableStateOf(false) }
     var showPrograms by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(programsRequests) { if ((programsRequests ?: 0) > 0) showPrograms = true }
     var showNewProgram by rememberSaveable { mutableStateOf(false) }
     var newProgramName by rememberSaveable { mutableStateOf("") }
     var showMesocycle by rememberSaveable { mutableStateOf(false) }
@@ -325,34 +345,73 @@ fun PresetsScreen(
             shareRefusal = null
             viewModel.shareRoutine(onRefused = { shareRefusal = it }) { code -> shareRoutineCode(context, code) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            InkChip(
-                activeProgram?.name ?: stringResource(R.string.program_selector),
-                clickLabel = stringResource(R.string.program_selector_description),
-                onClick = { showPrograms = true },
-            )
-        }
-        if (activeProgram != null) {
-            InkRowPanel(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                ListRow(
-                    label = when (activeCycleState?.status) {
-                        MesocycleStatus.ACTIVE -> stringResource(
-                            if (activeCycleState.deloadWeek) R.string.mesocycle_active_deload else R.string.mesocycle_active,
-                            activeCycleState.currentWeek ?: 1,
-                            activeCycle.weeks,
-                        )
-                        MesocycleStatus.UPCOMING -> stringResource(R.string.mesocycle_starts, LocalDate.ofEpochDay(activeCycle.startEpochDay).format(mesocycleDateFormat))
-                        MesocycleStatus.COMPLETE -> stringResource(R.string.mesocycle_complete)
-                        null -> stringResource(R.string.mesocycle_repeating)
-                    },
-                    subline = activeCycle?.let {
-                        stringResource(R.string.mesocycle_ends, LocalDate.ofEpochDay(it.endEpochDay).format(mesocycleDateFormat))
-                    } ?: stringResource(R.string.mesocycle_plan_hint),
-                    onClick = { showMesocycle = true },
+        // The one home of the cycle and of deload: the program, where in its weeks today falls, which weeks are
+        // planned deloads, and the switch for a deload this week. Today and the trial only reflect it.
+        if (programsRequests == null) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+                InkChip(
+                    stringResource(R.string.train_programs_chip),
+                    clickLabel = stringResource(R.string.program_selector_description),
+                    onClick = { showPrograms = true },
                 )
             }
         }
-        if (!expanded) musclesCard()
+        InkRowPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The program's name opens its cycle: the weeks and which of them are planned deloads.
+                    Text(
+                        (activeProgram?.name ?: stringResource(R.string.program_selector)) + " ›",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = IronvellumColors.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clickable(
+                                onClickLabel = stringResource(if (activeProgram != null) R.string.mesocycle_edit else R.string.program_selector_description),
+                                role = Role.Button,
+                            ) { if (activeProgram != null) showMesocycle = true else showPrograms = true }
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                    if (activeProgram != null) {
+                        Text(
+                            when (activeCycleState?.status) {
+                                MesocycleStatus.ACTIVE -> stringResource(
+                                    if (activeCycleState.deloadWeek || deloadWeek) R.string.mesocycle_active_deload else R.string.mesocycle_active,
+                                    activeCycleState.currentWeek ?: 1,
+                                    activeCycle.weeks,
+                                )
+                                MesocycleStatus.UPCOMING -> stringResource(R.string.mesocycle_starts, LocalDate.ofEpochDay(activeCycle.startEpochDay).format(mesocycleDateFormat))
+                                MesocycleStatus.COMPLETE -> stringResource(R.string.mesocycle_complete)
+                                null -> stringResource(R.string.mesocycle_repeating)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (activeCycleState?.deloadWeek == true || deloadWeek) IronvellumColors.Caution else IronvellumColors.InkMuted,
+                            maxLines = 2,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+                if (activeCycle != null && activeCycleState?.status == MesocycleStatus.ACTIVE) {
+                    CycleWeekStrip(activeCycle.weeks, activeCycle.deloadWeeks, activeCycleState.currentWeek ?: 1, deloadWeek)
+                }
+                InkDivider()
+                SettingsSwitchRow(
+                    label = UiText.themed(R.string.manual_deload_week_off, R.string.manual_deload_week_off__t).asString(),
+                    caption = UiText.themed(R.string.manual_deload_week_description, R.string.manual_deload_week_description__t).asString(),
+                    checked = deloadWeek,
+                    onCheckedChange = { viewModel.setDeloadWeek(it) },
+                    accent = IronvellumColors.Caution,
+                )
+            }
+        }
+        // At very large text the cycle card alone fills the first screen; the week's rites and their New and Share
+        // come before the body map then, so the page's own actions are not pushed below the fold.
+        val bigText = LocalDensity.current.fontScale > 1.3f
+        if (!expanded && !bigText) musclesCard()
         importResult?.let { line ->
             Text(line, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, modifier = Modifier.padding(top = GROUP_GAP))
         }
@@ -383,24 +442,12 @@ fun PresetsScreen(
             InkChip(stringResource(R.string.presets_new_button), clickLabel = UiText.themed(R.string.presets_new_description, R.string.presets_new_description__t).asString(), icon = Icons.Outlined.Add) { showNewChooser = true }
             InkChip(stringResource(R.string.common_share), clickLabel = UiText.themed(R.string.routineshare_share_title, R.string.routineshare_share_title__t).asString(), icon = Icons.Outlined.Share, onClick = share)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            InkChip(
-                UiText.themed(
-                    if (deloadWeek) R.string.manual_deload_week_on else R.string.manual_deload_week_off,
-                    if (deloadWeek) R.string.manual_deload_week_on__t else R.string.manual_deload_week_off__t,
-                ).asString(),
-                selected = deloadWeek,
-                description = UiText.themed(
-                    if (deloadWeek) R.string.manual_deload_week_on else R.string.manual_deload_week_off,
-                    if (deloadWeek) R.string.manual_deload_week_on__t else R.string.manual_deload_week_off__t,
-                ).asString() + ". " + UiText.themed(R.string.manual_deload_week_description, R.string.manual_deload_week_description__t).asString(),
-            ) { viewModel.setDeloadWeek(!deloadWeek) }
-        }
         shareRefusal?.let { line ->
             Text(line, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.DangerRed, modifier = Modifier.padding(bottom = 8.dp))
         }
         WeekPlanRows(ui, today, focus is TrainFocus.Live, sealedThisWeek, onOpenRite)
         }
+        if (!expanded && bigText) musclesCard()
 
         Spacer(Modifier.height(SECTION_GAP))
         // The page scrolls, so it always lists the latest few.
@@ -639,31 +686,92 @@ internal fun MesocycleEditorDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = IronvellumColors.InkMuted,
                 )
-                OutlinedTextField(
-                    value = weeksText,
-                    onValueChange = { weeksText = it.filter(Char::isDigit).take(2) },
-                    label = { Text(stringResource(R.string.mesocycle_weeks)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(stringResource(R.string.mesocycle_deload_weeks), style = MaterialTheme.typography.labelLarge)
+                // Length: a stepper, so the week count is never half-typed.
+                val shownWeeks = weeks ?: MesocycleRules.MIN_WEEKS
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.mesocycle_weeks), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Row(Modifier.background(IronvellumColors.Raised), verticalAlignment = Alignment.CenterVertically) {
+                        InkIconButton(onClick = { weeksText = (shownWeeks - 1).coerceAtLeast(MesocycleRules.MIN_WEEKS).toString() }, enabled = shownWeeks > MesocycleRules.MIN_WEEKS) {
+                            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.mesocycle_fewer_weeks), tint = IronvellumColors.InkMuted)
+                        }
+                        Text(
+                            shownWeeks.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.widthIn(min = 40.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        InkIconButton(onClick = { weeksText = (shownWeeks + 1).coerceAtMost(MesocycleRules.MAX_WEEKS).toString() }, enabled = shownWeeks < MesocycleRules.MAX_WEEKS) {
+                            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.mesocycle_more_weeks), tint = IronvellumColors.InkMuted)
+                        }
+                    }
+                }
                 if (weeks != null) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        (1..weeks).forEach { week ->
-                            val bit = 1L shl (week - 1)
-                            InkChip(stringResource(R.string.mesocycle_week, week), selected = deloadWeeksMask and bit != 0L) {
-                                deloadWeeksMask = deloadWeeksMask xor bit
+                    Text(
+                        UiText.themed(R.string.mesocycle_week_hint, R.string.mesocycle_week_hint__t).asString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = IronvellumColors.InkMuted,
+                    )
+                    // One tile per week, six to a row: amber for a planned deload, an emerald edge for the one being set.
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..weeks).chunked(6).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                row.forEach { week ->
+                                    val deload = deloadWeeksMask and (1L shl (week - 1)) != 0L
+                                    val spoken = stringResource(if (deload) R.string.mesocycle_week_deload_description else R.string.mesocycle_week, week)
+                                    Column(
+                                        Modifier
+                                            .weight(1f)
+                                            .height(56.dp)
+                                            .clip(MaterialTheme.shapes.extraSmall)
+                                            .background(if (deload) IronvellumColors.Caution.copy(alpha = 0.18f).compositeOver(IronvellumColors.Raised) else IronvellumColors.Raised)
+                                            .then(if (week == effectiveWeek) Modifier.inkBorder(IronvellumColors.Emerald, MaterialTheme.shapes.extraSmall, 2.dp) else Modifier)
+                                            .selectable(selected = week == effectiveWeek, role = Role.Tab) { selectedWeek = week }
+                                            .semantics { contentDescription = spoken },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.mesocycle_week_short, week),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = if (deload) IronvellumColors.Caution else IronvellumColors.Ink,
+                                        )
+                                    }
+                                }
+                                // A short last row keeps the same tile width.
+                                repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
-                    Text(stringResource(R.string.periodization_title), style = MaterialTheme.typography.labelLarge)
-                    Text(stringResource(R.string.periodization_hint), style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        (1..weeks).forEach { week ->
-                            InkChip(stringResource(R.string.mesocycle_week, week), selected = week == effectiveWeek) { selectedWeek = week }
+                    // The chosen week: whether it is a deload, then its targets.
+                    val weekBit = 1L shl (effectiveWeek - 1)
+                    InkRowPanel(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.mesocycle_week, effectiveWeek), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        val weekDeload = deloadWeeksMask and weekBit != 0L
+                        Row(
+                            Modifier
+                                .heightIn(min = 48.dp)
+                                .toggleable(value = weekDeload, role = Role.Switch) { deloadWeeksMask = deloadWeeksMask xor weekBit },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(UiText.themed(R.string.mesocycle_deload_switch, R.string.mesocycle_deload_switch__t).asString(), style = MaterialTheme.typography.bodyMedium)
+                            Switch(
+                                checked = weekDeload,
+                                onCheckedChange = null,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = IronvellumColors.Abyss,
+                                    checkedTrackColor = IronvellumColors.Caution,
+                                    checkedBorderColor = IronvellumColors.Caution,
+                                    uncheckedThumbColor = IronvellumColors.InkMuted,
+                                    uncheckedTrackColor = IronvellumColors.Rune,
+                                    uncheckedBorderColor = IronvellumColors.Rune,
+                                ),
+                            )
                         }
                     }
+                    Text(stringResource(R.string.periodization_hint), style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
                     OutlinedTextField(
                         value = selectedDraft.sets,
                         onValueChange = { updateDraft { draft -> draft.copy(sets = it.filter(Char::isDigit).take(2)) } },
@@ -698,6 +806,8 @@ internal fun MesocycleEditorDialog(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                        }
+                    }
                 }
                 if (cycle != null) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -936,3 +1046,55 @@ private val DAY_TILE = 38.dp
 
 /** The most completed trials Recent lists. */
 private const val RECENT_MAX = 5
+
+/**
+ * The mesocycle's weeks as one strip: this week lit (emerald, or amber when it is a deload), planned deloads in
+ * dim amber and labelled, the rest plain.
+ */
+@Composable
+private fun CycleWeekStrip(weeks: Int, deloadWeeks: Set<Int>, current: Int, deloadNow: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (week in 1..weeks) {
+            val planned = week in deloadWeeks
+            val now = week == current
+            val deload = planned || (now && deloadNow)
+            val spoken = stringResource(if (deload) R.string.mesocycle_week_deload_description else R.string.mesocycle_week, week)
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().height(6.dp).background(
+                        when {
+                            now && deload -> IronvellumColors.Caution
+                            now -> IronvellumColors.Emerald
+                            planned -> IronvellumColors.Caution.copy(alpha = 0.55f)
+                            else -> IronvellumColors.Rune
+                        },
+                    ),
+                )
+                // Past eight weeks the labels no longer fit; the header already says which week this is.
+                if (weeks <= 8) {
+                    Text(
+                        stringResource(R.string.mesocycle_week_short, week),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (now) IronvellumColors.Ink else IronvellumColors.InkMuted,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 5.dp).clearAndSetSemantics { },
+                    )
+                    // A planned deload says so under its week; this week's deload is already in the header.
+                    if (planned && !now) {
+                        Text(
+                            UiText.themed(R.string.session_deload_tag, R.string.session_deload_tag__t).asString(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = IronvellumColors.Caution,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1208,9 +1208,7 @@
     </plurals>
     <string name="session_minutes_left">약 %1$d분 남음 · %2$s경 종료</string>
     <string name="session_xp_gain">+%1$d XP</string>
-    <string name="session_xp_description">%1$d XP</string>
-    <string name="session_xp_earned_description">지금까지 %1$d XP 획득</string>
-    <string name="session_info_description">%1$s 정보</string>
+    <string name="session_xp_description">%1$d XP</string>    <string name="session_info_description">%1$s 정보</string>
     <string name="session_change_chip">변경</string>
     <string name="session_change_exercise_description">운동 변경</string>
     <string name="session_plates_chip">원판</string>
@@ -1246,6 +1244,11 @@
     <string name="session_menu_move_down">아래로 이동</string>
     <string name="session_menu_superset_with">슈퍼 세트로 묶기: %1$s</string>
     <string name="session_menu_remove_exercise">운동 삭제</string>
+    <string name="session_menu_how_to">수행 방법</string>
+    <string name="session_menu_unit">단위</string>
+    <string name="session_menu_group_sets">세트</string>
+    <string name="session_menu_group_lift">무게와 휴식</string>
+    <string name="session_menu_group_order">순서</string>
     <string name="session_new_peak_tag">신기록</string>
     <string name="session_new_peak_tag__t">새 정상</string>
     <string name="session_logged_description">기록됨</string>
@@ -1287,12 +1290,12 @@
     <string name="session_grade_gym_hint">예: V5, 파랑, 6B, 프로젝트</string>
     <string name="session_grade_block_hint">난도나 문제마다 한 블록을 사용하세요. 시도 횟수와 체육관 라벨은 함께 기록됩니다.</string>
     <string name="session_folded_open_description">%1$s 열기</string>
+    <string name="session_fold_description">%1$s 접기</string>
     <string name="session_folded_open_note_description">%1$s 열기. 메모가 있어요.</string>
     <string name="session_folded_note_description">메모 있음</string>
     <string name="session_end_add_exercise">운동 추가</string>
-    <string name="session_end_name_title">운동 이름 정하기</string>
-    <string name="session_end_name_title__t">시련 이름 정하기</string>
-    <string name="session_end_note_hint">공유해도 되고, 나만 볼 수도 있어요</string>
+    <string name="session_end_details_title">운동 이름과 메모</string>
+    <string name="session_end_details_title__t">시련 이름과 메모</string>
     <string name="session_name_default">기본값: %1$s · %2$s</string>
     <string name="session_slide_to_seal">밀어서 마무리</string>
     <string name="session_slide_to_seal__t">밀어서 봉인</string>
@@ -1308,6 +1311,7 @@
     <string name="session_rest_next_label">휴식 · 다음 %1$d세트</string>
     <string name="session_rest_max">권장 최대 %1$s</string>
     <string name="session_next_label">다음</string>
+    <string name="session_up_next">다음 운동</string>
     <string name="session_next_no_rest_label">다음 · 아직 휴식 없음</string>
     <string name="session_log_set_description">세트 %1$d 기록</string>
     <string name="session_next_line">세트 %1$d · %2$s</string>
@@ -1768,6 +1772,10 @@
     <string name="ritedetail_lands_description">근육당 세트</string>
     <string name="ritedetail_continue_button">%1$s 계속</string>
     <string name="ritedetail_begin_button">%1$s 시작</string>
+    <string name="ritedetail_more_ways">다른 시작 방법</string>
+    <string name="ritedetail_edit_first">시작 전에 편집</string>
+    <string name="ritedetail_lighter_caption">이 운동만 디로드: 무게 −%1$d%%, 맨몸 운동은 1세트 적게</string>
+    <string name="ritedetail_lighter_caption__t">이 시련만 가볍게: 무게 −%1$d%%, 맨몸 운동은 1세트 적게</string>
     <string name="routineshare_clip_label">Ironvellum 주간 계획</string>
     <string name="routineshare_clip_label__t">Ironvellum 주기</string>
     <string name="routineshare_copied">주간 계획 코드 복사됨</string>
@@ -3185,6 +3193,8 @@
     </plurals>
     <string name="today_continue_button">%1$s 계속</string>
     <string name="today_begin_button">%1$s 시작</string>
+    <string name="today_deload_week_tag">디로드 주 · %1$s까지</string>
+    <string name="today_deload_week_tag__t">가벼운 주 · %1$s까지</string>
     <string name="today_card_sealed_today">오늘 마무리</string>
     <string name="today_card_sealed_today__t">오늘 봉인</string>
     <string name="today_no_cycle_title">아직 주간 계획이 없어요</string>
@@ -6186,10 +6196,7 @@
     <string name="local_ai_raw_share">JSON 파일 공유</string>
     <string name="local_ai_raw_share__t">JSON 파일 공유</string>
     <string name="local_ai_raw_save">사본 저장</string>
-    <string name="local_ai_raw_save__t">사본 저장</string>
-    <string name="manual_deload_week_on">디로드 주간 켜짐</string>
-    <string name="manual_deload_week_on__t">디로드 주간 켜짐</string>
-    <string name="manual_deload_week_off">이번 주 디로드</string>
+    <string name="local_ai_raw_save__t">사본 저장</string>    <string name="manual_deload_week_off">이번 주 디로드</string>
     <string name="manual_deload_week_off__t">이번 주 디로드</string>
     <string name="manual_deload_week_description">다음 월요일 전에 시작하는 운동에 적용됩니다. 저장된 루틴은 변경되지 않습니다.</string>
     <string name="manual_deload_week_description__t">다음 월요일 전에 시작하는 의식을 가볍게 합니다. 저장된 의식은 변경되지 않습니다.</string>
@@ -6197,6 +6204,9 @@
     <string name="manual_deload_workout__t">가벼운 의식으로 시작</string>
     <string name="manual_deload_session_title">디로드 · %1$s</string>
     <string name="manual_deload_session_title__t">가벼운 의식 · %1$s</string>
+    <string name="session_deload_tag">디로드</string>
+    <string name="session_deload_tag__t">가볍게</string>
+    <string name="session_deload_line">오늘은 가볍게: 무게 −%1$d%%, 맨몸 운동은 한 세트 적게.</string>
     <string name="setssheet_tile_reverse_pyramid">리버스 피라미드</string>
     <string name="setssheet_role_pyramid">하강 세트</string>
     <string name="setssheet_pyramidsets_fewer_description">하강 세트 줄이기</string>
@@ -6211,7 +6221,7 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="other">탑 세트 + 하강 세트 %1$d</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="other">%1$d단계 · 무게 −%2$d%% · 단계마다 +%3$d회</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">리버스 피라미드 %1$d단계</item></plurals>
-    <string name="program_selector">훈련 프로그램</string><string name="program_selector_description">훈련 프로그램 선택</string><string name="program_active">활성 프로그램</string><string name="program_new">새 프로그램</string><string name="program_name">프로그램 이름</string><string name="program_create">프로그램 만들기</string><plurals name="program_workouts_count"><item quantity="other">운동 %1$d개</item></plurals>
-    <string name="mesocycle_repeating">반복 루틴</string><string name="mesocycle_plan_hint">종료 시점을 정해 메조사이클 계획</string><string name="mesocycle_title">메조사이클 계획</string><string name="mesocycle_weeks">주</string><string name="mesocycle_deload_weeks">계획된 디로드 주</string><string name="mesocycle_week">%1$d주차</string><string name="mesocycle_save">메조사이클 저장</string><string name="mesocycle_active">%2$d주 중 %1$d주차</string><string name="mesocycle_active_deload">%2$d주 중 %1$d주차 · 디로드</string><string name="mesocycle_complete">메조사이클 완료</string><string name="mesocycle_starts">%1$s 시작</string><string name="mesocycle_ends">%1$s 종료</string><string name="mesocycle_repeat">이 사이클 반복</string><string name="mesocycle_restart">이 사이클 다시 시작</string><string name="mesocycle_remove">반복 루틴으로 돌아가기</string>
-    <string name="periodization_title">주간 처방</string><string name="periodization_hint">비워 두면 운동의 저장된 목표를 유지합니다.</string><string name="periodization_sets">작업 세트</string><string name="periodization_rep_low">반복 범위 하한</string><string name="periodization_rep_high">반복 범위 상한</string><string name="periodization_rir">목표 RIR (0–5)</string><string name="periodization_session_target">목표: %1$s</string><string name="periodization_session_reps">%1$d회</string><string name="periodization_session_rep_range">%1$d–%2$d회</string><string name="periodization_session_rir">RIR %1$d</string>
+    <string name="program_selector">훈련 프로그램</string><string name="train_programs_chip">프로그램</string><string name="program_selector_description">훈련 프로그램 선택</string><string name="program_active">활성 프로그램</string><string name="program_new">새 프로그램</string><string name="program_name">프로그램 이름</string><string name="program_create">프로그램 만들기</string><plurals name="program_workouts_count"><item quantity="other">운동 %1$d개</item></plurals>
+    <string name="mesocycle_repeating">반복 루틴</string><string name="mesocycle_title">메조사이클 계획</string><string name="mesocycle_weeks">주</string><string name="mesocycle_fewer_weeks">주 줄이기</string><string name="mesocycle_more_weeks">주 늘리기</string><string name="mesocycle_week_hint">주를 탭해 목표를 정하세요. 황색 주는 디로드입니다.</string><string name="mesocycle_week_hint__t">주를 탭해 목표를 정하세요. 황색 주는 가벼운 주입니다.</string><string name="mesocycle_deload_switch">디로드 주</string><string name="mesocycle_deload_switch__t">가벼운 주</string><string name="mesocycle_week">%1$d주차</string><string name="mesocycle_week_short">%1$d주</string><string name="mesocycle_week_deload_description">%1$d주차, 디로드</string><string name="mesocycle_edit">사이클과 계획된 디로드 편집</string><string name="mesocycle_save">메조사이클 저장</string><string name="mesocycle_active">%2$d주 중 %1$d주차</string><string name="mesocycle_active_deload">%2$d주 중 %1$d주차 · 디로드</string><string name="mesocycle_complete">메조사이클 완료</string><string name="mesocycle_starts">%1$s 시작</string><string name="mesocycle_repeat">이 사이클 반복</string><string name="mesocycle_restart">이 사이클 다시 시작</string><string name="mesocycle_remove">반복 루틴으로 돌아가기</string>
+    <string name="periodization_hint">비워 두면 운동의 저장된 목표를 유지합니다.</string><string name="periodization_sets">작업 세트</string><string name="periodization_rep_low">반복 범위 하한</string><string name="periodization_rep_high">반복 범위 상한</string><string name="periodization_rir">목표 RIR (0–5)</string><string name="periodization_session_target">목표: %1$s</string><string name="periodization_session_reps">%1$d회</string><string name="periodization_session_rep_range">%1$d–%2$d회</string><string name="periodization_session_rir">RIR %1$d</string>
 </resources>

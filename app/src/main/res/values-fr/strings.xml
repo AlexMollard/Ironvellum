@@ -1324,9 +1324,7 @@
     </plurals>
     <string name="session_minutes_left">~%1$d min restantes · fin vers %2$s</string>
     <string name="session_xp_gain">+%1$d XP</string>
-    <string name="session_xp_description">%1$d XP</string>
-    <string name="session_xp_earned_description">%1$d XP gagnés jusqu’ici</string>
-    <string name="session_info_description">À propos de %1$s</string>
+    <string name="session_xp_description">%1$d XP</string>    <string name="session_info_description">À propos de %1$s</string>
     <string name="session_change_chip">Modifier</string>
     <string name="session_change_exercise_description">Changer d’exercice</string>
     <string name="session_plates_chip">Disques</string>
@@ -1362,6 +1360,11 @@
     <string name="session_menu_move_down">Descendre</string>
     <string name="session_menu_superset_with">Supersérie avec %1$s</string>
     <string name="session_menu_remove_exercise">Supprimer l’exercice</string>
+    <string name="session_menu_how_to">Exécution</string>
+    <string name="session_menu_unit">Unité</string>
+    <string name="session_menu_group_sets">Séries</string>
+    <string name="session_menu_group_lift">Charge et repos</string>
+    <string name="session_menu_group_order">Ordre</string>
     <string name="session_new_peak_tag">NOUVEAU RECORD</string>
     <string name="session_new_peak_tag__t">NOUVEAU SOMMET</string>
     <string name="session_logged_description">Enregistré</string>
@@ -1403,12 +1406,12 @@
     <string name="session_grade_gym_hint">p. ex. V5, bleu, 6B, projet</string>
     <string name="session_grade_block_hint">Utilise un bloc par cotation ou problème. Les essais restent avec le label de la salle.</string>
     <string name="session_folded_open_description">Ouvrir %1$s</string>
+    <string name="session_fold_description">Replier %1$s</string>
     <string name="session_folded_open_note_description">Ouvrir %1$s. Contient une note.</string>
     <string name="session_folded_note_description">Contient une note</string>
     <string name="session_end_add_exercise">Ajouter un exercice</string>
-    <string name="session_end_name_title">Nommer cette séance</string>
-    <string name="session_end_name_title__t">Nommer cette épreuve</string>
-    <string name="session_end_note_hint">Partage-la ou garde-la privée</string>
+    <string name="session_end_details_title">Nom et note de la séance</string>
+    <string name="session_end_details_title__t">Nom et note de l’épreuve</string>
     <string name="session_name_default">Par défaut : %1$s · %2$s</string>
     <string name="session_slide_to_seal">Glisser pour terminer</string>
     <string name="session_slide_to_seal__t">Glisser pour sceller</string>
@@ -1428,6 +1431,7 @@
     <string name="session_rest_next_label">REPOS · SÉRIE %1$d ENSUITE</string>
     <string name="session_rest_max">Maximum conseillé : %1$s</string>
     <string name="session_next_label">SUITE</string>
+    <string name="session_up_next">À SUIVRE</string>
     <string name="session_next_no_rest_label">SUITE · PAS ENCORE DE REPOS</string>
     <string name="session_log_set_description">Enregistrer la série %1$d</string>
     <string name="session_next_line">Série %1$d · %2$s</string>
@@ -1928,6 +1932,10 @@
     <string name="ritedetail_lands_description">Séries par muscle</string>
     <string name="ritedetail_continue_button">Continuer %1$s</string>
     <string name="ritedetail_begin_button">Commencer %1$s</string>
+    <string name="ritedetail_more_ways">Autres façons de commencer</string>
+    <string name="ritedetail_edit_first">Modifier avant de commencer</string>
+    <string name="ritedetail_lighter_caption">Décharge pour cette séance seulement : charges −%1$d %%, exercices au poids du corps une série de moins</string>
+    <string name="ritedetail_lighter_caption__t">Allège cette épreuve seulement : charges −%1$d %%, exercices au poids du corps une série de moins</string>
     <string name="routineshare_clip_label">Plan hebdo Ironvellum</string>
     <string name="routineshare_clip_label__t">Cycle Ironvellum</string>
     <string name="routineshare_copied">Code du plan hebdo copié</string>
@@ -3545,6 +3553,8 @@
     </plurals>
     <string name="today_continue_button">Continuer %1$s</string>
     <string name="today_begin_button">Commencer %1$s</string>
+    <string name="today_deload_week_tag">Semaine de décharge · jusqu\'à %1$s</string>
+    <string name="today_deload_week_tag__t">Semaine plus légère · jusqu\'à %1$s</string>
     <string name="today_card_sealed_today">Terminée aujourd\'hui</string>
     <string name="today_card_sealed_today__t">Scellée aujourd\'hui</string>
     <string name="today_no_cycle_title">Pas encore de plan hebdo</string>
@@ -6918,10 +6928,7 @@
     <string name="local_ai_raw_share">Partager le fichier JSON</string>
     <string name="local_ai_raw_share__t">Partager le fichier JSON</string>
     <string name="local_ai_raw_save">Enregistrer une copie</string>
-    <string name="local_ai_raw_save__t">Enregistrer une copie</string>
-    <string name="manual_deload_week_on">Semaine de décharge activée</string>
-    <string name="manual_deload_week_on__t">Semaine de décharge activée</string>
-    <string name="manual_deload_week_off">Faire une décharge cette semaine</string>
+    <string name="local_ai_raw_save__t">Enregistrer une copie</string>    <string name="manual_deload_week_off">Faire une décharge cette semaine</string>
     <string name="manual_deload_week_off__t">Faire une décharge cette semaine</string>
     <string name="manual_deload_week_description">S’applique aux entraînements commencés avant lundi prochain. Votre programme enregistré reste inchangé.</string>
     <string name="manual_deload_week_description__t">Allège les rites commencés avant lundi prochain. Votre rite enregistré reste inchangé.</string>
@@ -6929,6 +6936,9 @@
     <string name="manual_deload_workout__t">Commencer un rite allégé</string>
     <string name="manual_deload_session_title">Décharge · %1$s</string>
     <string name="manual_deload_session_title__t">Rite allégé · %1$s</string>
+    <string name="session_deload_tag">Décharge</string>
+    <string name="session_deload_tag__t">Allégé</string>
+    <string name="session_deload_line">Plus léger aujourd’hui : charges −%1$d %%, une série de moins au poids du corps.</string>
     <string name="setssheet_tile_reverse_pyramid">Pyramide inversée</string>
     <string name="setssheet_role_pyramid">Séries descendantes</string>
     <string name="setssheet_pyramidsets_fewer_description">Moins de séries descendantes</string>
@@ -6943,7 +6953,7 @@
     <plurals name="scheme_summary_reverse_pyramid"><item quantity="one">Série principale + %1$d série descendante</item><item quantity="many">Série principale + %1$d séries descendantes</item><item quantity="other">Série principale + %1$d séries descendantes</item></plurals>
     <plurals name="scheme_figure_reverse_pyramid"><item quantity="one">%1$d étape · −%2$d%% de charge · +%3$d reps</item><item quantity="many">%1$d étapes · −%2$d%% de charge · +%3$d reps chacune</item><item quantity="other">%1$d étapes · −%2$d%% de charge · +%3$d reps chacune</item></plurals>
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">pyramide inversée, %1$d étape</item><item quantity="many">pyramide inversée, %1$d étapes</item><item quantity="other">pyramide inversée, %1$d étapes</item></plurals>
-    <string name="program_selector">Programmes d’entraînement</string><string name="program_selector_description">Choisir un programme d’entraînement</string><string name="program_active">Programme actif</string><string name="program_new">Nouveau programme</string><string name="program_name">Nom du programme</string><string name="program_create">Créer le programme</string><plurals name="program_workouts_count"><item quantity="one">%1$d séance</item><item quantity="many">%1$d séances</item><item quantity="other">%1$d séances</item></plurals>
-    <string name="mesocycle_repeating">Routine répétée</string><string name="mesocycle_plan_hint">Planifier un mésocycle avec une fin définie</string><string name="mesocycle_title">Planifier le mésocycle</string><string name="mesocycle_weeks">Semaines</string><string name="mesocycle_deload_weeks">Semaines de décharge planifiées</string><string name="mesocycle_week">Semaine %1$d</string><string name="mesocycle_save">Enregistrer le mésocycle</string><string name="mesocycle_active">Semaine %1$d sur %2$d</string><string name="mesocycle_active_deload">Semaine %1$d sur %2$d · décharge</string><string name="mesocycle_complete">Mésocycle terminé</string><string name="mesocycle_starts">Début le %1$s</string><string name="mesocycle_ends">Fin le %1$s</string><string name="mesocycle_repeat">Répéter ce cycle</string><string name="mesocycle_restart">Redémarrer ce cycle</string><string name="mesocycle_remove">Revenir à la routine répétée</string>
-    <string name="periodization_title">Prescriptions hebdomadaires</string><string name="periodization_hint">Laissez un champ vide pour garder l’objectif enregistré de l’exercice.</string><string name="periodization_sets">Séries de travail</string><string name="periodization_rep_low">Reps minimum</string><string name="periodization_rep_high">Reps maximum</string><string name="periodization_rir">RIR cible (0–5)</string><string name="periodization_session_target">Cible : %1$s</string><string name="periodization_session_reps">%1$d reps</string><string name="periodization_session_rep_range">%1$d–%2$d reps</string><string name="periodization_session_rir">%1$d RIR</string>
+    <string name="program_selector">Programmes d’entraînement</string><string name="train_programs_chip">Programmes</string><string name="program_selector_description">Choisir un programme d’entraînement</string><string name="program_active">Programme actif</string><string name="program_new">Nouveau programme</string><string name="program_name">Nom du programme</string><string name="program_create">Créer le programme</string><plurals name="program_workouts_count"><item quantity="one">%1$d séance</item><item quantity="many">%1$d séances</item><item quantity="other">%1$d séances</item></plurals>
+    <string name="mesocycle_repeating">Routine répétée</string><string name="mesocycle_title">Planifier le mésocycle</string><string name="mesocycle_weeks">Semaines</string><string name="mesocycle_fewer_weeks">Moins de semaines</string><string name="mesocycle_more_weeks">Plus de semaines</string><string name="mesocycle_week_hint">Touchez une semaine pour fixer ses objectifs. Les semaines ambre sont des décharges.</string><string name="mesocycle_week_hint__t">Touchez une semaine pour fixer ses objectifs. Les semaines ambre sont plus légères.</string><string name="mesocycle_deload_switch">Semaine de décharge</string><string name="mesocycle_deload_switch__t">Semaine plus légère</string><string name="mesocycle_week">Semaine %1$d</string><string name="mesocycle_week_short">S%1$d</string><string name="mesocycle_week_deload_description">Semaine %1$d, décharge</string><string name="mesocycle_edit">Modifier le cycle et les décharges prévues</string><string name="mesocycle_save">Enregistrer le mésocycle</string><string name="mesocycle_active">Semaine %1$d sur %2$d</string><string name="mesocycle_active_deload">Semaine %1$d sur %2$d · décharge</string><string name="mesocycle_complete">Mésocycle terminé</string><string name="mesocycle_starts">Début le %1$s</string><string name="mesocycle_repeat">Répéter ce cycle</string><string name="mesocycle_restart">Redémarrer ce cycle</string><string name="mesocycle_remove">Revenir à la routine répétée</string>
+    <string name="periodization_hint">Laissez un champ vide pour garder l’objectif enregistré de l’exercice.</string><string name="periodization_sets">Séries de travail</string><string name="periodization_rep_low">Reps minimum</string><string name="periodization_rep_high">Reps maximum</string><string name="periodization_rir">RIR cible (0–5)</string><string name="periodization_session_target">Cible : %1$s</string><string name="periodization_session_reps">%1$d reps</string><string name="periodization_session_rep_range">%1$d–%2$d reps</string><string name="periodization_session_rir">%1$d RIR</string>
 </resources>

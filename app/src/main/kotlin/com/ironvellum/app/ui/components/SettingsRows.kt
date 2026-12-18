@@ -81,7 +81,13 @@ fun SettingsValueRow(label: String, value: String?, onClick: () -> Unit) {
  * label and the state together; [caption] says what turning it on changes.
  */
 @Composable
-fun SettingsSwitchRow(label: String, caption: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun SettingsSwitchRow(
+    label: String,
+    caption: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    accent: androidx.compose.ui.graphics.Color = IronvellumColors.Emerald,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -93,15 +99,15 @@ fun SettingsSwitchRow(label: String, caption: String, checked: Boolean, onChecke
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink)
-            SettingsCaption(caption)
+            if (caption.isNotEmpty()) SettingsCaption(caption)
         }
         Switch(
             checked = checked,
             onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = IronvellumColors.Abyss,
-                checkedTrackColor = IronvellumColors.Emerald,
-                checkedBorderColor = IronvellumColors.Emerald,
+                checkedTrackColor = accent,
+                checkedBorderColor = accent,
                 uncheckedThumbColor = IronvellumColors.InkMuted,
                 uncheckedTrackColor = IronvellumColors.Rune,
                 uncheckedBorderColor = IronvellumColors.Rune,
