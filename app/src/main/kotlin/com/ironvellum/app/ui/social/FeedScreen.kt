@@ -74,6 +74,8 @@ import com.ironvellum.app.data.cloud.FeedEntry
 import com.ironvellum.app.data.cloud.FriendRow
 import com.ironvellum.app.data.cloud.Reaction
 import com.ironvellum.app.domain.Distances
+import com.ironvellum.app.domain.ExerciseArtIndex
+import com.ironvellum.app.ui.components.ExerciseDrawing
 import com.ironvellum.app.domain.Titles
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.components.InkChip
@@ -539,7 +541,7 @@ private fun Feed(
         },
         state = pullState,
     ) {
-        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(state = listState) {
         items(ui.entries, key = { it.sessionId }) { entry ->
             FeedCard(
                 entry = entry,
@@ -618,13 +620,9 @@ private fun FeedCard(
     onOpenComments: (FeedEntry) -> Unit,
     onAddAlly: (String) -> Unit,
 ) {
-    // The whole card opens the workout: the identity row, chips and ally chip
-    // keep their own clickables, which consume the tap before the panel sees it.
-    InkPanel(
-        Modifier.fillMaxWidth(),
-        onClick = { onOpenComments(entry) },
-        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 4.dp),
-    ) {
+    // A plain row between rules, not a card. The whole row opens the workout: the identity row, chips
+    // and ally chip keep their own clickables, which consume the tap first.
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenComments(entry) }.padding(top = 12.dp)) {
         Column {
             // Identity header carries only the LV chip, so the worn title keeps a
             // wide column and sits directly under the name. The ally control is
@@ -637,10 +635,25 @@ private fun FeedCard(
                 size = IdentitySize.Card,
                 isMe = isMe,
                 frameId = if (isMe) equippedFrame else entry.crestId,
+                trailing = entry.completedAtMs?.let { ms ->
+                    {
+                        Text(
+                            relativeTime(ms),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = ChakraPetch,
+                            color = IronvellumColors.InkMuted,
+                            maxLines = 1,
+                        )
+                    }
+                },
                 onClick = { onOpenLifter(entry.userId, entry.displayName) },
             )
+            // The movement's drawing sits beside the title block, as in the proposal; a movement with no
+            // drawing leaves the text the full width rather than an empty slot.
+            val art = entry.topMovements?.substringBefore(" · ")?.let { ExerciseArtIndex.forName(it) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
             // User-authored title, falling back to the drill label when untitled.
-            // Generic hunt glyph: no activity-type field exists in FeedEntry yet.
             if (entry.title.isNotBlank() || entry.label.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -673,22 +686,20 @@ private fun FeedCard(
             Spacer(Modifier.height(10.dp))
             StatLine(entry)
 
-            // The stamp has its own line: the action row now carries reaction,
-            // comment and ally controls, and a stamp beside all three pushed the
-            // ally chip off a 360dp card. relativeTime already falls back to the
-            // date for anything older than yesterday, so stamp() prints it once.
-            entry.completedAtMs?.let { ms ->
+            // An amended workout says so, or an ally who saw it before is left wondering why the figures moved.
+            entry.completedAtMs?.takeIf { entry.editedAtMs != null }?.let { ms ->
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    // An amended workout says so, or an ally who saw it before
-                    // is left wondering why the figures moved.
-                    if (entry.editedAtMs != null) stringResource(R.string.feed_stamp_amended, stamp(ms)) else stamp(ms),
+                    stringResource(R.string.feed_stamp_amended, stamp(ms)),
                     style = MaterialTheme.typography.labelMedium,
                     fontFamily = ChakraPetch,
                     color = IronvellumColors.InkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            }
+            if (art != null) ExerciseDrawing(art, Modifier.size(64.dp))
             }
 
             Spacer(Modifier.height(4.dp))
@@ -712,22 +723,6 @@ private fun FeedCard(
                     lit = false,
                     onClick = { onOpenComments(entry) },
                 )
-            }
-            if (entry.likeCount > entry.reactions.values.sum()) {
-                Text(
-                    stringResource(R.string.feed_reactions_total, entry.likeCount),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = ChakraPetch,
-                    color = IronvellumColors.InkMuted,
-                )
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (entry.myReaction != null) {
-                    SocialRefreshLink(onClick = { onReact(entry, null) }, label = stringResource(R.string.feed_reaction_remove))
-                }
                 Spacer(Modifier.weight(1f))
                 if (!isMe) {
                     // The one offer is a chip; a settled state is plain muted text.
@@ -737,6 +732,17 @@ private fun FeedCard(
                         AllyState.Ally -> AllyNote(Words.ally.c)
                     }
                 }
+            }
+            if (entry.likeCount > entry.reactions.values.sum()) {
+                Text(
+                    stringResource(R.string.feed_reactions_total, entry.likeCount),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = ChakraPetch,
+                    color = IronvellumColors.InkMuted,
+                )
+            }
+            if (entry.myReaction != null) {
+                SocialRefreshLink(onClick = { onReact(entry, null) }, label = stringResource(R.string.feed_reaction_remove))
             }
             // The failure line takes space only while there is a failure: an empty
             // reserved strip left a blank band under every card.
@@ -752,8 +758,8 @@ private fun FeedCard(
                 )
             }
         }
+        InkDivider()
     }
-
 }
 
 /** A compact icon and count; reactions expose their selected state. */
