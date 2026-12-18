@@ -6319,7 +6319,6 @@
     <!-- Quiet confirmation under the thread after a report went through. -->
     <string name="comments_report_sent">Report sent — thanks.</string>
     <!-- Section header over the sets, in capitals. -->
-    <string name="comments_work_header">THE WORK</string>
     <string name="comments_work_empty">No sets were shared with this workout.</string>
     <string name="comments_work_empty__t">No sets were shared with this trial.</string>
     <string name="comments_thread_loading">Loading the thread…</string>

@@ -5564,7 +5564,6 @@
     <string name="comments_unknown_failure">Falha desconhecida</string>
     <string name="comments_you">Você</string>
     <string name="comments_report_sent">Denúncia enviada — obrigado.</string>
-    <string name="comments_work_header">O TREINO</string>
     <string name="comments_work_empty">Nenhuma série foi compartilhada com este treino.</string>
     <string name="comments_work_empty__t">Nenhuma série acompanha esta prova nos registros.</string>
     <string name="comments_thread_loading">Carregando a conversa…</string>

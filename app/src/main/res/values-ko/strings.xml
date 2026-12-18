@@ -4938,7 +4938,6 @@
     <string name="comments_unknown_failure">알 수 없는 오류</string>
     <string name="comments_you">나</string>
     <string name="comments_report_sent">신고를 보냈어요. 고마워요.</string>
-    <string name="comments_work_header">운동 내용</string>
     <string name="comments_work_empty">이 운동에 공유된 세트가 없어요.</string>
     <string name="comments_work_empty__t">이 시련에 전해진 세트가 없어요.</string>
     <string name="comments_thread_loading">댓글을 불러오는 중…</string>

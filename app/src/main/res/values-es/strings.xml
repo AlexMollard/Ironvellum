@@ -5564,7 +5564,6 @@
     <string name="comments_unknown_failure">Fallo desconocido</string>
     <string name="comments_you">Tú</string>
     <string name="comments_report_sent">Informe enviado. Gracias.</string>
-    <string name="comments_work_header">EL TRABAJO</string>
     <string name="comments_work_empty">No se compartieron series con este entrenamiento.</string>
     <string name="comments_work_empty__t">No se compartieron series con esta prueba.</string>
     <string name="comments_thread_loading">Cargando el hilo…</string>

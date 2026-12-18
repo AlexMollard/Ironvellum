@@ -4938,7 +4938,6 @@
     <string name="comments_unknown_failure">不明な障害</string>
     <string name="comments_you">あなた</string>
     <string name="comments_report_sent">通報を送信しました。ありがとうございます。</string>
-    <string name="comments_work_header">トレーニング内容</string>
     <string name="comments_work_empty">このワークアウトではセットが共有されていません。</string>
     <string name="comments_work_empty__t">この試練ではセットが共有されていません。</string>
     <string name="comments_thread_loading">スレッドを読み込み中…</string>

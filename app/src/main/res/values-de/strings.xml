@@ -5251,7 +5251,6 @@
     <string name="comments_unknown_failure">Unbekannter Fehler</string>
     <string name="comments_you">Du</string>
     <string name="comments_report_sent">Meldung gesendet — danke.</string>
-    <string name="comments_work_header">DIE ARBEIT</string>
     <string name="comments_work_empty">Für dieses Training wurden keine Sätze geteilt.</string>
     <string name="comments_work_empty__t">Zu dieser Prüfung wurden keine Sätze geteilt.</string>
     <string name="comments_thread_loading">Der Verlauf wird geladen…</string>

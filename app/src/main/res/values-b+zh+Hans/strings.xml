@@ -4938,7 +4938,6 @@
     <string name="comments_unknown_failure">未知错误</string>
     <string name="comments_you">你</string>
     <string name="comments_report_sent">举报已发送，谢谢。</string>
-    <string name="comments_work_header">训练内容</string>
     <string name="comments_work_empty">本次训练没有分享任何组。</string>
     <string name="comments_work_empty__t">此番试炼未曾分享任何组。</string>
     <string name="comments_thread_loading">正在加载评论…</string>

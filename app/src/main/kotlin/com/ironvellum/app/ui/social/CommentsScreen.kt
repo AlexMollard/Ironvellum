@@ -11,6 +11,24 @@ import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.PushedHeader
+import com.ironvellum.app.domain.ExerciseArtIndex
+import com.ironvellum.app.ui.components.ExerciseDrawing
+import com.ironvellum.app.ui.components.InkDivider
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -468,7 +486,6 @@ internal fun CommentsScreen(
         val err = ui.error?.asString()
         LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             item(key = "workout") {
@@ -484,59 +501,45 @@ internal fun CommentsScreen(
                 )
             }
             ui.workout?.let { workout ->
-                item(key = "work-header") { SectionHeader(stringResource(R.string.comments_work_header)) }
                 if (workout.exercises.isEmpty()) {
                     item(key = "work-empty") {
-                        Text(
-                            UiText.themed(R.string.comments_work_empty, R.string.comments_work_empty__t).asString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = IronvellumColors.InkMuted,
+                        SocialStateRow(
+                            icon = Icons.Outlined.FitnessCenter,
+                            message = UiText.themed(R.string.comments_work_empty, R.string.comments_work_empty__t).asString(),
                         )
                     }
                 }
                 items(workout.exercises, key = { "ex-${it.name}-${workout.exercises.indexOf(it)}" }) { exercise ->
-                    ExercisePanel(exercise)
+                    ExerciseRow(exercise)
                 }
             }
-            item(key = "reactions-header") { SectionHeader(Words.tribute.upl) }
             item(key = "reactions") {
-                ReactionsPanel(
+                ReactionsRow(
                     ui = ui,
                     onPick = viewModel::react,
                     onRetry = viewModel::loadReactions,
                 )
             }
-            item(key = "comments-header") { SectionHeader(Words.remark.upl) }
             when {
                 ui.loading && ui.comments.isEmpty() -> item(key = "comments-loading") {
-                    InkPanel(Modifier.fillMaxWidth()) {
-                        Text(
-                            UiText.themed(R.string.comments_thread_loading, R.string.comments_thread_loading__t).asString(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = ChakraPetch,
-                            color = IronvellumColors.InkMuted,
-                        )
-                    }
+                    SocialStateRow(
+                        icon = Icons.Outlined.Schedule,
+                        message = UiText.themed(R.string.comments_thread_loading, R.string.comments_thread_loading__t).asString(),
+                    )
                 }
                 ui.comments.isEmpty() && err != null -> item(key = "comments-error") {
-                    InkPanel(Modifier.fillMaxWidth()) {
-                        Text(
-                            err,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = IronvellumColors.InkMuted,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        SocialRefreshLink(onClick = { viewModel.load(force = true) }, label = stringResource(R.string.comments_try_again))
-                    }
+                    SocialStateRow(
+                        icon = Icons.Outlined.ErrorOutline,
+                        message = err,
+                        actionLabel = stringResource(R.string.comments_try_again),
+                        onAction = { viewModel.load(force = true) },
+                    )
                 }
                 ui.comments.isEmpty() -> item(key = "comments-empty") {
-                    InkPanel(Modifier.fillMaxWidth()) {
-                        Text(
-                            UiText.themed(R.string.comments_empty, R.string.comments_empty__t).asString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = IronvellumColors.InkMuted,
-                        )
-                    }
+                    SocialStateRow(
+                        icon = Icons.Outlined.ChatBubbleOutline,
+                        message = UiText.themed(R.string.comments_empty, R.string.comments_empty__t).asString(),
+                    )
                 }
                 else -> items(ui.comments, key = { it.id }) { comment ->
                     val mine = comment.userId == ui.myUserId
@@ -651,7 +654,7 @@ private fun WorkoutHeaderPanel(
 ) {
     val workout = ui.workout
     val owner = ui.owner
-    InkPanel(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         if (owner != null) {
             IdentityRow(
                 displayName = owner.name,
@@ -685,21 +688,29 @@ private fun WorkoutHeaderPanel(
         when {
             workout != null -> {
                 val done = workout.exercises.flatMap { it.sets }.filter { it.done }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    WorkoutStat("${done.size}", stringResource(R.string.comments_stat_sets))
-                    WorkoutStat("${done.filter { it.countsReps() }.sumOf { it.reps }}", stringResource(R.string.comments_stat_reps))
-                    WorkoutStat("+${workout.xpAwarded}", stringResource(R.string.comments_stat_xp), IronvellumColors.Emerald)
-                    WorkoutStat("${workout.strengthScore}", stringResource(R.string.comments_stat_strength), IronvellumColors.SovereignGold)
-                }
                 if (workout.note.isNotBlank()) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         workout.note,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = IronvellumColors.InkMuted,
                     )
                 }
+                // One line of figures, as on the feed row, instead of four stat blocks.
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    buildAnnotatedString {
+                        append("${done.size} ${stringResource(R.string.comments_stat_sets)} · ")
+                        append("${done.filter { it.countsReps() }.sumOf { it.reps }} ${stringResource(R.string.comments_stat_reps)} · ")
+                        withStyle(SpanStyle(color = IronvellumColors.SovereignGold, fontWeight = FontWeight.SemiBold)) {
+                            append("+${workout.xpAwarded} ${stringResource(R.string.comments_stat_xp)}")
+                        }
+                        append(" · ${workout.strengthScore} ${stringResource(R.string.comments_stat_strength)}")
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontFamily = ChakraPetch,
+                    color = IronvellumColors.Ink,
+                )
             }
             ui.workoutError != null -> {
                 Spacer(Modifier.height(10.dp))
@@ -717,26 +728,8 @@ private fun WorkoutHeaderPanel(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun WorkoutStat(value: String, label: String, accent: Color = IronvellumColors.Ink) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            fontFamily = ChakraPetch,
-            fontWeight = FontWeight.Bold,
-            color = accent,
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            fontFamily = ChakraPetch,
-            color = IronvellumColors.InkMuted,
-            letterSpacing = IronvellumTracking.InlineLabel,
-        )
+        Spacer(Modifier.height(12.dp))
+        InkDivider()
     }
 }
 
@@ -764,99 +757,77 @@ internal fun AllySet.figure(): String {
 }
 
 @Composable
-private fun ExercisePanel(exercise: AllyExercise) {
-    val sets = exercise.sets.sortedBy { it.setIndex }
-    val done = sets.filter { it.done }
-    val reps = done.filter { it.countsReps() }.sumOf { it.reps }
-    InkPanel(Modifier.fillMaxWidth()) {
+private fun ExerciseRow(exercise: AllyExercise) {
+    val done = exercise.sets.filter { it.done }.sortedBy { it.setIndex }
+    val art = ExerciseArtIndex.forName(exercise.name)
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                exercise.name.uppercase(),
-                style = MaterialTheme.typography.titleSmall,
-                fontFamily = ChakraPetch,
-                fontWeight = FontWeight.SemiBold,
-                color = IronvellumColors.SystemGreen,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Text(
-                UiText.plural(R.plurals.common_sets_count, done.size).asString() +
-                    if (reps > 0) " · " + UiText.plural(R.plurals.common_reps_count, reps).asString() else "",
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = ChakraPetch,
-                color = IronvellumColors.InkMuted,
-                letterSpacing = IronvellumTracking.InlineLabel,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        // A wrapping strip, not a bar per set: same shape as the local detail screen.
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            sets.forEach { SetChip(it) }
-        }
-    }
-}
-
-@Composable
-private fun SetChip(set: AllySet) {
-    Column(
-        Modifier
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(if (set.done) IronvellumColors.VaultHigh else Color.Transparent)
-            .inkBorder(if (set.done) IronvellumColors.Emerald.copy(alpha = 0.35f) else IronvellumColors.Rune, MaterialTheme.shapes.extraSmall, 1.dp)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-    ) {
-        Text(
-            set.figure(),
-            style = MaterialTheme.typography.labelLarge,
-            fontFamily = ChakraPetch,
-            fontWeight = FontWeight.Bold,
-            color = if (set.done) IronvellumColors.Ink else IronvellumColors.InkMuted,
-            maxLines = 1,
-            softWrap = false,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                // Completed sets get the emerald diamond; skipped ones stay bare.
-                if (set.done) "\u25C6 ${set.setIndex + 1}" else "\u25C7 ${set.setIndex + 1}",
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = ChakraPetch,
-                color = if (set.done) IronvellumColors.EmeraldText else IronvellumColors.InkMuted,
-                letterSpacing = IronvellumTracking.InlineLabel,
-                maxLines = 1,
-                softWrap = false,
-            )
-            if (set.modifiers.isNotBlank()) {
+            Box(Modifier.size(48.dp)) { if (art != null) ExerciseDrawing(art, Modifier.fillMaxSize()) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    " · ${set.modifiers.uppercase()}",
-                    style = MaterialTheme.typography.labelSmall,
+                    exercise.name,
+                    style = MaterialTheme.typography.titleSmall,
                     fontFamily = ChakraPetch,
-                    color = IronvellumColors.SovereignGold,
-                    letterSpacing = IronvellumTracking.InlineLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.SemiBold,
+                    color = IronvellumColors.Ink,
+                )
+                // One line of figures; a modifier such as a warm-up rides on its set. Skipped sets are not shown,
+                // like the feed's counts, which only add up completed ones.
+                Text(
+                    done.joinToString(" · ") { set ->
+                        set.figure() + if (set.modifiers.isNotBlank()) " ${set.modifiers.lowercase()}" else ""
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = IronvellumColors.InkMuted,
                 )
             }
         }
+        InkDivider()
     }
 }
 
-/** The lifter's own reaction control, then everyone who reacted. Anyone who can see the workout can read the list. */
+/**
+ * The reaction buttons with counts, and who reacted as one text link ("Jonas, Priya +9") that opens the full list in a
+ * sheet. Anyone who can see the workout can read the list.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReactionsPanel(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry: () -> Unit) {
+private fun ReactionsRow(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry: () -> Unit) {
     val likers = ui.likers
-    InkPanel(Modifier.fillMaxWidth()) {
-        if (ui.myUserId != null && ui.reactionCounts != null) {
-            ReactionPicker(current = ui.myReaction, counts = ui.reactionCounts, onPick = onPick)
+    var showWho by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (ui.myUserId != null && ui.reactionCounts != null) {
+                Box(Modifier.weight(1f)) {
+                    ReactionPicker(current = ui.myReaction, counts = ui.reactionCounts, onPick = onPick)
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (!likers.isNullOrEmpty()) {
+                val first = likers.take(2).joinToString(", ") { it.displayName.substringBefore(' ') }
+                val more = likers.size - 2
+                Text(
+                    if (more > 0) "$first +$more" else first,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = ChakraPetch,
+                    color = IronvellumColors.InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .widthIn(max = 160.dp)
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { showWho = true }
+                        .padding(start = 12.dp)
+                        .wrapContentHeight(),
+                )
+            }
         }
         ui.reactionError?.let {
-            Spacer(Modifier.height(6.dp))
             Text(
                 UiText.themed(R.string.comments_reaction_error, R.string.comments_reaction_error__t, it).asString(),
                 style = MaterialTheme.typography.labelSmall,
@@ -864,13 +835,13 @@ private fun ReactionsPanel(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry:
                 color = IronvellumColors.DangerRed,
             )
         }
-        Spacer(Modifier.height(10.dp))
         when {
-            likers == null && ui.likersError != null -> {
-                SocialErrorBanner(ui.likersError.asString())
-                Spacer(Modifier.height(4.dp))
-                SocialRefreshLink(onClick = onRetry, label = stringResource(R.string.comments_try_again))
-            }
+            likers == null && ui.likersError != null -> SocialStateRow(
+                icon = Icons.Outlined.ErrorOutline,
+                message = ui.likersError.asString(),
+                actionLabel = stringResource(R.string.comments_try_again),
+                onAction = onRetry,
+            )
             likers == null -> Text(
                 UiText.themed(R.string.comments_reactions_loading, R.string.comments_reactions_loading__t).asString(),
                 style = MaterialTheme.typography.bodySmall,
@@ -882,31 +853,39 @@ private fun ReactionsPanel(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry:
                 style = MaterialTheme.typography.bodySmall,
                 color = IronvellumColors.InkMuted,
             )
-            else -> {
-                Text(
-                    UiText.themed(R.string.comments_reactions_who, R.string.comments_reactions_who__t).asString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = ChakraPetch,
-                    color = IronvellumColors.EmeraldBright,
-                    letterSpacing = IronvellumTracking.InlineLabel,
-                )
-                likers.forEach { liker ->
+        }
+        InkDivider()
+    }
+    if (showWho && !likers.isNullOrEmpty()) {
+        ModalBottomSheet(
+            onDismissRequest = { showWho = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            shape = MaterialTheme.shapes.extraSmall,
+            containerColor = IronvellumColors.VaultHigh,
+            contentColor = IronvellumColors.Ink,
+            dragHandle = null,
+        ) {
+            LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                item {
+                    Text(
+                        UiText.themed(R.string.comments_reactions_who, R.string.comments_reactions_who__t).asString() + " · ${likers.size}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = ChakraPetch,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(vertical = 16.dp).semantics { heading() },
+                    )
+                }
+                items(likers, key = { it.userId }) { liker ->
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        liker.reaction?.let { reaction ->
-                            Icon(
-                                reaction.glyph(),
-                                contentDescription = reaction.displayName(),
-                                tint = IronvellumColors.SovereignGold,
-                                modifier = Modifier.padding(end = 8.dp).size(16.dp),
-                            )
-                        }
+                        LifterAvatar(displayName = liker.displayName, size = 32.dp)
                         Text(
                             liker.displayName,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontFamily = ChakraPetch,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
                             color = IronvellumColors.Ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -917,8 +896,17 @@ private fun ReactionsPanel(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry:
                             style = MaterialTheme.typography.labelSmall,
                             color = IronvellumColors.InkMuted,
                         )
+                        liker.reaction?.let { reaction ->
+                            Icon(
+                                reaction.glyph(),
+                                contentDescription = reaction.displayName(),
+                                tint = IronvellumColors.SovereignGold,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
+                item { Spacer(Modifier.height(24.dp)) }
             }
         }
     }
@@ -934,7 +922,10 @@ private fun CommentRow(
     onDelete: () -> Unit,
     onReport: () -> Unit,
 ) {
-    InkPanel(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.padding(top = 8.dp)) { LifterAvatar(displayName = comment.authorName.ifBlank { Words.lifter.u }, size = 36.dp) }
+        Column(Modifier.weight(1f)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -970,7 +961,11 @@ private fun CommentRow(
             comment.body,
             style = MaterialTheme.typography.bodyMedium,
             color = IronvellumColors.Ink,
+            modifier = Modifier.padding(bottom = 12.dp),
         )
+        }
+      }
+      InkDivider()
     }
 }
 

@@ -5564,7 +5564,6 @@
     <string name="comments_unknown_failure">Erreur inconnue</string>
     <string name="comments_you">Toi</string>
     <string name="comments_report_sent">Signalement envoyé — merci.</string>
-    <string name="comments_work_header">LE TRAVAIL</string>
     <string name="comments_work_empty">Aucune série n\'a été partagée avec cette séance.</string>
     <string name="comments_work_empty__t">Aucune série n\'a été partagée avec cette épreuve.</string>
     <string name="comments_thread_loading">Chargement de la discussion…</string>

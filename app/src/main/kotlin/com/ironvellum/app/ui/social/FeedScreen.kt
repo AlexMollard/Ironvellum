@@ -727,7 +727,10 @@ private fun FeedCard(
                 if (!isMe) {
                     // The one offer is a chip; a settled state is plain muted text.
                     when (ally) {
-                        AllyState.None -> InkChip(label = UiText.themed(R.string.feed_add_ally_button, R.string.feed_add_ally_button__t).asString(), icon = Icons.Outlined.PersonAdd) { onAddAlly(entry.userId) }
+                        AllyState.None -> SocialRefreshLink(
+                            onClick = { onAddAlly(entry.userId) },
+                            label = UiText.themed(R.string.feed_add_ally_button, R.string.feed_add_ally_button__t).asString(),
+                        )
                         AllyState.Pending, AllyState.Incoming -> AllyNote(stringResource(R.string.feed_ally_pending))
                         AllyState.Ally -> AllyNote(Words.ally.c)
                     }
