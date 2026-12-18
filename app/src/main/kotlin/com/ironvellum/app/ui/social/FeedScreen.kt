@@ -833,7 +833,6 @@ private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onP
 
 @Composable
 internal fun ReactionPicker(current: Reaction?, counts: Map<Reaction, Int>?, onPick: (Reaction?) -> Unit) {
-    InkDivider(Modifier.padding(top = 4.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         ReactionChoices(current, counts, onPick)
         Spacer(Modifier.weight(1f))

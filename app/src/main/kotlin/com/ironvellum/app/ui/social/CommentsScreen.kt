@@ -12,6 +12,7 @@ import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.components.PushedHeader
 import com.ironvellum.app.domain.ExerciseArtIndex
+import androidx.compose.foundation.layout.PaddingValues
 import com.ironvellum.app.ui.components.ExerciseDrawing
 import com.ironvellum.app.ui.components.InkDivider
 import androidx.compose.foundation.layout.Box
@@ -486,6 +487,7 @@ internal fun CommentsScreen(
         val err = ui.error?.asString()
         LazyColumn(
             state = listState,
+            contentPadding = PaddingValues(bottom = 12.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             item(key = "workout") {
@@ -556,7 +558,8 @@ internal fun CommentsScreen(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        InkDivider()
+        Spacer(Modifier.height(10.dp))
         ui.actionError?.let {
             SocialErrorBanner(it.asString())
             Spacer(Modifier.height(6.dp))
@@ -580,7 +583,7 @@ internal fun CommentsScreen(
                 colors = ironvellumFieldColors(),
                 value = ui.draft,
                 onValueChange = viewModel::onDraft,
-                label = { Text(Words.remark.c) },
+                placeholder = { Text(Words.remark.c, color = IronvellumColors.InkMuted) },
                 maxLines = 4,
                 modifier = Modifier.weight(1f),
             )
@@ -605,13 +608,18 @@ internal fun CommentsScreen(
                 }
             }
         }
-        Text(
-            "${ui.draft.length} / ${WireLimits.COMMENT_MAX}",
-            style = MaterialTheme.typography.labelSmall,
-            fontFamily = ChakraPetch,
-            color = if (ui.draft.length >= WireLimits.COMMENT_MAX) IronvellumColors.SovereignGold else IronvellumColors.InkMuted,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp),
-        )
+        // The count only matters once you are typing; an empty box does not need a limit under it.
+        if (ui.draft.isNotEmpty()) {
+            Text(
+                "${ui.draft.length} / ${WireLimits.COMMENT_MAX}",
+                style = MaterialTheme.typography.labelSmall,
+                fontFamily = ChakraPetch,
+                color = if (ui.draft.length >= WireLimits.COMMENT_MAX) IronvellumColors.SovereignGold else IronvellumColors.InkMuted,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                textAlign = TextAlign.End,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
     }
 
     confirmDelete?.let { comment ->
@@ -822,7 +830,7 @@ private fun ReactionsRow(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry: (
                         .widthIn(max = 160.dp)
                         .heightIn(min = 48.dp)
                         .clickable(role = Role.Button) { showWho = true }
-                        .padding(start = 12.dp)
+                        .padding(start = 20.dp)
                         .wrapContentHeight(),
                 )
             }
@@ -922,9 +930,9 @@ private fun CommentRow(
     onDelete: () -> Unit,
     onReport: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.padding(top = 8.dp)) { LifterAvatar(displayName = comment.authorName.ifBlank { Words.lifter.u }, size = 36.dp) }
+    Column(Modifier.fillMaxWidth()) {
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.padding(top = 6.dp)) { LifterAvatar(displayName = comment.authorName.ifBlank { Words.lifter.u }, size = 36.dp) }
         Column(Modifier.weight(1f)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -961,7 +969,7 @@ private fun CommentRow(
             comment.body,
             style = MaterialTheme.typography.bodyMedium,
             color = IronvellumColors.Ink,
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier.padding(bottom = 16.dp),
         )
         }
       }

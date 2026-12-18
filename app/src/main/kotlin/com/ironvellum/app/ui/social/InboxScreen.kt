@@ -24,6 +24,15 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -339,23 +348,16 @@ internal fun InboxScreen(
         Column(Modifier.fillMaxSize()) {
             val err = ui.error?.asString()
             when {
-                !ui.loaded -> InkPanel(Modifier.fillMaxWidth()) {
-                    Text(
-                        UiText.themed(R.string.inbox_loading, R.string.inbox_loading__t).asString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontFamily = ChakraPetch,
-                        color = IronvellumColors.InkMuted,
-                    )
-                }
-                ui.items.isEmpty() && err != null -> InkPanel(Modifier.fillMaxWidth()) {
-                    Text(
-                        err,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = IronvellumColors.InkMuted,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    SocialRefreshLink(onClick = { viewModel.open(force = true) }, label = stringResource(R.string.inbox_try_again))
-                }
+                !ui.loaded -> SocialStateRow(
+                    icon = Icons.Outlined.Schedule,
+                    message = UiText.themed(R.string.inbox_loading, R.string.inbox_loading__t).asString(),
+                )
+                ui.items.isEmpty() && err != null -> SocialStateRow(
+                    icon = Icons.Outlined.ErrorOutline,
+                    message = err,
+                    actionLabel = stringResource(R.string.inbox_try_again),
+                    onAction = { viewModel.open(force = true) },
+                )
                 else -> {
                     if (err != null) {
                         SocialErrorBanner(Lines.inboxStale(err))
@@ -441,9 +443,8 @@ private fun InboxRows(
     onOpenComments: (String, String, String) -> Unit,
     viewModel: InboxViewModel,
 ) {
-    InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        items.forEachIndexed { index, item ->
-            if (index > 0) InkDivider()
+    Column(Modifier.fillMaxWidth()) {
+        items.forEach { item ->
             val request = RequestIdentity(item.actorId, item.occurredAtMs, (item as? InboxItem.FriendRequest)?.createdAt ?: Instant.ofEpochMilli(item.occurredAtMs).toString())
             InboxRow(
                 item = item,
@@ -458,6 +459,7 @@ private fun InboxRows(
                 onAccept = { viewModel.accept(request) },
                 onDecline = { viewModel.decline(request, item.actorName.ifBlank { "${Words.lifter.cat}" }) },
             )
+            InkDivider()
         }
     }
 }
@@ -534,41 +536,37 @@ private fun InboxRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            // Unread = a 3dp emerald bar down the row's edge, as the live session marks the open exercise.
+            .then(if (unread) Modifier.drawBehind { drawRect(IronvellumColors.Emerald, Offset.Zero, Size(3.dp.toPx(), size.height)) } else Modifier)
             .then(if (open != null) Modifier.clickable(role = Role.Button, onClick = open) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            // The bar is the only unread cue a screen reader could miss.
+            .semantics { if (unread) stateDescription = unreadDescription }
+            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Unread = a primary-accent dot on the glyph and a bolder name; the glyph stays muted
-        // either way, so the new ones stand out without a second colour.
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
             Icon(
                 icon,
                 contentDescription = null,
-                tint = IronvellumColors.InkMuted,
+                tint = if (unread) IronvellumColors.EmeraldText else IronvellumColors.InkMuted,
                 modifier = Modifier.size(20.dp),
             )
-            if (unread) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(7.dp)
-                        .clip(DotShape)
-                        .background(IronvellumColors.Emerald)
-                        // The dot is the only unread cue a screen reader could miss.
-                        .semantics { contentDescription = unreadDescription },
-                )
-            }
         }
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Who and what in one sentence: the name in ink, the rest muted.
                 Text(
-                    item.actorName.ifBlank { "${Words.lifter.cat}" },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontFamily = ChakraPetch,
-                    fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
-                    color = IronvellumColors.Ink,
-                    maxLines = 1,
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = IronvellumColors.Ink, fontWeight = FontWeight.SemiBold)) {
+                            append(item.actorName.ifBlank { "${Words.lifter.cat}" })
+                        }
+                        append(" ")
+                        append(line.asString())
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = IronvellumColors.InkMuted,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -580,13 +578,6 @@ private fun InboxRow(
                     maxLines = 1,
                 )
             }
-            Text(
-                line.asString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = IronvellumColors.InkMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
             val remark = (item as? InboxItem.NewComment)?.body ?: (item as? InboxItem.NewReply)?.body
             if (!remark.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))

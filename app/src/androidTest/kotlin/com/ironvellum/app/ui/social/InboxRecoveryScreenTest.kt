@@ -137,10 +137,11 @@ class InboxRecoveryScreenTest {
             }
         }
         listOf("Removed Person", "Left Person", "Keeper Person").forEach {
-            compose.onNodeWithText(it).assertHasNoClickAction()
+            // The name opens the row's sentence ("Removed Person left ..."), so match a part of the text.
+            compose.onNodeWithText(it, substring = true).assertHasNoClickAction()
         }
-        compose.onNodeWithText("Joined Person").assertHasClickAction()
-        compose.onNodeWithText("Goal Person").assertHasClickAction()
+        compose.onNodeWithText("Joined Person", substring = true).assertHasClickAction()
+        compose.onNodeWithText("Goal Person", substring = true).assertHasClickAction()
     }
 
     @Test fun outgoingNamesAreScopedByBackendOwnerAndRecipient() {
