@@ -25,6 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import com.ironvellum.app.ui.components.IronvellumDialog
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -285,7 +290,36 @@ internal fun LifterScreen(
     ) {
         Spacer(Modifier.height(18.dp))
 
-        PushedHeader(Words.folio.c, onBack)
+        PushedHeader(Words.folio.c, onBack, actions = {
+            if (canManage) {
+                // The rare, heavy actions live behind one quiet menu instead of a list under the record.
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.session_menu_description, resolvedName.ifBlank { Words.lifter.u }),
+                            tint = IronvellumColors.InkMuted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        if (ui.allyState == AllyState.Ally) DropdownMenuItem(
+                            text = { Text(UiText.themed(R.string.lifter_remove_ally_label, R.string.lifter_remove_ally_label__t).asString()) },
+                            onClick = { open = false; if (!ui.actionBusy) confirmRemove = true },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.lifter_block_label), color = IronvellumColors.DangerRed) },
+                            onClick = { open = false; if (!ui.actionBusy) confirmBlock = true },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.lifter_report_label), color = IronvellumColors.DangerRed) },
+                            onClick = { open = false; if (!ui.actionBusy) reporting = true },
+                        )
+                    }
+                }
+            }
+        })
         // The ally state sits beside the name: the one offer ("Add ally") is a chip, the
         // settled states are InkMuted text so they never read as a button. Unknown until the
         // friends read answers: nothing is shown, never a premature offer.
@@ -478,11 +512,6 @@ internal fun LifterScreen(
                 )
                 InkDivider()
             }
-            if (ui.allyState == AllyState.Ally) {
-                ManageRow(UiText.themed(R.string.lifter_remove_ally_label, R.string.lifter_remove_ally_label__t).asString(), IronvellumColors.Ink) { if (!ui.actionBusy) confirmRemove = true }
-            }
-            ManageRow(stringResource(R.string.lifter_block_label), IronvellumColors.DangerRed) { if (!ui.actionBusy) confirmBlock = true }
-            ManageRow(stringResource(R.string.lifter_report_label), IronvellumColors.DangerRed) { if (!ui.actionBusy) reporting = true }
             ui.notice?.let {
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -583,13 +612,4 @@ private fun AllyStatus(label: String, check: Boolean) {
         }
         Text(label, style = MaterialTheme.typography.labelMedium, color = IronvellumColors.InkMuted)
     }
-}
-
-/** One plain end-of-list action: a 52dp row with no chevron, [color] Ink or DangerRed, a rule beneath. */
-@Composable
-private fun ManageRow(label: String, color: Color, onClick: () -> Unit) {
-    TapRow(onClickLabel = label, onClick = onClick) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = color)
-    }
-    InkDivider()
 }
