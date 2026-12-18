@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.MilitaryTech
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Refresh
@@ -432,24 +433,20 @@ fun FeedScreen(
 
 @Composable
 private fun LoadingPanel() {
-    InkPanel(Modifier.fillMaxWidth()) {
-        Text(
-            UiText.themed(R.string.feed_loading, R.string.feed_loading__t).asString(),
-            style = MaterialTheme.typography.bodyMedium,
-            fontFamily = ChakraPetch,
-            color = IronvellumColors.InkMuted,
-        )
-    }
+    SocialStateRow(
+        icon = Icons.Outlined.Schedule,
+        message = UiText.themed(R.string.feed_loading, R.string.feed_loading__t).asString(),
+    )
 }
 
 @Composable
 private fun EmptyFeed(onRefresh: () -> Unit, onFindFriend: (() -> Unit)?) {
-    Text(
-        UiText.themed(R.string.feed_empty, R.string.feed_empty__t).asString(),
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.PersonAdd,
+        message = UiText.themed(R.string.feed_empty, R.string.feed_empty__t).asString(),
+        actionLabel = stringResource(R.string.feed_check_again),
+        onAction = onRefresh,
     )
-    SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.feed_check_again))
     onFindFriend?.let {
         InkChip(label = UiText.themed(R.string.social_find_friend, R.string.social_find_friend__t).asString(), icon = Icons.Outlined.PersonAdd, onClick = it)
     }
@@ -473,12 +470,12 @@ internal fun SocialErrorBanner(message: String) {
 
 @Composable
 private fun ErrorPanel(reason: String, onRetry: () -> Unit) {
-    Text(
-        Lines.refused(reason),
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.ErrorOutline,
+        message = Lines.refused(reason),
+        actionLabel = stringResource(R.string.feed_try_again),
+        onAction = onRetry,
     )
-    SocialRefreshLink(onClick = onRetry, label = stringResource(R.string.feed_try_again))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1017,6 +1014,42 @@ private fun stamp(ms: Long): String {
     val relative = relativeTime(ms)
     val absolute = formatDate(ms)
     return if (relative == formatDate(ms, "MMM d")) absolute else "$relative · $absolute"
+}
+
+/**
+ * An empty, failed or loading state: one plain row between two rules, an icon, one muted line and one
+ * text action. The same row on the feed, the inbox and every board, so none of them reads as a card.
+ */
+@Composable
+internal fun SocialStateRow(
+    icon: ImageVector,
+    message: String,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth()) {
+        InkDivider()
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = IronvellumColors.InkMuted, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                if (title != null) Text(
+                    title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = IronvellumColors.Ink,
+                )
+                Text(message, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
+            }
+            if (actionLabel != null && onAction != null) SocialRefreshLink(onClick = onAction, label = actionLabel)
+        }
+        InkDivider()
+    }
 }
 
 @Composable

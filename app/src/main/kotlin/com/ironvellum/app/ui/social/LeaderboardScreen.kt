@@ -22,6 +22,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -608,34 +611,33 @@ fun BoardScreen(
 
 @Composable
 private fun LoadingLine() {
-    Text(
-        UiText.themed(R.string.acct_board_loading, R.string.acct_board_loading__t).asString(),
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.Schedule,
+        message = UiText.themed(R.string.acct_board_loading, R.string.acct_board_loading__t).asString(),
     )
 }
 
 @Composable
 private fun EmptyBoard(recentWorkoutXp: Boolean, onRefresh: () -> Unit) {
-    Text(
-        if (recentWorkoutXp) UiText.themed(R.string.acct_workout_xp_empty, R.string.acct_workout_xp_empty__t).asString()
-        else UiText.themed(R.string.acct_board_empty, R.string.acct_board_empty__t).asString(),
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
-    )
     // Kept explicitly: an empty board has nothing to pull down on.
-    SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_retry_link))
+    SocialStateRow(
+        icon = Icons.Outlined.EmojiEvents,
+        message = if (recentWorkoutXp) UiText.themed(R.string.acct_workout_xp_empty, R.string.acct_workout_xp_empty__t).asString()
+        else UiText.themed(R.string.acct_board_empty, R.string.acct_board_empty__t).asString(),
+        actionLabel = stringResource(R.string.acct_retry_link),
+        onAction = onRefresh,
+    )
 }
 
 /** Load failed with nothing on the board: one muted line and one clean retry. */
 @Composable
 private fun ErrorPanel(error: UiText?, onRefresh: () -> Unit) {
-    Text(
-        error?.asString() ?: Lines.leaderboardUnread,
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.ErrorOutline,
+        message = error?.asString() ?: Lines.leaderboardUnread,
+        actionLabel = stringResource(R.string.acct_retry_link),
+        onAction = onRefresh,
     )
-    SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_retry_link))
 }
 
 @Composable
@@ -1093,23 +1095,23 @@ private fun MusterBoard(
 /** The muster fetch failed with nothing to show: one muted line and one clean retry. */
 @Composable
 private fun MusterErrorPanel(message: String?, onRefresh: () -> Unit) {
-    Text(
-        message ?: Lines.veilBoardUnread,
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.ErrorOutline,
+        message = message ?: Lines.veilBoardUnread,
+        actionLabel = stringResource(R.string.acct_retry_link),
+        onAction = onRefresh,
     )
-    SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_retry_link))
 }
 
 /** The muster board answered, but no lifter has banked essence yet. */
 @Composable
 private fun MusterEmptyPanel(onRefresh: () -> Unit) {
-    Text(
-        Lines.noVeilEchoes,
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.EmojiEvents,
+        message = Lines.noVeilEchoes,
+        actionLabel = stringResource(R.string.acct_check_again_link),
+        onAction = onRefresh,
     )
-    SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_check_again_link))
 }
 
 /** Thousands-separated essence, e.g. 12,480. */
@@ -1287,10 +1289,10 @@ private fun BoardPickerRow(lift: Lift, isSelected: Boolean, ranked: Int, onClick
 /** The board answered, but nobody is ranked on it in this window. */
 @Composable
 private fun LiftEmptyPanel(onRefresh: () -> Unit) {
-    Text(
-        Lines.claimStanding,
-        style = MaterialTheme.typography.bodySmall,
-        color = IronvellumColors.InkMuted,
+    SocialStateRow(
+        icon = Icons.Outlined.EmojiEvents,
+        message = Lines.claimStanding,
+        actionLabel = stringResource(R.string.acct_check_again_link),
+        onAction = onRefresh,
     )
-    SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_check_again_link))
 }

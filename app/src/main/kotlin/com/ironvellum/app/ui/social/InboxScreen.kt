@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Handshake
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -463,21 +464,11 @@ private fun InboxRows(
 
 @Composable
 private fun EmptyInbox() {
-    // One quiet plate, the same card the list would sit in: a plain title and one muted line.
-    InkPanel(Modifier.fillMaxWidth()) {
-        Text(
-            UiText.themed(R.string.inbox_empty_title, R.string.inbox_empty_title__t).asString(),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = IronvellumColors.Ink,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            UiText.themed(R.string.inbox_empty_body, R.string.inbox_empty_body__t).asString(),
-            style = MaterialTheme.typography.bodySmall,
-            color = IronvellumColors.InkMuted,
-        )
-    }
+    SocialStateRow(
+        icon = Icons.Outlined.NotificationsNone,
+        title = UiText.themed(R.string.inbox_empty_title, R.string.inbox_empty_title__t).asString(),
+        message = UiText.themed(R.string.inbox_empty_body, R.string.inbox_empty_body__t).asString(),
+    )
 }
 
 @Composable
