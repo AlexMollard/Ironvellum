@@ -749,9 +749,12 @@ private fun WorkoutHeaderPanel(
             }
             ui.workoutError != null -> {
                 Spacer(Modifier.height(10.dp))
-                SocialErrorBanner(ui.workoutError.asString())
-                Spacer(Modifier.height(4.dp))
-                SocialRefreshLink(onClick = onRetry, label = stringResource(R.string.comments_try_again))
+                SocialStateRow(
+                    icon = Icons.Outlined.ErrorOutline,
+                    message = ui.workoutError.asString(),
+                    actionLabel = stringResource(R.string.comments_try_again),
+                    onAction = onRetry,
+                )
             }
             else -> {
                 Spacer(Modifier.height(8.dp))
@@ -763,8 +766,11 @@ private fun WorkoutHeaderPanel(
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
-        InkDivider()
+        // The failure row draws its own rules.
+        if (ui.workout != null || ui.workoutError == null) {
+            Spacer(Modifier.height(12.dp))
+            InkDivider()
+        }
     }
 }
 

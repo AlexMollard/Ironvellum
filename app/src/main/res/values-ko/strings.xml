@@ -3331,7 +3331,6 @@
     <string name="sharecard_copy_button">복사</string>
     <string name="sharecard_copied_button">복사됨</string>
     <string name="sharecard_share_button">공유</string>
-    <string name="sharecard_close_button">닫기</string>
     <string name="daily_link_prompt">Health Connect를 연결하면 일별 기록이 여기에 표시돼요.</string>
     <string name="daily_ghost_steps">걸음 수</string>
     <string name="daily_ghost_sleep">수면</string>
@@ -6189,8 +6188,8 @@
     <string name="local_ai_raw_save">사본 저장</string>
     <string name="local_ai_raw_save__t">사본 저장</string>    <string name="manual_deload_week_off">이번 주 디로드</string>
     <string name="manual_deload_week_off__t">이번 주 디로드</string>
-    <string name="manual_deload_week_description">일요일까지 무게와 세트를 줄입니다. 저장된 루틴은 변경되지 않습니다.</string>
-    <string name="manual_deload_week_description__t">일요일까지 무게와 세트를 줄입니다. 저장된 의식은 변경되지 않습니다.</string>
+    <string name="manual_deload_week_description">일요일까지 무게를 줄이고, 맨몸 운동은 세트를 하나 줄입니다. 저장된 루틴은 변경되지 않습니다.</string>
+    <string name="manual_deload_week_description__t">일요일까지 무게를 줄이고, 맨몸 운동은 세트를 하나 줄입니다. 저장된 의식은 변경되지 않습니다.</string>
     <string name="manual_deload_workout">디로드로 시작</string>
     <string name="manual_deload_workout__t">가벼운 의식으로 시작</string>
     <string name="manual_deload_session_title">디로드 · %1$s</string>

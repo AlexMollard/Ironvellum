@@ -165,7 +165,6 @@ fun ShareCardDialog(
                     )
                     IronvellumButton(
                         label = stringResource(R.string.sharecard_share_button),
-                        gold = true,
                         onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
@@ -178,8 +177,8 @@ fun ShareCardDialog(
                 }
             }
         },
+        // Back, a tap outside or a swipe down closes the sheet; a bare Close link added nothing.
         confirmButton = {},
-        dismissButton = { IronvellumButton(stringResource(R.string.sharecard_close_button), quiet = true, onClick = onDismiss) },
     )
 }
 

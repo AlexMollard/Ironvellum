@@ -3331,7 +3331,6 @@
     <string name="sharecard_copy_button">复制</string>
     <string name="sharecard_copied_button">已复制</string>
     <string name="sharecard_share_button">分享</string>
-    <string name="sharecard_close_button">关闭</string>
     <string name="daily_link_prompt">连接 Health Connect 后，每日数据会显示在这里。</string>
     <string name="daily_ghost_steps">步数</string>
     <string name="daily_ghost_sleep">睡眠</string>
@@ -6189,8 +6188,8 @@
     <string name="local_ai_raw_save">保存副本</string>
     <string name="local_ai_raw_save__t">保存副本</string>    <string name="manual_deload_week_off">本周减量</string>
     <string name="manual_deload_week_off__t">本周减量</string>
-    <string name="manual_deload_week_description">周日前减轻负重并减少组数。已保存的例程不会改变。</string>
-    <string name="manual_deload_week_description__t">周日前减轻负重并减少组数。已保存的仪式不会改变。</string>
+    <string name="manual_deload_week_description">周日前减轻负重，自重动作少做一组。已保存的例程不会改变。</string>
+    <string name="manual_deload_week_description__t">周日前减轻负重，自重动作少做一组。已保存的仪式不会改变。</string>
     <string name="manual_deload_workout">以减量训练开始</string>
     <string name="manual_deload_workout__t">以轻量仪式开始</string>
     <string name="manual_deload_session_title">减量 · %1$s</string>

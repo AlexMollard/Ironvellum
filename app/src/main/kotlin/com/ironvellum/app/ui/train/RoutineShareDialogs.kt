@@ -137,13 +137,15 @@ internal fun ImportRoutineDialog(
                         color = IronvellumColors.Ink,
                     )
                 }
+                Spacer(Modifier.height(4.dp))
+                // Always shown so the sheet says what the code is for; it wakes once the code decodes.
+                IronvellumButton(
+                    label = UiText.themed(R.string.routineshare_add_button, R.string.routineshare_add_button__t).asString(),
+                    onClick = { if (workouts != null) onImport(workouts, false) },
+                    enabled = workouts != null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (workouts != null) {
-                    Spacer(Modifier.height(4.dp))
-                    IronvellumButton(
-                        label = UiText.themed(R.string.routineshare_add_button, R.string.routineshare_add_button__t).asString(),
-                        onClick = { onImport(workouts, false) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                     // Nothing to replace on an empty board; "Add" already
                     // covers it, and a confirm about deleting 0 workouts is noise.
                     if (currentWorkouts > 0) {

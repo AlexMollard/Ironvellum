@@ -1102,8 +1102,6 @@ fun SessionScreen(
     var undoSerial by remember { mutableIntStateOf(0) }
     // An exercise with logged sets asks before it goes; one with none just offers Undo.
     var confirmRemoveExercise by remember { mutableStateOf<Int?>(null) }
-    // The docked footer's height as drawn, so the Undo bar always sits just above it however tall the rest bar is.
-    var footerPx by remember { mutableIntStateOf(0) }
     // The set just logged, whose effort the strip asks for (when Settings turns that on); the next set logged takes it over.
     var effortFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var gainSerial by rememberSaveable { mutableIntStateOf(0) }
@@ -1532,10 +1530,37 @@ fun SessionScreen(
     }
     val expanded = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() >= 840.dp }
 
+    /** The undo for the last log, removal, ramp or added exercise, while one is on offer. */
+    @Composable
+    fun SessionUndo(modifier: Modifier) {
+        val prompt = undo ?: return
+        UndoBar(
+            message = prompt.message.asString(),
+            onUndo = {
+                when (prompt) {
+                    is UndoPrompt.Logged -> undoLog(prompt)
+                    is UndoPrompt.Removed -> {
+                        viewModel.restoreSets(prompt.removed)
+                        undo = null
+                    }
+                    is UndoPrompt.Ramp -> {
+                        viewModel.removeSets(prompt.setIds)
+                        undo = null
+                    }
+                    is UndoPrompt.Added -> {
+                        // The movement just added is the last block holding it.
+                        blocks.lastOrNull { it.exerciseId == prompt.exerciseId }?.let { viewModel.removeExercise(it.key) { } }
+                        undo = null
+                    }
+                }
+            },
+            modifier = modifier,
+        )
+    }
+
     @Composable
     fun SessionFooter() {
         TrialFooter(
-            modifier = Modifier.onSizeChanged { footerPx = if (expanded) 0 else it.height },
             allLogged = allLogged,
             rest = rest,
             nextSetNumber = activeSet?.workingNumber(ui.sets),
@@ -1867,6 +1892,7 @@ fun SessionScreen(
                                     ?.first?.exerciseName,
                                 onSuperset = { viewModel.linkWithNext(block.key) },
                                 effortSetId = underRowEffort?.id,
+                                dockEffortSetId = effortSet?.takeIf { restChipsOn }?.id,
                                 onRpe = { set, rpe -> viewModel.setRpe(set.id, rpe) },
                                 hints = if (metric == ExerciseMetric.REPS || metric == ExerciseMetric.HOLD) {
                                     val scheme = schemes[block.key]
@@ -1998,7 +2024,12 @@ fun SessionScreen(
                 }
                 }
             }
-            if (!expanded) SessionFooter()
+            if (!expanded) {
+                // Above the dock, in the layout rather than over it: the list gives up the room for a moment
+                // instead of having its last rows covered.
+                SessionUndo(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                SessionFooter()
+            }
             }
             if (expanded) {
                 Column(
@@ -2039,33 +2070,8 @@ fun SessionScreen(
             }
             }
         }
-        undo?.let { prompt ->
-            UndoBar(
-                message = prompt.message.asString(),
-                onUndo = {
-                    when (prompt) {
-                        is UndoPrompt.Logged -> undoLog(prompt)
-                        is UndoPrompt.Removed -> {
-                            viewModel.restoreSets(prompt.removed)
-                            undo = null
-                        }
-                        is UndoPrompt.Ramp -> {
-                            viewModel.removeSets(prompt.setIds)
-                            undo = null
-                        }
-                        is UndoPrompt.Added -> {
-                            // The movement just added is the last block holding it.
-                            blocks.lastOrNull { it.exerciseId == prompt.exerciseId }?.let { viewModel.removeExercise(it.key) { } }
-                            undo = null
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = with(LocalDensity.current) { footerPx.toDp() } + 8.dp),
-            )
-        }
+        // Wide screens float it over the list's foot; the phone layout sets it above the dock instead.
+        if (expanded) SessionUndo(Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 8.dp))
         // Last child, so nothing above it (the Undo bar included) can take a touch while locked.
         if (locked) {
             PocketLockOverlay(
@@ -3197,6 +3203,8 @@ internal fun OpenExerciseCard(
     onPlates: (() -> Unit)? = null,
     /** The logged set the effort strip sits under (live trial, right after a tick); null when none is being asked. */
     effortSetId: Long? = null,
+    /** The logged set the rest or seal bar is asking about: its opened editor leaves the question to the bar. */
+    dockEffortSetId: Long? = null,
     /** A pick on an effort strip, here or on an opened logged set: the rating, or null to clear it. */
     onRpe: (SessionSet, Int?) -> Unit = { _, _ -> },
     /** The live trial only: what each ticked set added to the XP tally, by set id. */
@@ -3406,6 +3414,7 @@ internal fun OpenExerciseCard(
                     onClock = { onClock(set.id, it) },
                     onTimedLog = onTimedLog,
                     onRpe = { onRpe(set, it) },
+                    dockAsks = set.id == dockEffortSetId,
                     xpGain = xpBySet[set.id]?.takeIf { it > 0 },
                 )
                 hints[set.id]?.takeIf { state == RowState.ACTIVE || state == RowState.UPCOMING }?.let { hint ->
@@ -3930,6 +3939,7 @@ private fun TrialSetRow(
     onClock: (SetClock?) -> Unit = {},
     onTimedLog: (seconds: Int) -> Unit = {},
     onRpe: (Int?) -> Unit = {},
+    dockAsks: Boolean = false,
     xpGain: Int? = null,
 ) {
     if (state == RowState.ACTIVE || state == RowState.EDITING) {
@@ -4022,7 +4032,8 @@ private fun TrialSetRow(
                 }
                 // A logged set can be rated, or re-rated, here: a rep set always (the rest bar asks those
                 // by default), anything else while Settings asks for effort or the set already has one.
-                if (set.done && !set.warmup && (metric == ExerciseMetric.REPS || EffortSetting.enabled || set.rpe != null)) {
+                // Not while the rest or seal bar is asking about this same set: one question on screen, not two.
+                if (!dockAsks && set.done && !set.warmup && (metric == ExerciseMetric.REPS || EffortSetting.enabled || set.rpe != null)) {
                     EffortStrip(setLabel = label, rpe = set.rpe, onPick = onRpe)
                 }
             }
@@ -4683,12 +4694,12 @@ private fun RestEffort(set: SessionSet, label: String, onRate: (Int?) -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(scale.label, style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted, letterSpacing = 2.sp)
                 }
                 val shape = MaterialTheme.shapes.small
                 // Stops short of the end of the bar, where the log button sits between sets: a tap meant to log
-                // the next set must never land on a chip and rate the one before.
-                Row(Modifier.fillMaxWidth().padding(end = LOG_BUTTON_SLOT).selectableGroup()) {
+                // the next set must never land on a chip and rate the one before. The scale's name holds that slot.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).selectableGroup()) {
                     restEffortChips(scale).forEach { (value, face) ->
                         val chosen = rpe == value
                         Box(
@@ -4717,6 +4728,15 @@ private fun RestEffort(set: SessionSet, label: String, onRate: (Int?) -> Unit) {
                             )
                         }
                     }
+                }
+                Text(
+                    scale.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = IronvellumColors.InkMuted,
+                    letterSpacing = 2.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(LOG_BUTTON_SLOT),
+                )
                 }
             }
         }

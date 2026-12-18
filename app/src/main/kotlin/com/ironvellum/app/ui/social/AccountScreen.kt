@@ -812,10 +812,9 @@ internal fun AuthPanels(
     if (mode == AuthMode.SIGN_IN) {
         // Under the password field it belongs to, at the trailing edge.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            IronvellumButton(
+            SocialRefreshLink(
                 label = stringResource(R.string.acct_password_forgot_button),
                 onClick = { mode = AuthMode.RESET },
-                quiet = true,
             )
         }
     }
@@ -878,16 +877,16 @@ internal fun AuthPanels(
     }
     Spacer(Modifier.height(8.dp))
     // Which form this is, and the way to the other one: a link, not a switch.
-    IronvellumButton(
-        label = when (mode) {
-            AuthMode.SIGN_IN -> stringResource(R.string.acct_mode_signup_link)
-            AuthMode.SIGN_UP -> stringResource(R.string.acct_mode_signin_link)
-            AuthMode.RESET -> stringResource(R.string.acct_mode_back_link)
-        },
-        onClick = { mode = if (mode == AuthMode.SIGN_IN) AuthMode.SIGN_UP else AuthMode.SIGN_IN },
-        quiet = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        SocialRefreshLink(
+            label = when (mode) {
+                AuthMode.SIGN_IN -> stringResource(R.string.acct_mode_signup_link)
+                AuthMode.SIGN_UP -> stringResource(R.string.acct_mode_signin_link)
+                AuthMode.RESET -> stringResource(R.string.acct_mode_back_link)
+            },
+            onClick = { mode = if (mode == AuthMode.SIGN_IN) AuthMode.SIGN_UP else AuthMode.SIGN_IN },
+        )
+    }
     if (mode != AuthMode.RESET || codeSent) {
         Spacer(Modifier.height(8.dp))
         Text(

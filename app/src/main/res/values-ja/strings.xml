@@ -3331,7 +3331,6 @@
     <string name="sharecard_copy_button">コピー</string>
     <string name="sharecard_copied_button">コピー済み</string>
     <string name="sharecard_share_button">共有</string>
-    <string name="sharecard_close_button">閉じる</string>
     <string name="daily_link_prompt">Health Connectと連携すると日々の記録がここに表示されます。</string>
     <string name="daily_ghost_steps">歩数</string>
     <string name="daily_ghost_sleep">睡眠</string>
@@ -6189,8 +6188,8 @@
     <string name="local_ai_raw_save">コピーを保存</string>
     <string name="local_ai_raw_save__t">コピーを保存</string>    <string name="manual_deload_week_off">今週をデロードする</string>
     <string name="manual_deload_week_off__t">今週をデロードする</string>
-    <string name="manual_deload_week_description">日曜日まで負荷を軽くし、セット数を減らします。保存済みのルーティンは変更されません。</string>
-    <string name="manual_deload_week_description__t">日曜日まで負荷を軽くし、セット数を減らします。保存済みの儀式は変更されません。</string>
+    <string name="manual_deload_week_description">日曜日まで負荷を軽くし、自重種目はセット数を1つ減らします。保存済みのルーティンは変更されません。</string>
+    <string name="manual_deload_week_description__t">日曜日まで負荷を軽くし、自重種目はセット数を1つ減らします。保存済みの儀式は変更されません。</string>
     <string name="manual_deload_workout">デロードとして開始</string>
     <string name="manual_deload_workout__t">軽い儀式として開始</string>
     <string name="manual_deload_session_title">デロード · %1$s</string>

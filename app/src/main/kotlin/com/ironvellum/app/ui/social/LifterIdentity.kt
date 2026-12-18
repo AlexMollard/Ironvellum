@@ -61,10 +61,13 @@ internal enum class IdentitySize {
  * The metal an avatar's ring and faint wash are drawn in: iron for everyone, gold for first place on a
  * board, and a heavier gold for the lifter's own mark. An equipped crest frame replaces all three.
  */
-internal enum class AvatarRing(val metal: Metal, val width: Dp, val initials: Color) {
-    Iron(Metal.Common, 1.5.dp, IronvellumColors.Ink),
-    First(Metal.Fabled, 1.5.dp, IronvellumColors.Ink),
-    Own(Metal.Fabled, 3.dp, RarityTint.Gold),
+internal enum class AvatarRing(val metal: Metal, val width: Dp, private val initialsColor: () -> Color) {
+    Iron(Metal.Common, 1.5.dp, { IronvellumColors.Ink }),
+    First(Metal.Fabled, 1.5.dp, { IronvellumColors.Ink }),
+    Own(Metal.Fabled, 3.dp, { RarityTint.Gold });
+
+    /** Read each time: the palette flips between light and dark while the app runs. */
+    val initials: Color get() = initialsColor()
 }
 
 /**

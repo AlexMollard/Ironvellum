@@ -3708,10 +3708,9 @@
     <string name="sharecard_effort_caption">Añade el RPE o RIR de la serie pesada de cada ejercicio</string>
     <string name="sharecard_crest_label">Firmar con mi emblema</string>
     <string name="sharecard_crest_caption">Añade tu emblema en uso como última línea</string>
-    <string name="sharecard_copy_button">COPIAR</string>
-    <string name="sharecard_copied_button">COPIADO</string>
-    <string name="sharecard_share_button">COMPARTIR</string>
-    <string name="sharecard_close_button">Cerrar</string>
+    <string name="sharecard_copy_button">Copiar</string>
+    <string name="sharecard_copied_button">Copiado</string>
+    <string name="sharecard_share_button">Compartir</string>
     <string name="daily_link_prompt">Vincula Health Connect y tus días aparecerán aquí.</string>
     <string name="daily_ghost_steps">Pasos</string>
     <string name="daily_ghost_sleep">Sueño</string>
@@ -6921,8 +6920,8 @@
     <string name="local_ai_raw_save">Guardar una copia</string>
     <string name="local_ai_raw_save__t">Guardar una copia</string>    <string name="manual_deload_week_off">Descargar esta semana</string>
     <string name="manual_deload_week_off__t">Descargar esta semana</string>
-    <string name="manual_deload_week_description">Cargas más ligeras y menos series hasta el domingo. Tu rutina guardada no cambia.</string>
-    <string name="manual_deload_week_description__t">Cargas más ligeras y menos series hasta el domingo. Tu rito guardado no cambia.</string>
+    <string name="manual_deload_week_description">Cargas más ligeras hasta el domingo y una serie menos en los ejercicios con peso corporal. Tu rutina guardada no cambia.</string>
+    <string name="manual_deload_week_description__t">Cargas más ligeras hasta el domingo y una serie menos en los ejercicios con peso corporal. Tu rito guardado no cambia.</string>
     <string name="manual_deload_workout">Empezar como descarga</string>
     <string name="manual_deload_workout__t">Empezar como rito ligero</string>
     <string name="manual_deload_session_title">Descarga · %1$s</string>

@@ -3708,10 +3708,9 @@
     <string name="sharecard_effort_caption">Ajoute le RPE ou RIR de la série lourde de chaque exercice</string>
     <string name="sharecard_crest_label">Signer avec mon emblème</string>
     <string name="sharecard_crest_caption">Ajoute ton emblème arboré en dernière ligne</string>
-    <string name="sharecard_copy_button">COPIER</string>
-    <string name="sharecard_copied_button">COPIÉ</string>
-    <string name="sharecard_share_button">PARTAGER</string>
-    <string name="sharecard_close_button">Fermer</string>
+    <string name="sharecard_copy_button">Copier</string>
+    <string name="sharecard_copied_button">Copié</string>
+    <string name="sharecard_share_button">Partager</string>
     <string name="daily_link_prompt">Connecte Health Connect pour remplir tes journées ici.</string>
     <string name="daily_ghost_steps">Pas</string>
     <string name="daily_ghost_sleep">Sommeil</string>
@@ -6921,8 +6920,8 @@
     <string name="local_ai_raw_save">Enregistrer une copie</string>
     <string name="local_ai_raw_save__t">Enregistrer une copie</string>    <string name="manual_deload_week_off">Faire une décharge cette semaine</string>
     <string name="manual_deload_week_off__t">Faire une décharge cette semaine</string>
-    <string name="manual_deload_week_description">Charges plus légères et moins de séries jusqu’à dimanche. Votre programme enregistré reste inchangé.</string>
-    <string name="manual_deload_week_description__t">Charges plus légères et moins de séries jusqu’à dimanche. Votre rite enregistré reste inchangé.</string>
+    <string name="manual_deload_week_description">Charges plus légères jusqu’à dimanche, et une série de moins sur les exercices au poids du corps. Votre programme enregistré reste inchangé.</string>
+    <string name="manual_deload_week_description__t">Charges plus légères jusqu’à dimanche, et une série de moins sur les exercices au poids du corps. Votre rite enregistré reste inchangé.</string>
     <string name="manual_deload_workout">Commencer en décharge</string>
     <string name="manual_deload_workout__t">Commencer un rite allégé</string>
     <string name="manual_deload_session_title">Décharge · %1$s</string>

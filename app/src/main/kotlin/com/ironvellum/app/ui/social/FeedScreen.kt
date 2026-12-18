@@ -890,7 +890,8 @@ private fun StatLine(entry: FeedEntry) {
         if (isEmpty() && (entry.durationSec ?: 0) >= 60) add(formatDuration(entry.durationSec ?: 0))
     }
     val plain = listOfNotNull(
-        UiText.plural(R.plurals.common_sets_count, entry.setsDone).asString(),
+        // A run or a ride logs distance, not sets: "0 sets" beside 12.4 km only confuses.
+        UiText.plural(R.plurals.common_sets_count, entry.setsDone).asString().takeIf { entry.setsDone > 0 || measures.isEmpty() },
         measures.takeIf { it.isNotEmpty() }?.joinToString(" · "),
     ).joinToString(" · ")
     val xp = stringResource(R.string.session_xp_gain, entry.xpAwarded)

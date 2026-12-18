@@ -3518,10 +3518,9 @@
     <string name="sharecard_effort_caption">Ergänzt RPE oder RIR des Topsatzes jeder Übung</string>
     <string name="sharecard_crest_label">Mit meinem Wappen signieren</string>
     <string name="sharecard_crest_caption">Fügt dein getragenes Wappen als letzte Zeile hinzu</string>
-    <string name="sharecard_copy_button">KOPIEREN</string>
-    <string name="sharecard_copied_button">KOPIERT</string>
-    <string name="sharecard_share_button">TEILEN</string>
-    <string name="sharecard_close_button">Schließen</string>
+    <string name="sharecard_copy_button">Kopieren</string>
+    <string name="sharecard_copied_button">Kopiert</string>
+    <string name="sharecard_share_button">Teilen</string>
     <string name="daily_link_prompt">Verbinde Health Connect, damit deine Tage hier erscheinen.</string>
     <string name="daily_ghost_steps">Schritte</string>
     <string name="daily_ghost_sleep">Schlaf</string>
@@ -6555,8 +6554,8 @@
     <string name="local_ai_raw_save">Kopie speichern</string>
     <string name="local_ai_raw_save__t">Kopie speichern</string>    <string name="manual_deload_week_off">Diese Woche deloaden</string>
     <string name="manual_deload_week_off__t">Diese Woche deloaden</string>
-    <string name="manual_deload_week_description">Leichtere Lasten und weniger Sätze bis Sonntag. Dein gespeicherter Plan bleibt unverändert.</string>
-    <string name="manual_deload_week_description__t">Leichtere Lasten und weniger Sätze bis Sonntag. Dein gespeicherter Ritus bleibt unverändert.</string>
+    <string name="manual_deload_week_description">Leichtere Lasten bis Sonntag und ein Satz weniger bei Übungen mit Körpergewicht. Dein gespeicherter Plan bleibt unverändert.</string>
+    <string name="manual_deload_week_description__t">Leichtere Lasten bis Sonntag und ein Satz weniger bei Übungen mit Körpergewicht. Dein gespeicherter Ritus bleibt unverändert.</string>
     <string name="manual_deload_workout">Als Deload starten</string>
     <string name="manual_deload_workout__t">Als leichteren Ritus starten</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>

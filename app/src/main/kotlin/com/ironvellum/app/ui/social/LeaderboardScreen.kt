@@ -512,7 +512,7 @@ internal fun BoardContent(
                 )
                 ui.recentWorkoutXp != (metric == BoardMetric.WorkoutXp) -> LoadingLine()
                 ui.loading && ui.rows.isEmpty() -> LoadingLine()
-                ui.rows.isEmpty() && ui.error == null -> EmptyBoard(recentWorkoutXp = ui.recentWorkoutXp, onRefresh = viewModel::load)
+                ui.rows.isEmpty() && ui.error == null -> EmptyBoard(recentWorkoutXp = ui.recentWorkoutXp)
                 ui.rows.isEmpty() -> ErrorPanel(error = ui.error, onRefresh = viewModel::load)
                 else -> {
                     // Pull-to-refresh replaces the old REFRESH button for the normal signed-in board.
@@ -581,14 +581,12 @@ private fun LoadingLine() {
 }
 
 @Composable
-private fun EmptyBoard(recentWorkoutXp: Boolean, onRefresh: () -> Unit) {
-    // Kept explicitly: an empty board has nothing to pull down on.
+private fun EmptyBoard(recentWorkoutXp: Boolean) {
+    // Nothing failed, so there is no retry here; the board refreshes itself each minute.
     SocialStateRow(
         icon = Icons.Outlined.EmojiEvents,
         message = if (recentWorkoutXp) UiText.themed(R.string.acct_workout_xp_empty, R.string.acct_workout_xp_empty__t).asString()
         else UiText.themed(R.string.acct_board_empty, R.string.acct_board_empty__t).asString(),
-        actionLabel = stringResource(R.string.acct_retry_link),
-        onAction = onRefresh,
     )
 }
 

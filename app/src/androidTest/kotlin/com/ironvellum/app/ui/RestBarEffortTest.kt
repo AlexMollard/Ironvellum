@@ -1,6 +1,8 @@
 package com.ironvellum.app.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -11,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ironvellum.app.IronvellumApp
 import com.ironvellum.app.MainActivity
+import com.ironvellum.app.R
 import com.ironvellum.app.data.EffortSetting
 import com.ironvellum.app.data.TrialPrefs
 import com.ironvellum.app.data.db.SessionEntity
@@ -118,6 +121,32 @@ class RestBarEffortTest {
             flow.awaitAnyText { it.contains("✓") }
             assertTrue(flow.allText().any { it == "Change" })
             assertTrue("the logged set shows its XP: ${flow.allText()}",flow.allText().any { it.matches(Regex("""\+\d+ XP""")) })
+        }
+    }
+
+    @Test
+    fun openingTheSetTheRestBarAsksAboutDoesNotAskTwice() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            flow = FlowDriver(compose)
+            flow.takeTheClock()
+            flow.awaitText("Trial in progress")
+
+            compose.onAllNodes(hasContentDescription("Log set", substring = true), useUnmergedTree = true)
+                .onFirst().performSemanticsAction(SemanticsActions.OnClick)
+            flow.settle()
+            flow.awaitAnyText { it.contains("how hard?", ignoreCase = true) }
+
+            // Open set 1 while the rest bar is still asking about it.
+            val editSet = app.getString(R.string.session_edit_set_label, "1")
+            compose.onAllNodes(SemanticsMatcher("opens set 1") { it.config.getOrNull(SemanticsActions.OnClick)?.label == editSet })
+                .onFirst().performSemanticsAction(SemanticsActions.OnClick)
+            flow.settle()
+            flow.awaitText(app.getString(R.string.session_set_unlog_button))
+
+            // One question on screen: the rest bar's, not a second strip inside the opened set.
+            val inRow = app.getString(R.string.session_effort_title, "1")
+            assertTrue("the opened set asks again: ${flow.allText()}", flow.allText().none { it == inRow })
+            assertTrue(flow.allText().any { it.contains("how hard?", ignoreCase = true) })
         }
     }
 

@@ -56,6 +56,7 @@ import com.ironvellum.app.domain.Distances
 import com.ironvellum.app.domain.ExerciseMetric
 import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.PresetEntry
+import com.ironvellum.app.ui.dashboard.DeloadWeekTag
 import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.ironvellumRepository
 import com.ironvellum.app.ui.program.ExerciseInspection
@@ -101,7 +102,9 @@ fun RiteDetailScreen(
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
     val deloadSwitch by viewModel.deloadWeek.collectAsStateWithLifecycle()
     // A deload week is the switch or the cycle's own plan; the repository decides as a start would.
-    val deloadWeek by produceState(false, presetId, deloadSwitch) { value = viewModel.beginsDeload(presetId) }
+    // What a start now would lighten, by entry id; null at full strength. Rows and Begin's menu both read it.
+    val lighter by produceState<Map<Long, PresetEntry>?>(null, presetId, deloadSwitch) { value = viewModel.deloadPreview(presetId) }
+    val deloadWeek = lighter != null
     val metrics = remember(exercises) { exercises.associate { it.name to it.metric } }
     var inspected by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     val preset = ui.presets.firstOrNull { it.id == presetId }
@@ -169,8 +172,9 @@ fun RiteDetailScreen(
                     EntryRows(preset.warmups, metrics) { inspected = it.exerciseName to it.modifiers }
                     Spacer(Modifier.height(SECTION_GAP))
                 }
+                if (deloadWeek) DeloadWeekTag(Modifier.padding(bottom = 8.dp))
                 SectionHeader(stringResource(R.string.ritedetail_movements_header))
-                EntryRows(preset.working, metrics) { inspected = it.exerciseName to it.modifiers }
+                EntryRows(preset.working, metrics, lighter) { inspected = it.exerciseName to it.modifiers }
                 // Where the rite lands, drawn on the page rather than behind a
                 // button; each muscle's exact set count is one tap further.
                 val sets = remember(preset) {
@@ -287,18 +291,28 @@ fun RiteDetailScreen(
 
 /** One panel of a rite's entries, each with its figure and the scheme and modifiers under it. */
 @Composable
-private fun EntryRows(entries: List<PresetEntry>, metrics: Map<String, ExerciseMetric>, onOpen: (PresetEntry) -> Unit) {
+internal fun EntryRows(
+    entries: List<PresetEntry>,
+    metrics: Map<String, ExerciseMetric>,
+    /** In a deload week, what a start now makes of each entry, by id: those rows show this week's lighter figure. */
+    lighter: Map<Long, PresetEntry>? = null,
+    onOpen: (PresetEntry) -> Unit,
+) {
     InkRowPanel(Modifier.fillMaxWidth()) {
         entries.forEachIndexed { index, entry ->
             if (index > 0) InkDivider()
+            val week = lighter?.get(entry.id)?.let { entry.copy(targetSets = it.targetSets, targetReps = it.targetReps, targetWeightKg = it.targetWeightKg) } ?: entry
+            val figure = riteEntryFigure(week, metrics[entry.exerciseName])
+            val changed = figure != riteEntryFigure(entry, metrics[entry.exerciseName])
             ListRow(
                 entry.exerciseName,
-                value = riteEntryFigure(entry, metrics[entry.exerciseName]),
+                value = figure,
+                valueColor = if (changed) IronvellumColors.Caution else IronvellumColors.InkMuted,
                 wrapValue = true,
                 onClickLabel = stringResource(R.string.session_info_description, entry.exerciseName),
                 onClick = { onOpen(entry) },
                 subline = listOfNotNull(
-                    com.ironvellum.app.domain.SchemeText.summary(entry.scheme, entry.targetSets),
+                    com.ironvellum.app.domain.SchemeText.summary(week.scheme, week.targetSets),
                     entry.modifiers.takeIf { it.isNotBlank() }?.split(",")?.joinToString(" · ") { it.trim() },
                 ).joinToString(" · ").ifEmpty { null },
             )

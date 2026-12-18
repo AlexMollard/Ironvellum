@@ -18,6 +18,7 @@ import com.ironvellum.app.domain.WeeklyPrescription
 import com.ironvellum.app.domain.WorkoutPreset
 import com.ironvellum.app.ui.ShotRecorder
 import com.ironvellum.app.ui.theme.IronvellumTheme
+import com.ironvellum.app.ui.train.EntryRows
 import com.ironvellum.app.ui.train.MesocycleEditorDialog
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +59,21 @@ class DeloadWeekScreensTest {
         compose.onNodeWithText("Dip").assertIsDisplayed()
         // The header counts the sets the deload start will hold: 3 + 3, not the rite's 3 + 4.
         compose.onNodeWithText("6 sets", substring = true).assertExists()
+    }
+
+    @Test
+    fun theRitePageListsThisWeeksLighterFigures() {
+        val squat = PresetEntry(id = 1, exerciseId = 1, exerciseName = "Back Squat", targetSets = 3, targetReps = 5, targetWeightKg = 40.0, position = 0)
+        val curl = PresetEntry(id = 2, exerciseId = 2, exerciseName = "Seated Leg Curl", targetSets = 2, targetReps = 10, targetWeightKg = 10.0, position = 1)
+        compose.setContent {
+            IronvellumTheme {
+                EntryRows(listOf(squat, curl), emptyMap(), lighter = mapOf(1L to squat.copy(targetWeightKg = 35.0), 2L to curl)) {}
+            }
+        }
+        compose.onNodeWithText("35 kg", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("40 kg", substring = true).assertDoesNotExist()
+        // An entry the deload leaves as it is keeps its figure.
+        compose.onNodeWithText("10 kg", substring = true).assertIsDisplayed()
     }
 
     @Test

@@ -529,18 +529,23 @@ private fun CirclePitch(
     onCreate: () -> Unit,
     onJoin: () -> Unit,
 ) {
-    InkPanel(Modifier.fillMaxWidth()) {
-        Text(
-            UiText.themed(R.string.circle_pitch, R.string.circle_pitch__t).asString(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = IronvellumColors.Ink,
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IronvellumButton(label = UiText.themed(R.string.circle_form_button, R.string.circle_form_button__t).asString(), onClick = onCreate, enabled = !busy)
-            IronvellumButton(label = UiText.themed(R.string.circle_join_button, R.string.circle_join_button__t).asString(), onClick = onJoin, enabled = !busy, quiet = true)
+    Column(Modifier.fillMaxWidth()) {
+        InkDivider()
+        Column(Modifier.padding(vertical = 14.dp)) {
+            Text(
+                UiText.themed(R.string.circle_pitch, R.string.circle_pitch__t).asString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = IronvellumColors.Ink,
+            )
+            Spacer(Modifier.height(12.dp))
+            // One clear action, and the code route as a plain link beside it.
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                IronvellumButton(label = UiText.themed(R.string.circle_form_button, R.string.circle_form_button__t).asString(), onClick = onCreate, enabled = !busy)
+                if (!busy) SocialRefreshLink(onClick = onJoin, label = UiText.themed(R.string.circle_join_button, R.string.circle_join_button__t).asString())
+            }
+            InlineActionError(error)
         }
-        InlineActionError(error)
+        InkDivider()
     }
 }
 
@@ -566,8 +571,9 @@ private fun CircleRoster(
     val hasGoal = goal > 0
     val met = hasGoal && total >= goal
 
-    InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth()) {
+        InkDivider()
+        Column(Modifier.padding(top = 14.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     circle.name,
@@ -657,9 +663,10 @@ private fun CircleRoster(
         ListRow(
             label = UiText.themed(R.string.circle_manage_label, R.string.circle_manage_label__t).asString(),
             subline = stringResource(if (isOwner) R.string.circle_manage_value_owner else R.string.circle_manage_value_member),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
             onClick = onManage,
         )
+        InkDivider()
         InlineActionError(error)
     }
 }
@@ -714,7 +721,7 @@ private fun CircleMemberRow(
             .fillMaxWidth()
             .clickable(role = Role.Button) { onOpenLifter(member.userId, member.displayName) }
             .heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = if (onRemove != null) 8.dp else 16.dp),
+            .padding(end = if (onRemove != null) 0.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

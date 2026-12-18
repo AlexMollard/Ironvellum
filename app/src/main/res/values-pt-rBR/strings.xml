@@ -3708,10 +3708,9 @@
     <string name="sharecard_effort_caption">Adiciona o RPE ou RIR da série pesada de cada exercício</string>
     <string name="sharecard_crest_label">Assinar com meu brasão</string>
     <string name="sharecard_crest_caption">Adiciona seu brasão em uso na última linha</string>
-    <string name="sharecard_copy_button">COPIAR</string>
-    <string name="sharecard_copied_button">COPIADO</string>
-    <string name="sharecard_share_button">COMPARTILHAR</string>
-    <string name="sharecard_close_button">Fechar</string>
+    <string name="sharecard_copy_button">Copiar</string>
+    <string name="sharecard_copied_button">Copiado</string>
+    <string name="sharecard_share_button">Compartilhar</string>
     <string name="daily_link_prompt">Conecte o Health Connect para preencher seus dias aqui.</string>
     <string name="daily_ghost_steps">Passos</string>
     <string name="daily_ghost_sleep">Sono</string>
@@ -6921,8 +6920,8 @@
     <string name="local_ai_raw_save">Salvar uma cópia</string>
     <string name="local_ai_raw_save__t">Salvar uma cópia</string>    <string name="manual_deload_week_off">Fazer deload nesta semana</string>
     <string name="manual_deload_week_off__t">Fazer deload nesta semana</string>
-    <string name="manual_deload_week_description">Cargas mais leves e menos séries até domingo. Sua rotina salva não será alterada.</string>
-    <string name="manual_deload_week_description__t">Cargas mais leves e menos séries até domingo. Seu rito salvo não será alterado.</string>
+    <string name="manual_deload_week_description">Cargas mais leves até domingo e uma série a menos nos exercícios com peso corporal. Sua rotina salva não será alterada.</string>
+    <string name="manual_deload_week_description__t">Cargas mais leves até domingo e uma série a menos nos exercícios com peso corporal. Seu rito salvo não será alterado.</string>
     <string name="manual_deload_workout">Começar como deload</string>
     <string name="manual_deload_workout__t">Começar como rito leve</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>

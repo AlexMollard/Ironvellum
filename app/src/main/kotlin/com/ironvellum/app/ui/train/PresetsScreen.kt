@@ -80,6 +80,7 @@ import com.ironvellum.app.data.Repository
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.domain.DayNames
+import com.ironvellum.app.domain.PresetEntry
 import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.PlannedPreset
 import com.ironvellum.app.domain.MesocycleRules
@@ -203,7 +204,8 @@ class PresetsViewModel(
         }
     }
 
-    suspend fun beginsDeload(presetId: Long): Boolean = repo.beginsDeload(presetId)
+    /** What beginning [presetId] now would lighten, by entry id; null when it would begin at full strength. */
+    suspend fun deloadPreview(presetId: Long): Map<Long, PresetEntry>? = repo.deloadPreview(presetId)
 
     fun beginQuick(onStarted: (Long) -> Unit) {
         viewModelScope.launch { onStarted(repo.startFreeformSession(Words.openTrial.c)) }
@@ -391,7 +393,12 @@ fun PresetsScreen(
                                 null -> stringResource(R.string.mesocycle_repeating)
                             },
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (activeCycleState?.deloadWeek == true || deloadWeek) IronvellumColors.Caution else IronvellumColors.InkMuted,
+                            // Tinted only when the line itself names the deload week; "Repeating routine" stays muted.
+                            color = if (activeCycleState?.status == MesocycleStatus.ACTIVE && (activeCycleState.deloadWeek || deloadWeek)) {
+                                IronvellumColors.Caution
+                            } else {
+                                IronvellumColors.InkMuted
+                            },
                             maxLines = 2,
                             textAlign = TextAlign.End,
                             modifier = Modifier.padding(start = 12.dp),
@@ -448,7 +455,7 @@ fun PresetsScreen(
         shareRefusal?.let { line ->
             Text(line, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.DangerRed, modifier = Modifier.padding(bottom = 8.dp))
         }
-        WeekPlanRows(ui, today, focus is TrainFocus.Live, sealedThisWeek, onOpenRite)
+        WeekPlanRows(ui, today, focus is TrainFocus.Live, sealedThisWeek, onOpenRite, lighter = deloadWeek || activeCycleState?.deloadWeek == true)
         }
         if (!expanded && bigText) musclesCard()
 
@@ -907,6 +914,8 @@ internal fun WeekPlanRows(
     live: Boolean,
     sealedThisWeek: (WorkoutPreset) -> Boolean,
     onOpenRite: (Long) -> Unit,
+    /** A deload week: the rites still to do this week say so in the deload colour. */
+    lighter: Boolean = false,
 ) {
         // Each rite is one line, the whole of it one tap away on its page,
         // where it is begun; today's is begun from Today.
@@ -962,7 +971,7 @@ internal fun WeekPlanRows(
                                 .substringAfterLast(" · ").lowercase()
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = IronvellumColors.InkMuted,
+                        color = if (lighter && !sealed) IronvellumColors.Caution else IronvellumColors.InkMuted,
                         maxLines = 1,
                     )
                     // The row opens the rite, like the rows below it, so it says so.

@@ -2295,8 +2295,8 @@
         <item quantity="other">reverse pyramid, %1$d steps</item>
     </plurals>    <string name="manual_deload_week_off">Deload this week</string>
     <string name="manual_deload_week_off__t">Deload this week</string>
-    <string name="manual_deload_week_description">Lighter loads and fewer sets until Sunday. Your saved routine is unchanged.</string>
-    <string name="manual_deload_week_description__t">Lighter loads and fewer sets until Sunday. Your saved rite stays unchanged.</string>
+    <string name="manual_deload_week_description">Lighter loads until Sunday, and one set fewer on bodyweight lifts. Your saved routine is unchanged.</string>
+    <string name="manual_deload_week_description__t">Lighter loads until Sunday, and one set fewer on bodyweight lifts. Your saved rite stays unchanged.</string>
     <string name="manual_deload_workout">Begin as deload</string>
     <string name="manual_deload_workout__t">Begin as a lighter trial</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>
@@ -4225,10 +4225,9 @@
     <string name="sharecard_crest_label">Sign with my crest</string>
     <string name="sharecard_crest_caption">Adds your worn crest as the last line</string>
     <!-- Share dialog buttons, upper case, half the dialog width. COPIED replaces COPY for a moment after a tap. -->
-    <string name="sharecard_copy_button">COPY</string>
-    <string name="sharecard_copied_button">COPIED</string>
-    <string name="sharecard_share_button">SHARE</string>
-    <string name="sharecard_close_button">Close</string>
+    <string name="sharecard_copy_button">Copy</string>
+    <string name="sharecard_copied_button">Copied</string>
+    <string name="sharecard_share_button">Share</string>
     <!-- A dash shown in place of a number that has no value yet (Stats screens). Not translatable. -->
     <string name="stats_dash" translatable="false">—</string>
     <!-- Stats > Daily tab, shown before Health Connect is linked. -->

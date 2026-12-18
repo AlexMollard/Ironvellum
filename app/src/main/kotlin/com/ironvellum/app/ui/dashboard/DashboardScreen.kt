@@ -1162,16 +1162,7 @@ private fun TodayDayBody(
                     )
                     // Deload is switched on and off on Train; Today only says it is on, and until when.
                     if ((actions.deloadWeek || deloaded != null) && kind == DayKind.BEGIN) {
-                        val sunday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY))
-                        Text(
-                            UiText.themed(R.string.today_deload_week_tag, R.string.today_deload_week_tag__t, formatDate(sunday.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "EEE"))
-                                .asString().uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.5.sp,
-                            color = IronvellumColors.Abyss,
-                            modifier = Modifier.padding(top = 8.dp).background(IronvellumColors.Caution).padding(horizontal = 6.dp, vertical = 3.dp),
-                        )
+                        DeloadWeekTag(Modifier.padding(top = 8.dp))
                     }
                     // Fatigue, above the exercise lines: the line to adjust, or on a worn-out day the panel to rest.
                     if (advice != null && report != null) {
@@ -1858,4 +1849,19 @@ private fun BodyGapRow(gap: BodyGap, onFix: () -> Unit) {
             maxLines = 1,
         )
     }
+}
+
+/** "Lighter week · ends Sun": the one mark a deload week leaves on Today and on the rite page. */
+@Composable
+internal fun DeloadWeekTag(modifier: Modifier = Modifier) {
+    val sunday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY))
+    Text(
+        UiText.themed(R.string.today_deload_week_tag, R.string.today_deload_week_tag__t, formatDate(sunday.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "EEE"))
+            .asString().uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.5.sp,
+        color = IronvellumColors.Abyss,
+        modifier = modifier.background(IronvellumColors.Caution).padding(horizontal = 6.dp, vertical = 3.dp),
+    )
 }

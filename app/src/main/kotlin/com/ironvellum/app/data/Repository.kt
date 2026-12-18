@@ -1645,9 +1645,6 @@ class Repository(
         }
     }
 
-    /** Whether beginning [presetId] now would begin a deload, planned or switched on. */
-    suspend fun beginsDeload(presetId: Long): Boolean = thisWeek(presetId).deload
-
     /** This entry as [override] makes it for one workout; the entry itself is a row of the rite and is never written. */
     private suspend fun PresetEntryEntity.under(override: SessionOverride): PresetEntryEntity {
         if (override.entries[id] == null && !override.deload && override.weeklyPrescription == null) return this

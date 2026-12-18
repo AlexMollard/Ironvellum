@@ -3,9 +3,7 @@ package com.ironvellum.app.ui.social
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +20,6 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +39,9 @@ import com.ironvellum.app.domain.SessionAudience
 import com.ironvellum.app.domain.Titles
 import com.ironvellum.app.domain.WorkoutSession
 import com.ironvellum.app.domain.Xp
-import com.ironvellum.app.ui.components.InkPanel
+import com.ironvellum.app.ui.components.InkDivider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import com.ironvellum.app.ui.components.ListRow
 import com.ironvellum.app.ui.components.PushedHeader
 import com.ironvellum.app.ui.components.SectionHeader
@@ -124,7 +123,9 @@ internal fun OwnSocialProfileContent(
                 icon = Icons.Outlined.Lock,
             )
         } else {
-            InkPanel(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                InkDivider()
+                Spacer(Modifier.height(12.dp))
                 IdentityRow(
                     displayName = current.displayName,
                     userId = current.userId,
@@ -149,12 +150,14 @@ internal fun OwnSocialProfileContent(
                         icon = Icons.Outlined.Visibility,
                     )
                 }
+                InkDivider()
             }
             if (!friendView) {
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileAction(stringResource(R.string.own_social_edit), Icons.Outlined.Edit, onEdit, Modifier.weight(1f).fillMaxHeight())
-                    ProfileAction(previewTitle, Icons.Outlined.Visibility, onViewAsFriend, Modifier.weight(1f).fillMaxHeight())
-                }
+                // Two plain rows, not tiles: the second label is long and wraps in half a screen.
+                ListRow(label = stringResource(R.string.own_social_edit), icon = Icons.Outlined.Edit, onClick = onEdit)
+                InkDivider()
+                ListRow(label = previewTitle, icon = Icons.Outlined.Visibility, onClick = onViewAsFriend)
+                InkDivider()
             } else {
                 Text(
                     UiText.themed(R.string.own_social_preview_explanation, R.string.own_social_preview_explanation__t).asString(),
@@ -181,12 +184,3 @@ internal fun OwnSocialProfileContent(
     }
 }
 
-@Composable
-private fun ProfileAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.small) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = IronvellumColors.EmeraldBright)
-            Text(label, color = IronvellumColors.Ink)
-        }
-    }
-}
