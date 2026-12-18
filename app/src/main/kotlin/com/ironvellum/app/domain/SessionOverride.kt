@@ -5,18 +5,28 @@ package com.ironvellum.app.domain
  * move one real load step toward easier work because assistance is harder when lower.
  */
 object Deload {
-    fun apply(entry: PresetEntry, assisted: Boolean, stepKg: Double, unit: LoadUnit, kit: LoadKit?): PresetEntry {
+    /** The share of the working load a deload keeps unless its week says otherwise. */
+    const val STANDARD_LOAD_PERCENT = 100 - Progression.DELOAD_PERCENT
+
+    fun apply(
+        entry: PresetEntry,
+        assisted: Boolean,
+        stepKg: Double,
+        unit: LoadUnit,
+        kit: LoadKit?,
+        loadPercent: Int = STANDARD_LOAD_PERCENT,
+    ): PresetEntry {
         val load = entry.targetWeightKg
         val lighter = when {
             load != null && assisted -> Progression.nextLoadKg(load, stepKg, unit)
-            load != null && load > 0.0 -> Progression.deloadLoadKg(load, stepKg, unit, kit)
+            load != null && load > 0.0 -> Progression.deloadLoadKg(load, stepKg, unit, kit, loadPercent)
             else -> null
         }
         if (lighter != null) {
             val fixed = entry.scheme.backoffFixedKg?.let {
                 if (it <= 0.0) 0.0
                 else if (assisted) Progression.nextLoadKg(it, stepKg, unit)
-                else Progression.deloadLoadKg(it, stepKg, unit, kit)
+                else Progression.deloadLoadKg(it, stepKg, unit, kit, loadPercent)
             }
             return entry.copy(
                 targetWeightKg = lighter,
@@ -105,9 +115,14 @@ class SessionOverride(
     val entries: Map<Long, EntryAdjust>,
     val deload: Boolean = false,
     val weeklyPrescription: WeeklyPrescription? = null,
+    /** Only asked of a start: begin at full strength even in a deload week. Never stored with the workout. */
+    val fullStrength: Boolean = false,
 ) {
 
     val isEmpty: Boolean get() = !deload && weeklyPrescription == null && entries.values.all { it.isEmpty }
+
+    /** The share of the working load this workout keeps when it is a deload: its week's own, or the standard cut. */
+    val deloadLoadPercent: Int get() = weeklyPrescription?.loadPercent ?: Deload.STANDARD_LOAD_PERCENT
 
     /** [entry] as the workout starts it. [repsCounted] says whether the lift (after any swap) is counted in reps. */
     fun applyTo(
@@ -145,13 +160,15 @@ class SessionOverride(
             }
         }
         if (adjust?.lighten == true) out = Lighten.apply(out, repsCounted)
-        return if (deload) Deload.apply(out, assisted, stepKg, unit, kit) else out
+        return if (deload) Deload.apply(out, assisted, stepKg, unit, kit, deloadLoadPercent) else out
     }
 
     fun encode(): String = buildList {
         if (deload) add("D\t1")
-        weeklyPrescription?.takeIf { it.hasOverride }?.let {
+        weeklyPrescription?.takeIf { it.isSet }?.let {
             add("P\t${it.week}\t${it.targetSets ?: ""}\t${it.repLow ?: ""}\t${it.repHigh ?: ""}\t${it.rir ?: ""}")
+            // Its own line, so a reader that predates it skips the load and keeps the rest of the week.
+            it.loadPercent?.let { percent -> add("L\t$percent") }
         }
         entries.filterValues { !it.isEmpty }.forEach { (id, a) ->
             val s = a.swap
@@ -175,10 +192,15 @@ class SessionOverride(
             if (text.isNullOrBlank()) return NONE
             var deload = false
             var prescription: WeeklyPrescription? = null
+            var loadPercent: Int? = null
             val map = text.lines().mapNotNull { line ->
                 val f = line.split('\t')
                 if (f.size == 2 && f[0] == "D" && f[1] == "1") {
                     deload = true
+                    return@mapNotNull null
+                }
+                if (f.size == 2 && f[0] == "L") {
+                    loadPercent = f[1].toIntOrNull()
                     return@mapNotNull null
                 }
                 if (f.size == 6 && f[0] == "P") {
@@ -203,7 +225,9 @@ class SessionOverride(
                 }
                 id to EntryAdjust(swap, f[1] == "1")
             }.toMap()
-            return SessionOverride(map, deload, prescription)
+            // An unreadable or out-of-range load falls back to the standard deload rather than losing the week.
+            val withLoad = prescription?.let { week -> runCatching { week.copy(loadPercent = loadPercent) }.getOrDefault(week) }
+            return SessionOverride(map, deload, withLoad)
         }
     }
 }

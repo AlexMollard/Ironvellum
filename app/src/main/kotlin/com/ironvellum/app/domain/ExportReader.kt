@@ -117,6 +117,7 @@ object ExportReader {
                             plan.int("repLow"),
                             plan.int("repHigh"),
                             plan.int("rir"),
+                            plan.int("loadPercent"),
                         )
                     },
                 )

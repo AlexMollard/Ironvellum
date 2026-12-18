@@ -66,5 +66,8 @@ class MesocycleTest {
         assertTrue(runCatching { WeeklyPrescription(1, repLow = 10, repHigh = 6) }.isFailure)
         assertTrue(runCatching { WeeklyPrescription(1, repLow = 6) }.isFailure)
         assertTrue(runCatching { WeeklyPrescription(1, rir = 6) }.isFailure)
+        assertTrue(runCatching { WeeklyPrescription(1, loadPercent = 49) }.isFailure)
+        assertTrue(runCatching { WeeklyPrescription(1, loadPercent = 96) }.isFailure)
+        assertTrue(WeeklyPrescription(1, loadPercent = 85).isSet)
     }
 }

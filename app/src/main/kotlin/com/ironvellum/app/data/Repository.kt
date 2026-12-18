@@ -656,7 +656,7 @@ class Repository(
     }
 
     private fun MesocycleWeekPrescriptionEntity.toDomain() =
-        WeeklyPrescription(week, targetSets, repLow, repHigh, rir)
+        WeeklyPrescription(week, targetSets, repLow, repHigh, rir, loadPercent)
 
     suspend fun createTrainingProgram(name: String, activate: Boolean = true): Long = db.withTransaction {
         val cleaned = name.trim().take(80)
@@ -677,7 +677,7 @@ class Repository(
             weeks = weeks,
             deloadWeeksMask = MesocycleRules.encodeDeloadWeeks(deloadWeeks),
         )
-        val valid = prescriptions.filter { it.hasOverride }.distinctBy { it.week }
+        val valid = prescriptions.filter { it.isSet }.distinctBy { it.week }
         require(valid.all { it.week in 1..weeks }) { "Prescription week exceeds mesocycle" }
         programDao.update(program.copy(
             mesocycleStartEpochDay = cycle.startEpochDay,
@@ -686,7 +686,7 @@ class Repository(
         ))
         mesocycleWeekDao.clearProgram(programId)
         mesocycleWeekDao.upsertAll(valid.map {
-            MesocycleWeekPrescriptionEntity(programId, it.week, it.targetSets, it.repLow, it.repHigh, it.rir)
+            MesocycleWeekPrescriptionEntity(programId, it.week, it.targetSets, it.repLow, it.repHigh, it.rir, it.loadPercent)
         })
         true
     }
@@ -1535,17 +1535,7 @@ class Repository(
      * update the rite stays quiet about changes the lifter chose here.
      */
     suspend fun startSessionFromPreset(presetId: Long, override: SessionOverride = SessionOverride.NONE): Long {
-        val program = presetDao.presetWithEntries(presetId)?.preset?.programId?.let { programDao.byId(it) }
-        val cycleState = program?.mesocycle()?.state(LocalDate.now().toEpochDay())
-        val currentWeek = cycleState?.takeIf { it.status == MesocycleStatus.ACTIVE }?.currentWeek
-        val prescription = override.weeklyPrescription ?: if (program != null && currentWeek != null) {
-            mesocycleWeekDao.get(program.id, currentWeek)?.toDomain()
-        } else null
-        val effective = SessionOverride(
-            override.entries,
-            deload = cycleState?.deloadWeek == true || deloadWeek?.isEnabled() == true || override.deload,
-            weeklyPrescription = prescription,
-        )
+        val effective = thisWeek(presetId, override)
         var resumed = false
         val sessionId = db.withTransaction {
             claimLiveSession()?.let { resumed = true; return@withTransaction it }
@@ -1620,6 +1610,44 @@ class Repository(
         return sessionId
     }
 
+    /**
+     * [override] as a start of [presetId] today would apply it: the cycle week's own targets, and a deload when the
+     * week is a planned one or the deload switch is on, unless the lifter asked for full strength.
+     */
+    private suspend fun thisWeek(presetId: Long, override: SessionOverride = SessionOverride.NONE): SessionOverride {
+        val program = presetDao.presetWithEntries(presetId)?.preset?.programId?.let { programDao.byId(it) }
+        val cycleState = program?.mesocycle()?.state(LocalDate.now().toEpochDay())
+        val currentWeek = cycleState?.takeIf { it.status == MesocycleStatus.ACTIVE }?.currentWeek
+        val prescription = override.weeklyPrescription ?: if (program != null && currentWeek != null) {
+            mesocycleWeekDao.get(program.id, currentWeek)?.toDomain()
+        } else null
+        return SessionOverride(
+            override.entries,
+            deload = !override.fullStrength && (cycleState?.deloadWeek == true || deloadWeek?.isEnabled() == true || override.deload),
+            weeklyPrescription = prescription,
+        )
+    }
+
+    /**
+     * What beginning [presetId] now would make of its working entries when that begins a deload, by entry id, so
+     * Today can show the lighter figures before the trial starts. Null when a start would be at full strength.
+     */
+    suspend fun deloadPreview(presetId: Long): Map<Long, PresetEntry>? {
+        val week = thisWeek(presetId)
+        if (!week.deload) return null
+        val pw = presetDao.presetWithEntries(presetId) ?: return null
+        return pw.working.associate { entity ->
+            val out = entity.under(week)
+            entity.id to PresetEntry(
+                id = out.id, exerciseId = out.exerciseId, targetSets = out.targetSets, targetReps = out.targetReps,
+                targetWeightKg = out.targetWeightKg, modifiers = out.modifiers, scheme = SetScheme.decode(out.setScheme),
+            )
+        }
+    }
+
+    /** Whether beginning [presetId] now would begin a deload, planned or switched on. */
+    suspend fun beginsDeload(presetId: Long): Boolean = thisWeek(presetId).deload
+
     /** This entry as [override] makes it for one workout; the entry itself is a row of the rite and is never written. */
     private suspend fun PresetEntryEntity.under(override: SessionOverride): PresetEntryEntity {
         if (override.entries[id] == null && !override.deload && override.weeklyPrescription == null) return this
@@ -1643,6 +1671,9 @@ class Repository(
             modifiers = out.modifiers, setScheme = out.scheme.normalised().encode(),
         )
     }
+
+    /** How much lighter deload session [sessionId]'s loads are, in percent: its planned week's own cut, or the standard. */
+    fun deloadCutPercent(sessionId: Long): Int = 100 - adjustments.get(sessionId).deloadLoadPercent
 
     /** The working entries session [sessionId] began from: [pw]'s own, as that workout's [SessionOverride] changed them. */
     private suspend fun beganWith(sessionId: Long, pw: PresetWithEntries): List<PresetEntryEntity> {
@@ -4399,8 +4430,8 @@ class Repository(
                         mesocycleDeloadWeeksMask = cycle?.deloadWeeksMask ?: 0,
                     ))
                     require(snapshot.weeklyPrescriptions.all { it.week in 1..(cycle?.weeks ?: 0) }) { "weekly prescription outside mesocycle" }
-                    mesocycleWeekDao.upsertAll(snapshot.weeklyPrescriptions.filter { it.hasOverride }.map {
-                        MesocycleWeekPrescriptionEntity(restoredId, it.week, it.targetSets, it.repLow, it.repHigh, it.rir)
+                    mesocycleWeekDao.upsertAll(snapshot.weeklyPrescriptions.filter { it.isSet }.map {
+                        MesocycleWeekPrescriptionEntity(restoredId, it.week, it.targetSets, it.repLow, it.repHigh, it.rir, it.loadPercent)
                     })
                     snapshot.id to restoredId
                 }

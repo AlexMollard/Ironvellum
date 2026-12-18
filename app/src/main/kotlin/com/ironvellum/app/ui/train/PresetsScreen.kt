@@ -83,6 +83,7 @@ import com.ironvellum.app.domain.DayNames
 import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.PlannedPreset
 import com.ironvellum.app.domain.MesocycleRules
+import com.ironvellum.app.domain.Progression
 import com.ironvellum.app.domain.MesocycleStatus
 import com.ironvellum.app.domain.WeeklyPrescription
 import com.ironvellum.app.domain.ProgramRules
@@ -196,11 +197,13 @@ class PresetsViewModel(
     val live: StateFlow<com.ironvellum.app.domain.WorkoutSession?> = repo.observeLiveSession()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun begin(presetId: Long, onStarted: (Long) -> Unit, deload: Boolean = false) {
+    fun begin(presetId: Long, onStarted: (Long) -> Unit, deload: Boolean = false, fullStrength: Boolean = false) {
         viewModelScope.launchGuarded("begin ${Words.rite.s}") {
-            onStarted(repo.startSessionFromPreset(presetId, SessionOverride(deload = deload, entries = emptyMap())))
+            onStarted(repo.startSessionFromPreset(presetId, SessionOverride(deload = deload, entries = emptyMap(), fullStrength = fullStrength)))
         }
     }
+
+    suspend fun beginsDeload(presetId: Long): Boolean = repo.beginsDeload(presetId)
 
     fun beginQuick(onStarted: (Long) -> Unit) {
         viewModelScope.launch { onStarted(repo.startFreeformSession(Words.openTrial.c)) }
@@ -627,22 +630,27 @@ private data class WeekPrescriptionDraft(
     val repLow: String = "",
     val repHigh: String = "",
     val rir: String = "",
+    val load: String = "",
 ) {
-    val valid: Boolean get() {
+    /** Whether the week's fields hold a plan that can be saved; a deload week reads only its effort and load. */
+    fun valid(deload: Boolean): Boolean {
         val low = repLow.toIntOrNull()
         val high = repHigh.toIntOrNull()
-        return (sets.isBlank() || sets.toIntOrNull() in 1..20) &&
+        val effort = rir.isBlank() || rir.toIntOrNull() in 0..5
+        if (deload) return effort && (load.isBlank() || load.toIntOrNull() in MesocycleRules.MIN_LOAD_PERCENT..MesocycleRules.MAX_LOAD_PERCENT)
+        return (sets.isBlank() || sets.toIntOrNull() in 1..MesocycleRules.MAX_TARGET_SETS) &&
             ((repLow.isBlank() && repHigh.isBlank()) || (low != null && high != null && low in 1..200 && high in 1..200 && low <= high)) &&
-            (rir.isBlank() || rir.toIntOrNull() in 0..5)
+            effort
     }
 
-    fun plan(week: Int): WeeklyPrescription = WeeklyPrescription(
-        week = week,
-        targetSets = sets.toIntOrNull(),
-        repLow = repLow.toIntOrNull(),
-        repHigh = repHigh.toIntOrNull(),
-        rir = rir.toIntOrNull(),
-    )
+    /**
+     * The week as it is kept: a deload week keeps only its effort and load (its sets and reps follow the deload rule),
+     * any other week its sets, reps and effort. Null when nothing is set.
+     */
+    fun plan(week: Int, deload: Boolean): WeeklyPrescription? = (
+        if (deload) WeeklyPrescription(week = week, rir = rir.toIntOrNull(), loadPercent = load.toIntOrNull())
+        else WeeklyPrescription(week = week, targetSets = sets.toIntOrNull(), repLow = repLow.toIntOrNull(), repHigh = repHigh.toIntOrNull(), rir = rir.toIntOrNull())
+        ).takeIf { it.isSet }
 }
 
 @Composable
@@ -659,9 +667,13 @@ internal fun MesocycleEditorDialog(
     var selectedWeek by rememberSaveable(program.id) { mutableIntStateOf(program.weeklyPrescriptions.firstOrNull()?.week ?: 1) }
     var drafts by remember(program.id) {
         mutableStateOf(program.weeklyPrescriptions.associate { plan ->
-            plan.week to WeekPrescriptionDraft(plan.targetSets?.toString().orEmpty(), plan.repLow?.toString().orEmpty(), plan.repHigh?.toString().orEmpty(), plan.rir?.toString().orEmpty())
+            plan.week to WeekPrescriptionDraft(
+                plan.targetSets?.toString().orEmpty(), plan.repLow?.toString().orEmpty(), plan.repHigh?.toString().orEmpty(),
+                plan.rir?.toString().orEmpty(), plan.loadPercent?.toString().orEmpty(),
+            )
         })
     }
+    fun isDeload(week: Int) = deloadWeeksMask and (1L shl (week - 1)) != 0L
     val weeks = weeksText.toIntOrNull()?.takeIf { it in MesocycleRules.MIN_WEEKS..MesocycleRules.MAX_WEEKS }
     val effectiveWeek = selectedWeek.coerceAtMost(weeks ?: 1)
     val selectedDraft = drafts[effectiveWeek] ?: WeekPrescriptionDraft()
@@ -669,8 +681,8 @@ internal fun MesocycleEditorDialog(
         drafts = drafts + (effectiveWeek to change(selectedDraft))
     }
     val activeDrafts = weeks?.let { drafts.filterKeys { week -> week in 1..it } }.orEmpty()
-    val plans = if (weeks == null || activeDrafts.any { !it.value.valid }) null else (1..weeks).mapNotNull { week ->
-        activeDrafts[week]?.takeIf { draft -> draft.sets.isNotBlank() || draft.repLow.isNotBlank() || draft.rir.isNotBlank() }?.plan(week)
+    val plans = if (weeks == null || activeDrafts.any { (week, draft) -> !draft.valid(isDeload(week)) }) null else (1..weeks).mapNotNull { week ->
+        activeDrafts[week]?.plan(week, isDeload(week))
     }
     val startEpochDay = cycle?.startEpochDay ?: MesocycleRules.thisMonday()
     val status = cycle?.state(LocalDate.now().toEpochDay())
@@ -771,41 +783,42 @@ internal fun MesocycleEditorDialog(
                             )
                         }
                     }
-                    Text(stringResource(R.string.periodization_hint), style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
-                    OutlinedTextField(
-                        value = selectedDraft.sets,
-                        onValueChange = { updateDraft { draft -> draft.copy(sets = it.filter(Char::isDigit).take(2)) } },
-                        label = { Text(stringResource(R.string.periodization_sets)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
-                            value = selectedDraft.repLow,
-                            onValueChange = { updateDraft { draft -> draft.copy(repLow = it.filter(Char::isDigit).take(3)) } },
-                            label = { Text(stringResource(R.string.periodization_rep_low)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedTextField(
-                            value = selectedDraft.repHigh,
-                            onValueChange = { updateDraft { draft -> draft.copy(repHigh = it.filter(Char::isDigit).take(3)) } },
-                            label = { Text(stringResource(R.string.periodization_rep_high)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
+                    // One row per target: what it is and what blank means on the left, its value on the right.
+                    val saved = stringResource(R.string.periodization_saved)
+                    if (isDeload(effectiveWeek)) {
+                        // A deload week's sets follow the deload rule; it sets only how light, and how hard.
+                        WeekTargetRow(stringResource(R.string.periodization_sets), stringResource(R.string.periodization_deload_sets_hint)) {
+                            Text("−1", style = MaterialTheme.typography.titleSmall, color = IronvellumColors.InkMuted, modifier = Modifier.padding(horizontal = 12.dp))
+                        }
+                        WeekTargetRow(stringResource(R.string.periodization_load), stringResource(R.string.periodization_load_hint)) {
+                            TargetChip(
+                                selectedDraft.load, { v -> updateDraft { it.copy(load = v) } }, 2,
+                                (100 - Progression.DELOAD_PERCENT).toString(), stringResource(R.string.periodization_load),
+                                suffix = stringResource(R.string.periodization_percent_sign),
+                            )
+                        }
+                        WeekTargetRow(stringResource(R.string.periodization_rir), stringResource(R.string.periodization_deload_rir_hint)) {
+                            TargetChip(selectedDraft.rir, { v -> updateDraft { it.copy(rir = v) } }, 1, saved, stringResource(R.string.periodization_rir))
+                        }
+                    } else {
+                        val blank = stringResource(R.string.periodization_hint)
+                        WeekTargetRow(stringResource(R.string.periodization_sets), blank) {
+                            TargetChip(selectedDraft.sets, { v -> updateDraft { it.copy(sets = v) } }, 2, saved, stringResource(R.string.periodization_sets))
+                        }
+                        WeekTargetRow(stringResource(R.string.periodization_rep_range), blank) {
+                            // One "Saved" chip until a low end is typed; then the high end joins it.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TargetChip(selectedDraft.repLow, { v -> updateDraft { it.copy(repLow = v) } }, 3, saved, stringResource(R.string.periodization_rep_low))
+                                if (selectedDraft.repLow.isNotBlank() || selectedDraft.repHigh.isNotBlank()) {
+                                    Text("–", color = IronvellumColors.InkMuted, modifier = Modifier.padding(horizontal = 4.dp))
+                                    TargetChip(selectedDraft.repHigh, { v -> updateDraft { it.copy(repHigh = v) } }, 3, "", stringResource(R.string.periodization_rep_high))
+                                }
+                            }
+                        }
+                        WeekTargetRow(stringResource(R.string.periodization_rir), stringResource(R.string.periodization_rir_hint)) {
+                            TargetChip(selectedDraft.rir, { v -> updateDraft { it.copy(rir = v) } }, 1, saved, stringResource(R.string.periodization_rir))
+                        }
                     }
-                    OutlinedTextField(
-                        value = selectedDraft.rir,
-                        onValueChange = { updateDraft { draft -> draft.copy(rir = it.filter(Char::isDigit).take(1)) } },
-                        label = { Text(stringResource(R.string.periodization_rir)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                         }
                     }
                 }
@@ -839,6 +852,51 @@ internal fun MesocycleEditorDialog(
             })
         },
         dismissButton = { IronvellumButton(label = stringResource(R.string.common_cancel), onClick = onDismiss, quiet = true) },
+    )
+}
+
+/** A week target: its name and what blank means on the left, its value at the right, above a rule. */
+@Composable
+private fun WeekTargetRow(name: String, hint: String, value: @Composable () -> Unit) {
+    Column {
+        InkDivider()
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(name, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink)
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
+            }
+            value()
+        }
+    }
+}
+
+/**
+ * A typed number in a filled chip: digits only, [placeholder] when blank, [suffix] after the digits. Typing keeps a
+ * half-entered value from ever being saved, as the week's checks read it whole.
+ */
+@Composable
+private fun TargetChip(value: String, onValue: (String) -> Unit, maxDigits: Int, placeholder: String, description: String, suffix: String = "") {
+    androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = { onValue(it.filter(Char::isDigit).take(maxDigits)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        textStyle = MaterialTheme.typography.titleSmall.copy(color = IronvellumColors.Ink, textAlign = TextAlign.Center),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(IronvellumColors.Emerald),
+        modifier = Modifier.semantics { contentDescription = description },
+        decorationBox = { field ->
+            Row(
+                Modifier.widthIn(min = 64.dp).heightIn(min = 44.dp).background(IronvellumColors.Raised).padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.titleSmall, color = IronvellumColors.InkMuted)
+                    field()
+                }
+                if (suffix.isNotEmpty()) Text(suffix, style = MaterialTheme.typography.titleSmall, color = IronvellumColors.Ink)
+            }
+        },
     )
 }
 

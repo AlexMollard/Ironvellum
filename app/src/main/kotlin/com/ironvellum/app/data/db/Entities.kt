@@ -54,6 +54,7 @@ data class MesocycleWeekPrescriptionEntity(
     val repLow: Int?,
     val repHigh: Int?,
     val rir: Int?,
+    val loadPercent: Int? = null,
 )
 
 @Entity(

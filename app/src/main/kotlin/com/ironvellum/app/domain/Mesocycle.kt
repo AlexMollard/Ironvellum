@@ -8,6 +8,9 @@ object MesocycleRules {
     /** The most working sets one week's prescription may target. */
     const val MAX_TARGET_SETS = 20
     const val MAX_WEEKS = 52
+    /** A deload week's load bounds, as a percent of the working load. */
+    const val MIN_LOAD_PERCENT = 50
+    const val MAX_LOAD_PERCENT = 95
 
     fun thisMonday(today: LocalDate = LocalDate.now()): Long =
         today.with(DayOfWeek.MONDAY).toEpochDay()
@@ -27,9 +30,12 @@ data class WeeklyPrescription(
     val repLow: Int? = null,
     val repHigh: Int? = null,
     val rir: Int? = null,
+    /** A deload week's loads as a percent of the working load; null keeps the standard deload. */
+    val loadPercent: Int? = null,
 ) {
     init {
         require(week in MesocycleRules.MIN_WEEKS..MesocycleRules.MAX_WEEKS) { "Invalid mesocycle week: $week" }
+        require(loadPercent == null || loadPercent in MesocycleRules.MIN_LOAD_PERCENT..MesocycleRules.MAX_LOAD_PERCENT) { "Invalid load percent" }
     require(targetSets == null || targetSets in 1..MesocycleRules.MAX_TARGET_SETS) { "Invalid target sets" }
         require(repLow == null || repLow in 1..200) { "Invalid low rep target" }
         require(repHigh == null || repHigh in 1..200) { "Invalid high rep target" }
@@ -39,6 +45,9 @@ data class WeeklyPrescription(
     }
 
     val hasOverride: Boolean get() = targetSets != null || repLow != null || rir != null
+
+    /** Worth keeping: it changes sets, reps or effort, or sets a deload week's load. */
+    val isSet: Boolean get() = hasOverride || loadPercent != null
 }
 
 data class Mesocycle(

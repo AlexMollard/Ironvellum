@@ -119,7 +119,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
 
     companion object {
         /** Bump together with a new Migration in MIGRATIONS; single source for tests too. */
-        const val VERSION = 58
+        const val VERSION = 59
 
         /**
          * When a sealed trial was amended, and what it paid when sealed (the
@@ -835,6 +835,13 @@ abstract class IronvellumDatabase : RoomDatabase() {
             }
         }
 
+        // A deload week's load percent: null leaves existing weeks on the standard deload.
+        private val MIGRATION_58_59 = object : Migration(58, 59) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE mesocycle_week_prescriptions ADD COLUMN loadPercent INTEGER")
+            }
+        }
+
         val MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_11_12,
             MIGRATION_12_13,
@@ -883,6 +890,7 @@ abstract class IronvellumDatabase : RoomDatabase() {
             MIGRATION_55_56,
             MIGRATION_56_57,
             MIGRATION_57_58,
+            MIGRATION_58_59,
         )
 
         const val NAME = "ironvellum.db"

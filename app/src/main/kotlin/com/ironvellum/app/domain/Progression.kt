@@ -418,9 +418,14 @@ object Progression {
         return (Math.round(weightKg / step) * step).coerceAtLeast(step)
     }
 
-    /** Manual deload load on the lifter's real unit/grid, using the same 10% rule as a stall deload. */
-    fun deloadLoadKg(weightKg: Double, stepKg: Double, unit: LoadUnit, kit: LoadKit?): Double =
-        kit?.roundKg(weightKg * (1 - DELOAD_FRACTION), unit) ?: roundToStep(weightKg * (1 - DELOAD_FRACTION), stepKg, unit)
+    /**
+     * Manual deload load on the lifter's real unit/grid. [loadPercent] is the share of the working load kept; by
+     * default the same 10% cut as a stall deload, or a planned deload week's own percent.
+     */
+    fun deloadLoadKg(weightKg: Double, stepKg: Double, unit: LoadUnit, kit: LoadKit?, loadPercent: Int = 100 - DELOAD_PERCENT): Double {
+        val lighter = weightKg * loadPercent / 100.0
+        return kit?.roundKg(lighter, unit) ?: roundToStep(lighter, stepKg, unit)
+    }
 
     /**
      * Recommendation from logged history, newest session first. Earlier

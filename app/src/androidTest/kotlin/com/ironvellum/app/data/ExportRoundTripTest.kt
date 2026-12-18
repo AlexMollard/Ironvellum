@@ -16,6 +16,7 @@ import com.ironvellum.app.domain.Crests
 import com.ironvellum.app.domain.ExportWriter
 import com.ironvellum.app.domain.SetKind
 import com.ironvellum.app.domain.Sex
+import com.ironvellum.app.domain.SessionOverride
 import com.ironvellum.app.domain.WeeklyPrescription
 import com.ironvellum.app.domain.TrialDraft
 import kotlinx.coroutines.flow.first
@@ -166,7 +167,7 @@ class ExportRoundTripTest {
     fun multipleTrainingProgramsAndTheActiveChoiceSurviveRestore() = runTest {
         val original = repo.observePrograms().first().single()
         val strength = repo.createTrainingProgram("Strength block")
-        repo.configureMesocycle(strength, 6, setOf(2, 6), listOf(WeeklyPrescription(1, 5, 6, 8, 2)))
+        repo.configureMesocycle(strength, 6, setOf(2, 6), listOf(WeeklyPrescription(1, 5, 6, 8, 2), WeeklyPrescription(2, rir = 4, loadPercent = 85)))
         val saved = repo.exportJson()
         repo.activateTrainingProgram(original.id)
         repo.importArchive(saved).getOrThrow()
@@ -176,7 +177,7 @@ class ExportRoundTripTest {
         assertEquals("Strength block", active.name)
         assertEquals(6, active.mesocycle?.weeks)
         assertEquals(setOf(2, 6), active.mesocycle?.deloadWeeks)
-        assertEquals(listOf(WeeklyPrescription(1, 5, 6, 8, 2)), active.weeklyPrescriptions)
+        assertEquals(listOf(WeeklyPrescription(1, 5, 6, 8, 2), WeeklyPrescription(2, rir = 4, loadPercent = 85)), active.weeklyPrescriptions)
         assertTrue(repo.activateTrainingProgram(programs.single { it.name == original.name }.id))
         assertEquals(4, repo.observePresets().first().size)
     }
@@ -188,6 +189,15 @@ class ExportRoundTripTest {
         val preset = repo.observePresets().first().first()
         val session = repo.startSessionFromPreset(preset.id)
         assertTrue(db.sessionDao().byId(session)!!.deload)
+    }
+
+    @Test
+    fun aDeloadWeekCanBeSetAsideForOneFullStrengthWorkout() = runTest {
+        val program = repo.observePrograms().first().single()
+        assertTrue(repo.configureMesocycle(program.id, 1, setOf(1), listOf(WeeklyPrescription(1, loadPercent = 80))))
+        val preset = repo.observePresets().first().first()
+        val session = repo.startSessionFromPreset(preset.id, SessionOverride(emptyMap(), fullStrength = true))
+        assertFalse(db.sessionDao().byId(session)!!.deload)
     }
 
     @Test

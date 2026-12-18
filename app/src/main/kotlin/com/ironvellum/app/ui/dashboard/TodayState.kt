@@ -111,18 +111,36 @@ internal data class DayRow(
     val warmup: Boolean = false,
     /** A muscle this exercise leans on that is still High or above: its swatch and name ride the line. */
     val fatigue: FatigueTag? = null,
+    /** In a deload: the figure the deload replaced, struck through and set into [value] at [wasAt]. */
+    val was: String? = null,
+    val wasAt: Int = 0,
 ) {
     /** Some sets logged but not all: a mini bar rides the value. */
     val partly: Boolean get() = done in 1 until total
 }
 
-/** The rite's own movements, nothing logged yet; its warm-ups lead, marked as such. [tags] mark the exercises (by entry id) that lean on a tired muscle. */
-internal fun plannedRows(entries: List<PresetEntry>, tags: Map<Long, FatigueTag> = emptyMap()): List<DayRow> =
+/**
+ * The rite's own movements, nothing logged yet; its warm-ups lead, marked as such. [tags] mark the exercises (by entry
+ * id) that lean on a tired muscle. [deloaded] holds what a deload start makes of each entry (by entry id): a lighter
+ * load reads "3 × 10 · ~~25~~ 22.5 kg", a set taken off a lift with no load "~~4~~ 3 × 6".
+ */
+internal fun plannedRows(entries: List<PresetEntry>, tags: Map<Long, FatigueTag> = emptyMap(), deloaded: Map<Long, PresetEntry>? = null): List<DayRow> =
     entries.sortedWith(compareBy<PresetEntry>({ !it.warmup }, { it.position })).map {
         if (it.warmup) {
             DayRow(it.exerciseName, "Warm-up", done = 0, total = it.targetSets, checked = false, exerciseId = it.exerciseId, modifiers = it.modifiers, warmup = true)
         } else {
-            DayRow(it.exerciseName, SchemeText.figure(it.scheme, it.targetSets, it.targetReps, null, null), done = 0, total = it.targetSets, checked = false, exerciseId = it.exerciseId, modifiers = it.modifiers, fatigue = tags[it.id])
+            val light = deloaded?.get(it.id)
+            val row = DayRow(it.exerciseName, SchemeText.figure(it.scheme, it.targetSets, it.targetReps, null, null), done = 0, total = it.targetSets, checked = false, exerciseId = it.exerciseId, modifiers = it.modifiers, fatigue = tags[it.id])
+            when {
+                light == null -> row
+                light.targetWeightKg != null && it.targetWeightKg != null && light.targetWeightKg < it.targetWeightKg -> {
+                    val lead = SchemeText.figure(light.scheme, light.targetSets, light.targetReps, null, null) + " · "
+                    row.copy(value = lead + Units.withUnit(light.targetWeightKg, it.exerciseName), was = Units.format(it.targetWeightKg, it.exerciseName), wasAt = lead.length)
+                }
+                light.targetSets < it.targetSets ->
+                    row.copy(value = SchemeText.figure(light.scheme, light.targetSets, light.targetReps, null, null), total = light.targetSets, was = it.targetSets.toString())
+                else -> row
+            }
         }
     }
 

@@ -164,6 +164,7 @@ object ExportWriter {
                         plan.repLow?.let { append(",\"repLow\":$it") }
                         plan.repHigh?.let { append(",\"repHigh\":$it") }
                         plan.rir?.let { append(",\"rir\":$it") }
+                        plan.loadPercent?.let { append(",\"loadPercent\":$it") }
                         append('}')
                     }
                     append(']')

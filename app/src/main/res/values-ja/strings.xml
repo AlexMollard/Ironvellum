@@ -1776,6 +1776,10 @@
     <string name="ritedetail_edit_first">開始前に編集</string>
     <string name="ritedetail_lighter_caption">このワークアウトだけディロード：重量−%1$d%%、自重種目は1セット減</string>
     <string name="ritedetail_lighter_caption__t">この試練だけ軽く：重量−%1$d%%、自重種目は1セット減</string>
+    <string name="ritedetail_full_strength">通常の強度で始める</string>
+    <string name="ritedetail_full_strength__t">通常の強度で始める</string>
+    <string name="ritedetail_full_strength_caption">このワークアウトだけディロードをしない</string>
+    <string name="ritedetail_full_strength_caption__t">この試練だけディロードを外す</string>
     <string name="routineshare_clip_label">Ironvellum ウィークリープラン</string>
     <string name="routineshare_clip_label__t">Ironvellum 周期</string>
     <string name="routineshare_copied">ウィークリープランのコードをコピーしました</string>
@@ -6198,8 +6202,8 @@
     <string name="local_ai_raw_save">コピーを保存</string>
     <string name="local_ai_raw_save__t">コピーを保存</string>    <string name="manual_deload_week_off">今週をデロードする</string>
     <string name="manual_deload_week_off__t">今週をデロードする</string>
-    <string name="manual_deload_week_description">次の月曜日より前に始めるワークアウトに適用されます。保存済みのルーティンは変更されません。</string>
-    <string name="manual_deload_week_description__t">次の月曜日より前に始める儀式を軽くします。保存済みの儀式は変更されません。</string>
+    <string name="manual_deload_week_description">日曜日まで負荷を軽くし、セット数を減らします。保存済みのルーティンは変更されません。</string>
+    <string name="manual_deload_week_description__t">日曜日まで負荷を軽くし、セット数を減らします。保存済みの儀式は変更されません。</string>
     <string name="manual_deload_workout">デロードとして開始</string>
     <string name="manual_deload_workout__t">軽い儀式として開始</string>
     <string name="manual_deload_session_title">デロード · %1$s</string>
@@ -6223,5 +6227,13 @@
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">リバースピラミッド%1$d段階</item></plurals>
     <string name="program_selector">トレーニングプログラム</string><string name="train_programs_chip">プログラム</string><string name="program_selector_description">トレーニングプログラムを選択</string><string name="program_active">使用中のプログラム</string><string name="program_new">新しいプログラム</string><string name="program_name">プログラム名</string><string name="program_create">プログラムを作成</string><plurals name="program_workouts_count"><item quantity="other">%1$d ワークアウト</item></plurals>
     <string name="mesocycle_repeating">繰り返しルーティン</string><string name="mesocycle_title">メソサイクルを計画</string><string name="mesocycle_weeks">週数</string><string name="mesocycle_fewer_weeks">週を減らす</string><string name="mesocycle_more_weeks">週を増やす</string><string name="mesocycle_week_hint">週をタップして目標を設定。琥珀色の週はディロードです。</string><string name="mesocycle_week_hint__t">週をタップして目標を設定。琥珀色の週は軽めです。</string><string name="mesocycle_deload_switch">ディロード週</string><string name="mesocycle_deload_switch__t">軽めの週</string><string name="mesocycle_week">第%1$d週</string><string name="mesocycle_week_short">%1$d週</string><string name="mesocycle_week_deload_description">第%1$d週、ディロード</string><string name="mesocycle_edit">サイクルと計画したディロードを編集</string><string name="mesocycle_save">メソサイクルを保存</string><string name="mesocycle_active">%2$d週中の第%1$d週</string><string name="mesocycle_active_deload">%2$d週中の第%1$d週 · ディロード</string><string name="mesocycle_complete">メソサイクル完了</string><string name="mesocycle_starts">%1$s 開始</string><string name="mesocycle_repeat">このサイクルを繰り返す</string><string name="mesocycle_restart">このサイクルを最初から再開</string><string name="mesocycle_remove">繰り返しルーティンに戻す</string>
-    <string name="periodization_hint">空欄は種目の保存済み目標を引き継ぎます。</string><string name="periodization_sets">作業セット</string><string name="periodization_rep_low">回数範囲の下限</string><string name="periodization_rep_high">回数範囲の上限</string><string name="periodization_rir">目標RIR (0–5)</string><string name="periodization_session_target">目標: %1$s</string><string name="periodization_session_reps">%1$d回</string><string name="periodization_session_rep_range">%1$d–%2$d回</string><string name="periodization_session_rir">RIR %1$d</string>
+    <string name="periodization_hint">空欄は各種目の設定を維持</string><string name="periodization_sets">作業セット</string><string name="periodization_rep_low">回数範囲の下限</string><string name="periodization_rep_high">回数範囲の上限</string><string name="periodization_rir">目標RIR</string>
+    <string name="periodization_rir_hint">0〜5</string>
+    <string name="periodization_rep_range">回数範囲</string>
+    <string name="periodization_saved">保存済み</string>
+    <string name="periodization_deload_sets_hint">負荷のない種目は1セット減</string>
+    <string name="periodization_load">負荷</string>
+    <string name="periodization_load_hint">作業重量に対する割合</string>
+    <string name="periodization_deload_rir_hint">余力の回数</string>
+    <string name="periodization_percent_sign" formatted="false">%</string><string name="periodization_session_target">目標: %1$s</string><string name="periodization_session_reps">%1$d回</string><string name="periodization_session_rep_range">%1$d–%2$d回</string><string name="periodization_session_rir">RIR %1$d</string>
 </resources>

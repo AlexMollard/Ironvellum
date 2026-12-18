@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +64,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DropdownMenu
@@ -97,7 +99,9 @@ fun RiteDetailScreen(
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val live by viewModel.live.collectAsStateWithLifecycle()
     val exercises by viewModel.exercises.collectAsStateWithLifecycle()
-    val deloadWeek by viewModel.deloadWeek.collectAsStateWithLifecycle()
+    val deloadSwitch by viewModel.deloadWeek.collectAsStateWithLifecycle()
+    // A deload week is the switch or the cycle's own plan; the repository decides as a start would.
+    val deloadWeek by produceState(false, presetId, deloadSwitch) { value = viewModel.beginsDeload(presetId) }
     val metrics = remember(exercises) { exercises.associate { it.name to it.metric } }
     var inspected by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     val preset = ui.presets.firstOrNull { it.id == presetId }
@@ -221,8 +225,26 @@ fun RiteDetailScreen(
                                     color = IronvellumColors.InkMuted,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).semantics { heading() },
                                 )
-                                // A deload week already lightens every trial, so a lighter trial is only offered outside one.
-                                if (!deloadWeek) {
+                                // A deload week already lightens every trial, so inside one the other way is full strength.
+                                if (deloadWeek) {
+                                    DropdownMenuItem(
+                                        leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = IronvellumColors.Emerald) },
+                                        text = {
+                                            Column {
+                                                Text(UiText.themed(R.string.ritedetail_full_strength, R.string.ritedetail_full_strength__t).asString(), color = IronvellumColors.Ink)
+                                                Text(
+                                                    UiText.themed(R.string.ritedetail_full_strength_caption, R.string.ritedetail_full_strength_caption__t).asString(),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = IronvellumColors.InkMuted,
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            moreOpen = false
+                                            viewModel.begin(preset.id, onStartSession, fullStrength = true)
+                                        },
+                                    )
+                                } else {
                                     DropdownMenuItem(
                                         leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = IronvellumColors.Caution) },
                                         text = {

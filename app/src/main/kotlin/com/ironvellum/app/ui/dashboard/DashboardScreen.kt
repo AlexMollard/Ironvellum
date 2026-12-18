@@ -43,6 +43,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -499,6 +501,8 @@ class DashboardViewModel(
         viewModelScope.launchGuarded("begin ${Words.openTrial.s}") { onStarted(repo.startFreeformSession(Words.openTrial.c)) }
     }
 
+    suspend fun deloadPreview(presetId: Long): Map<Long, PresetEntry>? = repo.deloadPreview(presetId)
+
     fun beginPreset(presetId: Long, onStarted: (Long) -> Unit, deload: Boolean = false) {
         viewModelScope.launchGuarded("begin ${Words.rite.s}") {
             onStarted(repo.startSessionFromPreset(presetId, SessionOverride(emptyMap(), deload)))
@@ -707,6 +711,7 @@ fun DashboardScreen(
             onSelectDay = viewModel::selectDay,
             onBeginPreset = { presetId -> viewModel.beginPreset(presetId, onStartSession) },
             deloadWeek = deloadWeek,
+            deloadPreview = viewModel::deloadPreview,
             onBeginOpen = { viewModel.beginOpen(onStartSession) },
             onBeginAdjusted = { presetId, override -> viewModel.beginAdjusted(presetId, override, onStartSession) },
             swapsFor = { leans, routine, report, atMs -> viewModel.fatigueSwaps(appContext, leans, routine, report, atMs) },
@@ -843,6 +848,8 @@ internal class TodayActions(
     val onSelectDay: (Int) -> Unit = {},
     val onBeginPreset: (Long) -> Unit = {},
     val deloadWeek: Boolean = false,
+    /** What beginning a rite now makes of its entries when that is a deload (planned or switched on), else null. */
+    val deloadPreview: suspend (Long) -> Map<Long, PresetEntry>? = { null },
     val onBeginOpen: () -> Unit = {},
     /** Adjust today: begins the rite with this workout's changes. */
     val onBeginAdjusted: (Long, SessionOverride) -> Unit = { _, _ -> },
@@ -1061,10 +1068,14 @@ private fun TodayDayBody(
     // The open exercise sheet is kept as the row's exercise id and modifiers, so it survives a recreation.
     var infoKey by rememberSaveable { mutableStateOf<Pair<Long, String>?>(null) }
     LaunchedEffect(displayed) { if (!displayed) infoKey = null }
+    // Only today's rite is begun from here, so only it shows what a deload start would make of it.
+    val deloaded by produceState<Map<Long, PresetEntry>?>(null, kind, selectedPreset, actions.deloadWeek) {
+        value = if (kind == DayKind.BEGIN && selectedPreset != null) actions.deloadPreview(selectedPreset.id) else null
+    }
     val cardRows: List<DayRow> = when (kind) {
         DayKind.LIVE -> trialRows(liveSets, ui.exercises, sealed = false)
         DayKind.SEALED -> trialRows(sealedSets, ui.exercises, sealed = true)
-        DayKind.BEGIN, DayKind.PLANNED -> plannedRows(selectedPreset!!.entries, advice?.tags.orEmpty())
+        DayKind.BEGIN, DayKind.PLANNED -> plannedRows(selectedPreset!!.entries, advice?.tags.orEmpty(), deloaded)
         DayKind.RESPITE, DayKind.NO_CYCLE -> emptyList()
     }
     val infoRow = infoKey?.let { (id, modifiers) -> cardRows.firstOrNull { it.exerciseId == id && it.modifiers == modifiers } }
@@ -1142,13 +1153,15 @@ private fun TodayDayBody(
                         narrator = narratorLine(kind, daysKept = daysKept),
                         meta = AnnotatedString(
                             (if (isTodaySelected) UiText.themed(R.string.today_meta_todays, R.string.today_meta_todays__t).asString() else dayLong(selectedDay)) + " · " +
-                                SessionClock.planSentence(rite.toPlanned().entries, ui.focus, ui.pace.secondsPerSet(rite), com.ironvellum.app.data.TrialPrefs(androidx.compose.ui.platform.LocalContext.current)::restPreferences) { entry -> ui.exercises.values.firstOrNull { it.name == entry.exerciseName }?.metric },
+                                // A deload start counts the sets it will really hold.
+                                SessionClock.planSentence(
+                                    rite.copy(entries = rite.entries.map { e -> deloaded?.get(e.id)?.let { e.copy(targetSets = it.targetSets) } ?: e }).toPlanned().entries, ui.focus, ui.pace.secondsPerSet(rite), com.ironvellum.app.data.TrialPrefs(androidx.compose.ui.platform.LocalContext.current)::restPreferences) { entry -> ui.exercises.values.firstOrNull { it.name == entry.exerciseName }?.metric },
                         ),
                         corner = { RiteGlyph(glyphSets, fit = true) },
                         cornerFits = true,
                     )
                     // Deload is switched on and off on Train; Today only says it is on, and until when.
-                    if (actions.deloadWeek && kind == DayKind.BEGIN) {
+                    if ((actions.deloadWeek || deloaded != null) && kind == DayKind.BEGIN) {
                         val sunday = java.time.LocalDate.now().with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SUNDAY))
                         Text(
                             UiText.themed(R.string.today_deload_week_tag, R.string.today_deload_week_tag__t, formatDate(sunday.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "EEE"))
@@ -1652,7 +1665,7 @@ private fun ExerciseLine(line: List<DayRow>, height: Dp?, divider: Boolean, gutt
 /** What a [row] needs in a half-width cell: its check, name, mini bar and sets text, so a pair only forms when both fit. */
 private fun halfCellNeeds(row: DayRow, gutter: Boolean, measurer: TextMeasurer, nameStyle: ComposeTextStyle, valueStyle: ComposeTextStyle, density: Density): Int = with(density) {
     fun textWidth(text: String, style: ComposeTextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
-    var needs = textWidth(row.name, nameStyle) + 8.dp.roundToPx() + textWidth(row.value, valueStyle)
+    var needs = textWidth(row.name, nameStyle) + 8.dp.roundToPx() + textWidth(row.was?.let { "$it ${row.value}" } ?: row.value, valueStyle)
     if (gutter) needs += HALF_CHECK_SLOT.roundToPx()
     if (row.partly) {
         val segments = row.total.coerceAtMost(MINI_BAR_SEGMENTS)
@@ -1710,7 +1723,14 @@ private fun ExerciseCell(row: DayRow, checkSlot: Dp, modifier: Modifier, onClick
             }
         }
         Text(
-            row.value,
+            row.was?.let { was ->
+                buildAnnotatedString {
+                    append(row.value.substring(0, row.wasAt))
+                    withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = IronvellumColors.InkMuted)) { append(was) }
+                    append(' ')
+                    withStyle(SpanStyle(color = IronvellumColors.Caution)) { append(row.value.substring(row.wasAt)) }
+                }
+            } ?: AnnotatedString(row.value),
             style = MaterialTheme.typography.labelMedium,
             color = IronvellumColors.InkMuted,
             maxLines = 1,

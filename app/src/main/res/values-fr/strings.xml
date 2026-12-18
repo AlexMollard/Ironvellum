@@ -1936,6 +1936,10 @@
     <string name="ritedetail_edit_first">Modifier avant de commencer</string>
     <string name="ritedetail_lighter_caption">Décharge pour cette séance seulement : charges −%1$d %%, exercices au poids du corps une série de moins</string>
     <string name="ritedetail_lighter_caption__t">Allège cette épreuve seulement : charges −%1$d %%, exercices au poids du corps une série de moins</string>
+    <string name="ritedetail_full_strength">Commencer à pleine force</string>
+    <string name="ritedetail_full_strength__t">Commencer à pleine force</string>
+    <string name="ritedetail_full_strength_caption">Ignorer la décharge pour cet entraînement seulement</string>
+    <string name="ritedetail_full_strength_caption__t">Mettre la décharge de côté pour cette épreuve seulement</string>
     <string name="routineshare_clip_label">Plan hebdo Ironvellum</string>
     <string name="routineshare_clip_label__t">Cycle Ironvellum</string>
     <string name="routineshare_copied">Code du plan hebdo copié</string>
@@ -6930,8 +6934,8 @@
     <string name="local_ai_raw_save">Enregistrer une copie</string>
     <string name="local_ai_raw_save__t">Enregistrer une copie</string>    <string name="manual_deload_week_off">Faire une décharge cette semaine</string>
     <string name="manual_deload_week_off__t">Faire une décharge cette semaine</string>
-    <string name="manual_deload_week_description">S’applique aux entraînements commencés avant lundi prochain. Votre programme enregistré reste inchangé.</string>
-    <string name="manual_deload_week_description__t">Allège les rites commencés avant lundi prochain. Votre rite enregistré reste inchangé.</string>
+    <string name="manual_deload_week_description">Charges plus légères et moins de séries jusqu’à dimanche. Votre programme enregistré reste inchangé.</string>
+    <string name="manual_deload_week_description__t">Charges plus légères et moins de séries jusqu’à dimanche. Votre rite enregistré reste inchangé.</string>
     <string name="manual_deload_workout">Commencer en décharge</string>
     <string name="manual_deload_workout__t">Commencer un rite allégé</string>
     <string name="manual_deload_session_title">Décharge · %1$s</string>
@@ -6955,5 +6959,13 @@
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">pyramide inversée, %1$d étape</item><item quantity="many">pyramide inversée, %1$d étapes</item><item quantity="other">pyramide inversée, %1$d étapes</item></plurals>
     <string name="program_selector">Programmes d’entraînement</string><string name="train_programs_chip">Programmes</string><string name="program_selector_description">Choisir un programme d’entraînement</string><string name="program_active">Programme actif</string><string name="program_new">Nouveau programme</string><string name="program_name">Nom du programme</string><string name="program_create">Créer le programme</string><plurals name="program_workouts_count"><item quantity="one">%1$d séance</item><item quantity="many">%1$d séances</item><item quantity="other">%1$d séances</item></plurals>
     <string name="mesocycle_repeating">Routine répétée</string><string name="mesocycle_title">Planifier le mésocycle</string><string name="mesocycle_weeks">Semaines</string><string name="mesocycle_fewer_weeks">Moins de semaines</string><string name="mesocycle_more_weeks">Plus de semaines</string><string name="mesocycle_week_hint">Touchez une semaine pour fixer ses objectifs. Les semaines ambre sont des décharges.</string><string name="mesocycle_week_hint__t">Touchez une semaine pour fixer ses objectifs. Les semaines ambre sont plus légères.</string><string name="mesocycle_deload_switch">Semaine de décharge</string><string name="mesocycle_deload_switch__t">Semaine plus légère</string><string name="mesocycle_week">Semaine %1$d</string><string name="mesocycle_week_short">S%1$d</string><string name="mesocycle_week_deload_description">Semaine %1$d, décharge</string><string name="mesocycle_edit">Modifier le cycle et les décharges prévues</string><string name="mesocycle_save">Enregistrer le mésocycle</string><string name="mesocycle_active">Semaine %1$d sur %2$d</string><string name="mesocycle_active_deload">Semaine %1$d sur %2$d · décharge</string><string name="mesocycle_complete">Mésocycle terminé</string><string name="mesocycle_starts">Début le %1$s</string><string name="mesocycle_repeat">Répéter ce cycle</string><string name="mesocycle_restart">Redémarrer ce cycle</string><string name="mesocycle_remove">Revenir à la routine répétée</string>
-    <string name="periodization_hint">Laissez un champ vide pour garder l’objectif enregistré de l’exercice.</string><string name="periodization_sets">Séries de travail</string><string name="periodization_rep_low">Reps minimum</string><string name="periodization_rep_high">Reps maximum</string><string name="periodization_rir">RIR cible (0–5)</string><string name="periodization_session_target">Cible : %1$s</string><string name="periodization_session_reps">%1$d reps</string><string name="periodization_session_rep_range">%1$d–%2$d reps</string><string name="periodization_session_rir">%1$d RIR</string>
+    <string name="periodization_hint">Vide garde celui de chaque exercice</string><string name="periodization_sets">Séries de travail</string><string name="periodization_rep_low">Reps minimum</string><string name="periodization_rep_high">Reps maximum</string><string name="periodization_rir">RIR cible</string>
+    <string name="periodization_rir_hint">0 à 5</string>
+    <string name="periodization_rep_range">Plage de reps</string>
+    <string name="periodization_saved">Enregistré</string>
+    <string name="periodization_deload_sets_hint">Les exercices sans charge perdent une série</string>
+    <string name="periodization_load">Charge</string>
+    <string name="periodization_load_hint">Pourcentage de votre charge de travail</string>
+    <string name="periodization_deload_rir_hint">Reps en réserve</string>
+    <string name="periodization_percent_sign" formatted="false"> %</string><string name="periodization_session_target">Cible : %1$s</string><string name="periodization_session_reps">%1$d reps</string><string name="periodization_session_rep_range">%1$d–%2$d reps</string><string name="periodization_session_rir">%1$d RIR</string>
 </resources>

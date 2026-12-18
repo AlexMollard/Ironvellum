@@ -2030,6 +2030,10 @@
     <string name="ritedetail_edit_first">Edit before you begin</string>
     <string name="ritedetail_lighter_caption">Deload just this workout: loads −%1$d%%, bodyweight lifts one set fewer</string>
     <string name="ritedetail_lighter_caption__t">Lighten just this trial: loads −%1$d%%, bodyweight lifts one set fewer</string>
+    <string name="ritedetail_full_strength">Begin at full strength</string>
+    <string name="ritedetail_full_strength__t">Begin at full strength</string>
+    <string name="ritedetail_full_strength_caption">Skip the deload for just this workout</string>
+    <string name="ritedetail_full_strength_caption__t">Set the deload aside for just this trial</string>
     <!-- Share routine code: label of the clipboard item (not shown in the app). -->
     <string name="routineshare_clip_label">Ironvellum weekly plan</string>
     <string name="routineshare_clip_label__t">Ironvellum cycle</string>
@@ -2249,11 +2253,19 @@
     <string name="mesocycle_complete">Mesocycle complete</string>
     <string name="mesocycle_starts">Starts %1$s</string>    <string name="mesocycle_repeat">Repeat cycle</string>
     <string name="mesocycle_restart">Restart cycle</string>
-    <string name="mesocycle_remove">Return to repeating routine</string>    <string name="periodization_hint">Leave a field blank to keep each exercise’s saved target.</string>
+    <string name="mesocycle_remove">Return to repeating routine</string>    <string name="periodization_hint">Blank keeps each exercise’s own</string>
     <string name="periodization_sets">Working sets</string>
     <string name="periodization_rep_low">Rep range low</string>
     <string name="periodization_rep_high">Rep range high</string>
-    <string name="periodization_rir">Target RIR (0–5)</string>
+    <string name="periodization_rir">Target RIR</string>
+    <string name="periodization_rir_hint">0 to 5</string>
+    <string name="periodization_rep_range">Rep range</string>
+    <string name="periodization_saved">Saved</string>
+    <string name="periodization_deload_sets_hint">Lifts without a load drop one</string>
+    <string name="periodization_load">Load</string>
+    <string name="periodization_load_hint">Percent of your working load</string>
+    <string name="periodization_deload_rir_hint">Reps left in the tank</string>
+    <string name="periodization_percent_sign" formatted="false">%</string>
     <string name="periodization_session_target">Target: %1$s</string>
     <string name="periodization_session_reps" tools:ignore="PluralsCandidate">%1$d reps</string>
     <string name="periodization_session_rep_range" tools:ignore="PluralsCandidate">%1$d–%2$d reps</string>
@@ -2283,8 +2295,8 @@
         <item quantity="other">reverse pyramid, %1$d steps</item>
     </plurals>    <string name="manual_deload_week_off">Deload this week</string>
     <string name="manual_deload_week_off__t">Deload this week</string>
-    <string name="manual_deload_week_description">Affects workouts started before next Monday. Your saved routine is unchanged.</string>
-    <string name="manual_deload_week_description__t">Lightens trials begun before next Monday. Your saved rite stays unchanged.</string>
+    <string name="manual_deload_week_description">Lighter loads and fewer sets until Sunday. Your saved routine is unchanged.</string>
+    <string name="manual_deload_week_description__t">Lighter loads and fewer sets until Sunday. Your saved rite stays unchanged.</string>
     <string name="manual_deload_workout">Begin as deload</string>
     <string name="manual_deload_workout__t">Begin as a lighter trial</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>

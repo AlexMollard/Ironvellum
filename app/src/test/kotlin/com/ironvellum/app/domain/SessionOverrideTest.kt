@@ -127,6 +127,27 @@ class SessionOverrideTest {
     }
 
     @Test
+    fun `a planned deload week uses its own load percent and keeps it through encoding`() {
+        val week = WeeklyPrescription(4, loadPercent = 80)
+        val planned = SessionOverride(emptyMap(), deload = true, weeklyPrescription = week)
+        assertEquals(80.0, planned.applyTo(entry(kg = 100.0), stepKg = 2.5).targetWeightKg!!, 0.0)
+        assertEquals(80, SessionOverride.decode(planned.encode()).weeklyPrescription?.loadPercent)
+        // Without its own percent a deload week keeps the standard cut.
+        assertEquals(90, SessionOverride(emptyMap(), deload = true, weeklyPrescription = WeeklyPrescription(4, rir = 4)).deloadLoadPercent)
+        // A percent only matters to a deload: a full-strength start keeps the working load.
+        assertEquals(100.0, SessionOverride(emptyMap(), weeklyPrescription = week).applyTo(entry(kg = 100.0), stepKg = 2.5).targetWeightKg!!, 0.0)
+    }
+
+    @Test
+    fun `an older reader's week survives an unreadable load line`() {
+        val text = "D\t1\nP\t4\t\t\t\t4\nL\t7"
+        val decoded = SessionOverride.decode(text)
+        assertTrue(decoded.deload)
+        assertEquals(4, decoded.weeklyPrescription?.rir)
+        assertNull(decoded.weeklyPrescription?.loadPercent)
+    }
+
+    @Test
     fun `manual deload survives override encoding`() {
         val decoded = SessionOverride.decode(SessionOverride(emptyMap(), deload = true).encode())
         assertTrue(decoded.deload)

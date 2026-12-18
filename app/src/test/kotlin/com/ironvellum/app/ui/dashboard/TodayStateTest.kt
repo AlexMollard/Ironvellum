@@ -53,6 +53,20 @@ class TodayStateTest {
 
     @Test
     fun `planned rows read sets by reps`() {
+        val deloadSquat = PresetEntry(id = 5, exerciseId = 1, exerciseName = "Back squat", targetSets = 3, targetReps = 10, targetWeightKg = 25.0)
+        val dip = PresetEntry(id = 6, exerciseId = 2, exerciseName = "Dip", targetSets = 4, targetReps = 6)
+        val light = plannedRows(
+            listOf(deloadSquat, dip),
+            deloaded = mapOf(5L to deloadSquat.copy(targetWeightKg = 22.5), 6L to dip.copy(targetSets = 3)),
+        )
+        assertEquals("a lighter load strikes the old one in place", "25", light[0].was)
+        assertTrue(light[0].value.startsWith("3×10 · ") || light[0].value.startsWith("3 × 10 · "))
+        assertEquals(light[0].value.indexOf("22.5"), light[0].wasAt)
+        assertEquals("a lift with no load strikes its old set count first", "4", light[1].was)
+        assertEquals(0, light[1].wasAt)
+        assertEquals(3, light[1].total)
+        assertNull("no deload, nothing struck", plannedRows(listOf(dip)).single().was)
+
         val rows = plannedRows(listOf(PresetEntry(exerciseId = 1, exerciseName = "Back squat", targetSets = 3, targetReps = 7)))
         assertEquals(listOf(DayRow("Back squat", "3 × 7", 0, 3, false, exerciseId = 1, modifiers = "")), rows)
     }

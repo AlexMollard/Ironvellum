@@ -1383,4 +1383,22 @@ class MigrationForwardTest {
         }
     }
 
+    @Test
+    fun upgradeTo59KeepsWeekTargetsAndLeavesDeloadLoadStandard() = runTest {
+        helper.createDatabase(dbName, 58).use { old ->
+            old.execSQL("INSERT INTO training_programs(id,name,active,mesocycleStartEpochDay,mesocycleWeeks,mesocycleDeloadWeeksMask) VALUES(7,'Strength',1,20000,6,8)")
+            old.execSQL("INSERT INTO mesocycle_week_prescriptions(programId,week,targetSets,repLow,repHigh,rir) VALUES(7,2,4,6,8,2)")
+        }
+        helper.runMigrationsAndValidate(dbName, 59, true, *IronvellumDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT targetSets,repLow,repHigh,rir,loadPercent FROM mesocycle_week_prescriptions WHERE programId=7 AND week=2").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals(4, c.getInt(0))
+                assertEquals(6, c.getInt(1))
+                assertEquals(8, c.getInt(2))
+                assertEquals(2, c.getInt(3))
+                assertTrue(c.isNull(4))
+            }
+        }
+    }
+
 }

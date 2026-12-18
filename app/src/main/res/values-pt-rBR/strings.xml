@@ -1936,6 +1936,10 @@
     <string name="ritedetail_edit_first">Editar antes de começar</string>
     <string name="ritedetail_lighter_caption">Descarga só neste treino: cargas −%1$d%%, exercícios com peso corporal uma série a menos</string>
     <string name="ritedetail_lighter_caption__t">Alivie só esta prova: cargas −%1$d%%, exercícios com peso corporal uma série a menos</string>
+    <string name="ritedetail_full_strength">Começar com força total</string>
+    <string name="ritedetail_full_strength__t">Começar com força total</string>
+    <string name="ritedetail_full_strength_caption">Pule o deload só neste treino</string>
+    <string name="ritedetail_full_strength_caption__t">Deixe o deload de lado só nesta prova</string>
     <string name="routineshare_clip_label">Plano semanal Ironvellum</string>
     <string name="routineshare_clip_label__t">Ciclo Ironvellum</string>
     <string name="routineshare_copied">Código do plano semanal copiado</string>
@@ -6930,8 +6934,8 @@
     <string name="local_ai_raw_save">Salvar uma cópia</string>
     <string name="local_ai_raw_save__t">Salvar uma cópia</string>    <string name="manual_deload_week_off">Fazer deload nesta semana</string>
     <string name="manual_deload_week_off__t">Fazer deload nesta semana</string>
-    <string name="manual_deload_week_description">Afeta os treinos iniciados antes da próxima segunda-feira. Sua rotina salva não será alterada.</string>
-    <string name="manual_deload_week_description__t">Alivia os ritos iniciados antes da próxima segunda-feira. Seu rito salvo não será alterado.</string>
+    <string name="manual_deload_week_description">Cargas mais leves e menos séries até domingo. Sua rotina salva não será alterada.</string>
+    <string name="manual_deload_week_description__t">Cargas mais leves e menos séries até domingo. Seu rito salvo não será alterado.</string>
     <string name="manual_deload_workout">Começar como deload</string>
     <string name="manual_deload_workout__t">Começar como rito leve</string>
     <string name="manual_deload_session_title">Deload · %1$s</string>
@@ -6955,5 +6959,13 @@
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="one">pirâmide reversa, %1$d etapa</item><item quantity="many">pirâmide reversa, %1$d etapas</item><item quantity="other">pirâmide reversa, %1$d etapas</item></plurals>
     <string name="program_selector">Programas de treino</string><string name="train_programs_chip">Programas</string><string name="program_selector_description">Escolher um programa de treino</string><string name="program_active">Programa ativo</string><string name="program_new">Novo programa</string><string name="program_name">Nome do programa</string><string name="program_create">Criar programa</string><plurals name="program_workouts_count"><item quantity="one">%1$d treino</item><item quantity="many">%1$d treinos</item><item quantity="other">%1$d treinos</item></plurals>
     <string name="mesocycle_repeating">Rotina recorrente</string><string name="mesocycle_title">Planejar mesociclo</string><string name="mesocycle_weeks">Semanas</string><string name="mesocycle_fewer_weeks">Menos semanas</string><string name="mesocycle_more_weeks">Mais semanas</string><string name="mesocycle_week_hint">Toque em uma semana para definir as metas. Semanas âmbar são de descarga.</string><string name="mesocycle_week_hint__t">Toque em uma semana para definir as metas. Semanas âmbar são mais leves.</string><string name="mesocycle_deload_switch">Semana de descarga</string><string name="mesocycle_deload_switch__t">Semana mais leve</string><string name="mesocycle_week">Semana %1$d</string><string name="mesocycle_week_short">S%1$d</string><string name="mesocycle_week_deload_description">Semana %1$d, descarga</string><string name="mesocycle_edit">Editar ciclo e descargas planejadas</string><string name="mesocycle_save">Salvar mesociclo</string><string name="mesocycle_active">Semana %1$d de %2$d</string><string name="mesocycle_active_deload">Semana %1$d de %2$d · descarga</string><string name="mesocycle_complete">Mesociclo concluído</string><string name="mesocycle_starts">Começa em %1$s</string><string name="mesocycle_repeat">Repetir este ciclo</string><string name="mesocycle_restart">Reiniciar este ciclo</string><string name="mesocycle_remove">Voltar à rotina recorrente</string>
-    <string name="periodization_hint">Deixe em branco para manter o alvo salvo do exercício.</string><string name="periodization_sets">Séries de trabalho</string><string name="periodization_rep_low">Mínimo de reps</string><string name="periodization_rep_high">Máximo de reps</string><string name="periodization_rir">RIR alvo (0–5)</string><string name="periodization_session_target">Alvo: %1$s</string><string name="periodization_session_reps">%1$d reps</string><string name="periodization_session_rep_range">%1$d–%2$d reps</string><string name="periodization_session_rir">%1$d RIR</string>
+    <string name="periodization_hint">Em branco mantém o de cada exercício</string><string name="periodization_sets">Séries de trabalho</string><string name="periodization_rep_low">Mínimo de reps</string><string name="periodization_rep_high">Máximo de reps</string><string name="periodization_rir">RIR alvo</string>
+    <string name="periodization_rir_hint">0 a 5</string>
+    <string name="periodization_rep_range">Faixa de reps</string>
+    <string name="periodization_saved">Salvo</string>
+    <string name="periodization_deload_sets_hint">Exercícios sem carga perdem uma série</string>
+    <string name="periodization_load">Carga</string>
+    <string name="periodization_load_hint">Porcentagem da sua carga de trabalho</string>
+    <string name="periodization_deload_rir_hint">Reps na reserva</string>
+    <string name="periodization_percent_sign" formatted="false">%</string><string name="periodization_session_target">Alvo: %1$s</string><string name="periodization_session_reps">%1$d reps</string><string name="periodization_session_rep_range">%1$d–%2$d reps</string><string name="periodization_session_rir">%1$d RIR</string>
 </resources>

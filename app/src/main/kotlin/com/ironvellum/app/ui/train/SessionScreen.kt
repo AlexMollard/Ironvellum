@@ -393,6 +393,9 @@ class SessionViewModel(
         }
     internal val seenTwinModifiers = mutableMapOf<BlockKey, String>()
 
+    /** How much lighter this deload trial's loads are, in percent, as its week planned them. */
+    internal val deloadCut: Int by lazy { repo.deloadCutPercent(sessionId) }
+
     internal fun takeTwinPrompt(): TwinTrialPrompt? {
         val prompt = twinPrompt
         twinPrompt = null
@@ -1579,6 +1582,7 @@ fun SessionScreen(
             TrialHeader(
                 title = session.title.ifBlank { session.label },
                 deload = session.deload,
+                deloadCut = viewModel.deloadCut,
                 gain = gain,
                 motion = animatorsOn(LocalContext.current),
                 onGainGone = { id -> if (gain?.serial == id) gain = null },
@@ -3001,6 +3005,8 @@ private fun TrialHeader(
     title: String,
     /** A deload trial: a tag beside the title and one line on what got lighter, and nothing else says so. */
     deload: Boolean,
+    /** How much lighter a deload trial's loads are, in percent. */
+    deloadCut: Int,
     /** What the tick just earned, shown in the stats line for a moment: a slot of its own, so it never sits over anything. */
     gain: LiveGain?,
     motion: Boolean,
@@ -3127,7 +3133,7 @@ private fun TrialHeader(
         }
         if (deload) {
             Text(
-                stringResource(R.string.session_deload_line, Progression.DELOAD_PERCENT),
+                stringResource(R.string.session_deload_line, deloadCut),
                 style = MaterialTheme.typography.labelMedium,
                 color = IronvellumColors.Caution,
                 modifier = Modifier.padding(top = 4.dp),

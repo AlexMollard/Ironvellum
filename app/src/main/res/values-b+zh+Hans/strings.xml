@@ -1776,6 +1776,10 @@
     <string name="ritedetail_edit_first">开始前编辑</string>
     <string name="ritedetail_lighter_caption">仅本次训练减量：负重 −%1$d%%，自重动作少一组</string>
     <string name="ritedetail_lighter_caption__t">仅本次试炼减轻：负重 −%1$d%%，自重动作少一组</string>
+    <string name="ritedetail_full_strength">以全力开始</string>
+    <string name="ritedetail_full_strength__t">以全力开始</string>
+    <string name="ritedetail_full_strength_caption">仅本次训练跳过减量</string>
+    <string name="ritedetail_full_strength_caption__t">仅本次试炼不减量</string>
     <string name="routineshare_clip_label">Ironvellum 周计划</string>
     <string name="routineshare_clip_label__t">Ironvellum 循环</string>
     <string name="routineshare_copied">周计划代码已复制</string>
@@ -6198,8 +6202,8 @@
     <string name="local_ai_raw_save">保存副本</string>
     <string name="local_ai_raw_save__t">保存副本</string>    <string name="manual_deload_week_off">本周减量</string>
     <string name="manual_deload_week_off__t">本周减量</string>
-    <string name="manual_deload_week_description">适用于下周一之前开始的训练。已保存的例程不会改变。</string>
-    <string name="manual_deload_week_description__t">减轻下周一之前开始的仪式。已保存的仪式不会改变。</string>
+    <string name="manual_deload_week_description">周日前减轻负重并减少组数。已保存的例程不会改变。</string>
+    <string name="manual_deload_week_description__t">周日前减轻负重并减少组数。已保存的仪式不会改变。</string>
     <string name="manual_deload_workout">以减量训练开始</string>
     <string name="manual_deload_workout__t">以轻量仪式开始</string>
     <string name="manual_deload_session_title">减量 · %1$s</string>
@@ -6223,5 +6227,13 @@
     <plurals name="scheme_clause_reverse_pyramid"><item quantity="other">倒金字塔 %1$d 阶</item></plurals>
     <string name="program_selector">训练计划</string><string name="train_programs_chip">计划</string><string name="program_selector_description">选择训练计划</string><string name="program_active">当前计划</string><string name="program_new">新建计划</string><string name="program_name">计划名称</string><string name="program_create">创建计划</string><plurals name="program_workouts_count"><item quantity="other">%1$d 次训练</item></plurals>
     <string name="mesocycle_repeating">循环训练安排</string><string name="mesocycle_title">规划中周期</string><string name="mesocycle_weeks">周数</string><string name="mesocycle_fewer_weeks">减少周数</string><string name="mesocycle_more_weeks">增加周数</string><string name="mesocycle_week_hint">点按某一周设定目标。琥珀色的周为减量周。</string><string name="mesocycle_week_hint__t">点按某一周设定目标。琥珀色的周较轻。</string><string name="mesocycle_deload_switch">减量周</string><string name="mesocycle_deload_switch__t">轻量周</string><string name="mesocycle_week">第 %1$d 周</string><string name="mesocycle_week_short">第%1$d周</string><string name="mesocycle_week_deload_description">第 %1$d 周，减量</string><string name="mesocycle_edit">编辑周期和计划减量周</string><string name="mesocycle_save">保存中周期</string><string name="mesocycle_active">第 %1$d 周，共 %2$d 周</string><string name="mesocycle_active_deload">第 %1$d 周，共 %2$d 周 · 减量</string><string name="mesocycle_complete">中周期已完成</string><string name="mesocycle_starts">%1$s 开始</string><string name="mesocycle_repeat">重复此周期</string><string name="mesocycle_restart">重新开始此周期</string><string name="mesocycle_remove">返回循环训练安排</string>
-    <string name="periodization_hint">留空可保留每个动作已保存的目标。</string><string name="periodization_sets">有效组数</string><string name="periodization_rep_low">次数下限</string><string name="periodization_rep_high">次数上限</string><string name="periodization_rir">目标 RIR (0–5)</string><string name="periodization_session_target">目标：%1$s</string><string name="periodization_session_reps">%1$d 次</string><string name="periodization_session_rep_range">%1$d–%2$d 次</string><string name="periodization_session_rir">RIR %1$d</string>
+    <string name="periodization_hint">留空保留每个动作的设置</string><string name="periodization_sets">有效组数</string><string name="periodization_rep_low">次数下限</string><string name="periodization_rep_high">次数上限</string><string name="periodization_rir">目标 RIR</string>
+    <string name="periodization_rir_hint">0 到 5</string>
+    <string name="periodization_rep_range">次数范围</string>
+    <string name="periodization_saved">已保存</string>
+    <string name="periodization_deload_sets_hint">无负重动作少做一组</string>
+    <string name="periodization_load">负重</string>
+    <string name="periodization_load_hint">占工作负重的百分比</string>
+    <string name="periodization_deload_rir_hint">保留次数</string>
+    <string name="periodization_percent_sign" formatted="false">%</string><string name="periodization_session_target">目标：%1$s</string><string name="periodization_session_reps">%1$d 次</string><string name="periodization_session_rep_range">%1$d–%2$d 次</string><string name="periodization_session_rir">RIR %1$d</string>
 </resources>
