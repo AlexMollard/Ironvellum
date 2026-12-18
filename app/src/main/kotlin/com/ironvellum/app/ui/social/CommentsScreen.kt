@@ -22,6 +22,9 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -67,7 +70,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -575,22 +582,42 @@ internal fun CommentsScreen(
         }
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = ironvellumFieldColors(),
+            // A compact field one line tall that grows to five as you type, so a longer remark can run over lines.
+            BasicTextField(
                 value = ui.draft,
                 onValueChange = viewModel::onDraft,
-                placeholder = { Text(Words.remark.c, color = IronvellumColors.InkMuted) },
-                maxLines = 4,
+                minLines = 1,
+                maxLines = 5,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = IronvellumColors.Ink),
+                cursorBrush = SolidColor(IronvellumColors.EmeraldText),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 40.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(IronvellumColors.Vault)
+                            .inkBorder(IronvellumColors.Rune, MaterialTheme.shapes.small, 1.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (ui.draft.isEmpty()) {
+                            Text(Words.remark.c, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.InkMuted)
+                        }
+                        inner()
+                    }
+                },
             )
             val canSend = ui.draft.isNotBlank() && !ui.sending && ui.myUserId != null
             IconButton(
                 onClick = viewModel::send,
                 enabled = canSend,
+                modifier = Modifier.size(44.dp),
             ) {
                 if (ui.sending) {
                     val sendingDescription = stringResource(R.string.comments_sending_button)
@@ -608,8 +635,8 @@ internal fun CommentsScreen(
                 }
             }
         }
-        // The count only matters once you are typing; an empty box does not need a limit under it.
-        if (ui.draft.isNotEmpty()) {
+        // The count only matters as you near the limit; until then it is just clutter under the box.
+        if (ui.draft.length >= WireLimits.COMMENT_MAX * 4 / 5) {
             Text(
                 "${ui.draft.length} / ${WireLimits.COMMENT_MAX}",
                 style = MaterialTheme.typography.labelSmall,
@@ -934,11 +961,12 @@ private fun CommentRow(
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.padding(top = 6.dp)) { LifterAvatar(displayName = comment.authorName.ifBlank { Words.lifter.u }, size = 36.dp) }
         Column(Modifier.weight(1f)) {
-        Row(
-            Modifier.fillMaxWidth(),
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+          Row(
+            Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+          ) {
             Text(
                 comment.authorName.ifBlank { Words.lifter.u },
                 style = MaterialTheme.typography.labelLarge,
@@ -960,16 +988,35 @@ private fun CommentRow(
                 fontFamily = ChakraPetch,
                 color = IronvellumColors.InkMuted,
                 maxLines = 1,
-                modifier = Modifier.weight(1f),
             )
-            if (canReport) RowAction(stringResource(R.string.comments_report_button), IronvellumColors.SystemGreen, onClick = onReport)
-            if (canDelete) RowAction(stringResource(R.string.comments_delete_button), IronvellumColors.DangerRed, onClick = onDelete)
+          }
+            if (canReport || canDelete) {
+                // One quiet menu per comment instead of a text action on every row.
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.session_menu_description, comment.authorName.ifBlank { Words.lifter.u }),
+                            tint = IronvellumColors.InkMuted,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        if (canReport) DropdownMenuItem(text = { Text(stringResource(R.string.comments_report_button)) }, onClick = { open = false; onReport() })
+                        if (canDelete) DropdownMenuItem(
+                            text = { Text(stringResource(R.string.comments_delete_button), color = IronvellumColors.DangerRed) },
+                            onClick = { open = false; onDelete() },
+                        )
+                    }
+                }
+            }
         }
         Text(
             comment.body,
             style = MaterialTheme.typography.bodyMedium,
             color = IronvellumColors.Ink,
-            modifier = Modifier.padding(bottom = 16.dp),
+            modifier = Modifier.padding(bottom = 14.dp, end = 8.dp),
         )
         }
       }

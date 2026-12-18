@@ -5367,20 +5367,11 @@
     <string name="acct_level_chip">NV %1$d</string>
     <string name="acct_board_training">Treino</string>
     <string name="acct_board_lifts">Levantamentos</string>
-    <string name="acct_boards_glance_place">Sua posição: %1$d de %2$d</string>
-    <string name="acct_boards_glance_top">Topo: %1$s, %2$s</string>
-    <string name="acct_boards_glance_lifts">Níveis por levantamento, nesta semana ou em todo o período</string>
-    <string name="acct_boards_glance_loading">Carregando posições</string>
-    <string name="acct_boards_glance_failed">Não foi possível carregar. Abra para tentar novamente.</string>
-    <string name="acct_boards_glance_empty">Nenhuma posição ainda</string>
-    <string name="acct_boards_open_description">Abrir ranking de %1$s</string>
     <string name="acct_metric_xp">XP total</string>
     <string name="acct_metric_workout_xp">XP de treinos</string>
     <string name="acct_metric_workout_xp__t">XP de provas</string>
     <string name="acct_workout_xp_caption">XP de treinos visíveis concluídos nos últimos 7 dias. Técnicas, bônus de grupos e treinos importados não contam.</string>
     <string name="acct_workout_xp_caption__t">XP de provas visíveis seladas nos últimos 7 dias. Domínios, bônus de círculos e provas importadas não contam.</string>
-    <string name="acct_workout_xp_board_label">XP de treinos em 7 dias</string>
-    <string name="acct_workout_xp_board_label__t">XP de provas em 7 dias</string>
     <string name="acct_workout_xp_empty">Não há XP de treinos visíveis nos últimos 7 dias. Conclua e sincronize um treino para participar.</string>
     <string name="acct_workout_xp_empty__t">Não há XP de provas visíveis nos últimos 7 dias. Sele e sincronize uma prova para participar.</string>
     <string name="acct_metric_level">Nível</string>
@@ -5406,8 +5397,6 @@
     <string name="acct_board_alone__t">Você está só no Acerto. Convide aliados pela aba Aliados para ocupar seus postos.</string>
     <string name="acct_board_your_standing">Sua posição</string>
     <string name="acct_board_your_standing__t">Seu posto</string>
-    <string name="acct_podium_slot_open">Vaga para amigo</string>
-    <string name="acct_podium_slot_open__t">Vaga para aliado</string>
     <string name="acct_open_folio_description">Abrir perfil</string>
     <string name="acct_open_folio_description__t">Abrir fólio</string>
     <string name="acct_you_subline">Você · %1$s</string>
@@ -5628,7 +5617,6 @@
     <string name="feed_ally_pending">Pendente</string>
     <string name="feed_reaction_error">Elogio não salvo: %1$s</string>
     <string name="feed_reaction_error__t">O tributo não foi registrado: %1$s</string>
-    <string name="feed_reaction_remove">Remover</string>
     <string name="feed_reaction_mine_description">Seu elogio: %1$s</string>
     <string name="feed_reaction_mine_description__t">Seu tributo: %1$s</string>
     <string name="feed_reaction_pay_description">Elogiar</string>

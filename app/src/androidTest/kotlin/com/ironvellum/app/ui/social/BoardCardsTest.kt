@@ -29,7 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The Boards tab is one list of cards, each with a one-line glance, and a card opens its own board. */
+/** The Boards tab is one screen: a pill per board, and the chosen board's plain ranked rows under it. */
 @RunWith(AndroidJUnit4::class)
 class BoardCardsTest {
 
@@ -41,8 +41,9 @@ class BoardCardsTest {
         LeaderboardRow("me", "Sam", 9, 3_200, 2, 1, 700, 2, null),
         LeaderboardRow("c", "Cy", 4, 800, 1, 0, 100, 1, null),
     )
+    private val weekly = rows.mapIndexed { i, row -> row.copy(workoutXpLast7d = 300L - i * 100L) }
     private val veilRows = listOf(
-        ShadowBoardRow("c", "Cy", null, 4, 9_000, 2, 12.0),
+        ShadowBoardRow("v", "Vera", null, 4, 9_000, 2, 12.0),
         ShadowBoardRow("me", "Sam", null, 9, 4_000, 1, 6.0),
     )
 
@@ -51,11 +52,23 @@ class BoardCardsTest {
         Words.setThemed(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as IronvellumApp, false)
     }
 
-    private fun show(ui: LeaderboardUi, muster: MusterBoardUi, light: Boolean = false, onOpen: (BoardKind) -> Unit = {}) {
+    private fun gateway(training: List<LeaderboardRow>, muster: List<ShadowBoardRow>) = object : LeaderboardGateway {
+        override val owners = kotlinx.coroutines.flow.MutableStateFlow(SocialOwner("me", Any()))
+        override fun owner() = owners.value
+        override val frames = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+        override suspend fun training(recentWorkoutXp: Boolean, force: Boolean) = Result.success(training)
+        override suspend fun muster(force: Boolean) = Result.success(muster)
+        override suspend fun lifts(force: Boolean) = Result.success(emptyList<com.ironvellum.app.data.cloud.LiftBoardRow>())
+    }
+
+    private fun show(gateway: LeaderboardGateway, light: Boolean = false) {
+        lateinit var model: LeaderboardViewModel
         compose.activityRule.scenario.onActivity {
+            ShotRecorder.darkWindow(it)
+            model = LeaderboardViewModel(gateway, com.ironvellum.app.data.cloud.AccountRepository())
             it.setContent {
                 IronvellumTheme(light = light) {
-                    Box(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) { BoardCards(ui, muster, onOpen) }
+                    Box(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) { LeaderboardScreen(onOpenFriend = { _, _ -> }, viewModel = model) }
                 }
             }
         }
@@ -63,41 +76,25 @@ class BoardCardsTest {
     }
 
     @Test
-    fun eachCardGlancesAtYourPlaceOrTheLeaderAndOpensItsBoard() {
-        val opened = ArrayList<BoardKind>()
-        show(LeaderboardUi(signedIn = true, myUserId = "me", rows = rows, recentWorkoutXp = false), MusterBoardUi(rows = veilRows, loaded = true)) { opened += it }
+    fun oneScreenSwitchesBoardsWithPillsAndListsPlainRankedRows() {
+        show(gateway(weekly, veilRows))
         compose.onNodeWithText("Training").assertIsDisplayed()
-        compose.onNodeWithText("Your place: 2 of 3").assertIsDisplayed()
         compose.onNodeWithText("Lifts").assertIsDisplayed()
-        compose.onNodeWithText("Tiers lift by lift, this week or all time").assertIsDisplayed()
         compose.onNodeWithText("The Veil").assertIsDisplayed()
-        compose.onNodeWithText("Your place: 2 of 2").assertIsDisplayed()
-        ShotRecorder.take(compose, "boards-cards-dark")
-        compose.onNodeWithText("Lifts").performClick()
+        compose.onNodeWithText("Ada").assertIsDisplayed()
+        ShotRecorder.take(compose, "boards-pills-dark")
+        compose.mainClock.autoAdvance = true
         compose.onNodeWithText("The Veil").performClick()
-        assertEquals(listOf(BoardKind.Lifts, BoardKind.Muster), opened)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Vera").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Vera").assertIsDisplayed()
+        compose.onAllNodesWithText("Ada").assertCountEquals(0)
     }
 
     @Test
-    fun aLifterNotOnTheBoardSeesWhoLeadsAndANeverSetUpVeilHasNoCard() {
-        show(
-            LeaderboardUi(signedIn = true, myUserId = "other", rows = rows, recentWorkoutXp = false),
-            MusterBoardUi(available = false),
-            light = true,
-        )
-        compose.onNodeWithText("Top: Ada, 5,000 XP").assertIsDisplayed()
-        compose.onAllNodesWithText("The Veil").assertCountEquals(0)
-        ShotRecorder.take(compose, "boards-cards-light")
-    }
-
-    @Test
-    fun recentGlanceRanksWorkoutXpRatherThanLifetimeXp() {
-        val recent = listOf(
-            rows[0].copy(workoutXpLast7d = 10),
-            rows[1].copy(workoutXpLast7d = 50),
-        )
-        show(LeaderboardUi(signedIn = true, myUserId = "other", rows = recent), MusterBoardUi(available = false))
-        compose.onNodeWithText("Top: Sam, 50 XP", substring = true).assertIsDisplayed()
+    fun theLightThemeShowsTheSameRows() {
+        show(gateway(weekly, emptyList()), light = true)
+        compose.onNodeWithText("Ada").assertIsDisplayed()
+        ShotRecorder.take(compose, "boards-pills-light")
     }
 
     @Test
@@ -122,7 +119,7 @@ class BoardCardsTest {
         restoration.setContent {
             IronvellumTheme {
                 Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    BoardScreen(BoardKind.Training, onBack = {}, onOpenFriend = { _, _ -> }, viewModel = model)
+                    LeaderboardScreen(onOpenFriend = { _, _ -> }, viewModel = model)
                 }
             }
         }

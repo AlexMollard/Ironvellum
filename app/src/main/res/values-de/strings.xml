@@ -5065,20 +5065,11 @@
     <string name="acct_level_chip">LVL %1$d</string>
     <string name="acct_board_training">Training</string>
     <string name="acct_board_lifts">Übungen</string>
-    <string name="acct_boards_glance_place">Dein Platz: %1$d von %2$d</string>
-    <string name="acct_boards_glance_top">Spitze: %1$s, %2$s</string>
-    <string name="acct_boards_glance_lifts">Stufen je Übung, diese Woche oder insgesamt</string>
-    <string name="acct_boards_glance_loading">Platzierungen werden geladen</string>
-    <string name="acct_boards_glance_failed">Laden fehlgeschlagen. Öffnen zum Wiederholen.</string>
-    <string name="acct_boards_glance_empty">Noch keine Platzierungen</string>
-    <string name="acct_boards_open_description">Rangliste %1$s öffnen</string>
     <string name="acct_metric_xp">Gesamt-XP</string>
     <string name="acct_metric_workout_xp">Trainings-XP</string>
     <string name="acct_metric_workout_xp__t">Prüfungs-XP</string>
     <string name="acct_workout_xp_caption">XP aus sichtbaren Trainings der letzten 7 Tage, nach Abschlusszeit. XP aus Fähigkeiten, Gruppenboni und importierte Trainings zählen nicht.</string>
     <string name="acct_workout_xp_caption__t">XP aus sichtbaren Prüfungen der letzten 7 Tage, nach Abschlusszeit. XP aus Künsten, Boni aus Bünden und importierte Prüfungen zählen nicht.</string>
-    <string name="acct_workout_xp_board_label">7-Tage-Trainings-XP</string>
-    <string name="acct_workout_xp_board_label__t">7-Tage-Prüfungs-XP</string>
     <string name="acct_workout_xp_empty">Keine sichtbaren Trainings-XP in den letzten 7 Tagen. Schließe ein Training ab und synchronisiere es, um teilzunehmen.</string>
     <string name="acct_workout_xp_empty__t">Keine sichtbaren Prüfungs-XP in den letzten 7 Tagen. Besiegle eine Prüfung und synchronisiere sie, um teilzunehmen.</string>
     <string name="acct_metric_level">Level</string>
@@ -5103,8 +5094,6 @@
     <string name="acct_board_alone__t">Du stehst allein in der Abrechnung. Rufe im Verbündeten-Tab Gefährten hinzu.</string>
     <string name="acct_board_your_standing">Dein Platz</string>
     <string name="acct_board_your_standing__t">Dein Stand</string>
-    <string name="acct_podium_slot_open">Platz für Freund frei</string>
-    <string name="acct_podium_slot_open__t">Platz für Verbündeten frei</string>
     <string name="acct_open_folio_description">Profil öffnen</string>
     <string name="acct_open_folio_description__t">Foliant öffnen</string>
     <string name="acct_you_subline">Du · %1$s</string>
@@ -5315,7 +5304,6 @@
     <string name="feed_ally_pending">Ausstehend</string>
     <string name="feed_reaction_error">Anerkennung nicht gespeichert: %1$s</string>
     <string name="feed_reaction_error__t">Tribut nicht bewahrt: %1$s</string>
-    <string name="feed_reaction_remove">Entfernen</string>
     <string name="feed_reaction_mine_description">Deine Anerkennung: %1$s</string>
     <string name="feed_reaction_mine_description__t">Dein Tribut: %1$s</string>
     <string name="feed_reaction_pay_description">Anerkennung geben</string>

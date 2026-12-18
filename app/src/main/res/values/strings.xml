@@ -6073,24 +6073,12 @@
     <!-- Leaderboard tab: the two or three boards in the segmented control (short). -->
     <string name="acct_board_training">Training</string>
     <string name="acct_board_lifts">Lifts</string>
-    <!-- Boards tab: the one-line glance under each board card. -->
-    <string name="acct_boards_glance_place">Your place: %1$d of %2$d</string>
-    <!-- %1$s is the name of the leader, %2$s their figure ("1,234 XP"). -->
-    <string name="acct_boards_glance_top">Top: %1$s, %2$s</string>
-    <string name="acct_boards_glance_lifts">Tiers lift by lift, this week or all time</string>
-    <string name="acct_boards_glance_loading">Loading standings</string>
-    <string name="acct_boards_glance_failed">Could not load. Open to retry.</string>
-    <string name="acct_boards_glance_empty">No standings yet</string>
-    <!-- Accessibility: %1$s is the name of the board. -->
-    <string name="acct_boards_open_description">Open %1$s board</string>
     <!-- Ranking metrics: the picker rows and the value in the Ranked by row (short). -->
     <string name="acct_metric_xp">Lifetime XP</string>
     <string name="acct_metric_workout_xp">Workout XP</string>
     <string name="acct_metric_workout_xp__t">Trial XP</string>
     <string name="acct_workout_xp_caption">Workout XP visible to you, completed in the rolling last 7 days. Skill claims, group bonuses and imported workouts do not count.</string>
     <string name="acct_workout_xp_caption__t">Trial XP visible to you, sealed in the rolling last 7 days. Technique claims, circle bonuses and imported trials do not count.</string>
-    <string name="acct_workout_xp_board_label">7-day workout XP</string>
-    <string name="acct_workout_xp_board_label__t">7-day trial XP</string>
     <string name="acct_workout_xp_empty">No visible workout XP in the last 7 days. Complete a workout and sync to join this board.</string>
     <string name="acct_workout_xp_empty__t">No visible trial XP in the last 7 days. Seal a trial and sync to join this board.</string>
     <string name="acct_metric_level">Level</string>
@@ -6118,9 +6106,6 @@
     <!-- Caption over your own row when it is below the visible list. -->
     <string name="acct_board_your_standing">Your position</string>
     <string name="acct_board_your_standing__t">Your standing</string>
-    <!-- Podium card with nobody on it yet. Two lines at most. -->
-    <string name="acct_podium_slot_open">Friend slot open</string>
-    <string name="acct_podium_slot_open__t">Ally slot open</string>
     <!-- Spoken action of a row: opens that person's profile. -->
     <string name="acct_open_folio_description">Open profile</string>
     <string name="acct_open_folio_description__t">Open folio</string>
@@ -6405,8 +6390,6 @@
     <!-- Line under a card when saving a reaction failed. %1$s is the server's reason. -->
     <string name="feed_reaction_error">Kudos not saved: %1$s</string>
     <string name="feed_reaction_error__t">Tribute not saved: %1$s</string>
-    <!-- Text link in the reaction picker that removes the lifter's reaction. -->
-    <string name="feed_reaction_remove">Remove</string>
     <!-- Web reaction labels, exported through web/words-keys.txt. -->
     <string tools:ignore="UnusedResources" name="feed_reaction_mine_description">Your kudos: %1$s</string>
     <string tools:ignore="UnusedResources" name="feed_reaction_mine_description__t">Your tribute: %1$s</string>

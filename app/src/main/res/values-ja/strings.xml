@@ -4763,20 +4763,11 @@
     <string name="acct_level_chip">Lv %1$d</string>
     <string name="acct_board_training">トレーニング</string>
     <string name="acct_board_lifts">リフト</string>
-    <string name="acct_boards_glance_place">あなたの順位：%2$d人中%1$d位</string>
-    <string name="acct_boards_glance_top">トップ：%1$s、%2$s</string>
-    <string name="acct_boards_glance_lifts">リフトごとの階級を今週または全期間で表示</string>
-    <string name="acct_boards_glance_loading">順位を読み込み中</string>
-    <string name="acct_boards_glance_failed">読み込めませんでした。開いて再試行してください。</string>
-    <string name="acct_boards_glance_empty">まだ順位はありません</string>
-    <string name="acct_boards_open_description">%1$sのランキングを開く</string>
     <string name="acct_metric_xp">累計XP</string>
     <string name="acct_metric_workout_xp">ワークアウトXP</string>
     <string name="acct_metric_workout_xp__t">試練XP</string>
     <string name="acct_workout_xp_caption">完了日時に基づく直近7日間の閲覧可能なワークアウトXPです。テクニックの達成、グループボーナス、インポートしたワークアウトは含みません。</string>
     <string name="acct_workout_xp_caption__t">封印日時に基づく直近7日間の閲覧可能な試練XPです。技の宣言、結社ボーナス、インポートした試練は含みません。</string>
-    <string name="acct_workout_xp_board_label">7日間のワークアウトXP</string>
-    <string name="acct_workout_xp_board_label__t">7日間の試練XP</string>
     <string name="acct_workout_xp_empty">直近7日間に閲覧可能なワークアウトXPはありません。ワークアウトを完了して同期すると参加できます。</string>
     <string name="acct_workout_xp_empty__t">直近7日間に閲覧可能な試練XPはありません。試練を封印して同期すると参加できます。</string>
     <string name="acct_metric_level">レベル</string>
@@ -4800,8 +4791,6 @@
     <string name="acct_board_alone__t">審判に立つのはあなただけです。味方タブから味方を加えましょう。</string>
     <string name="acct_board_your_standing">あなたの順位</string>
     <string name="acct_board_your_standing__t">あなたの位</string>
-    <string name="acct_podium_slot_open">フレンドの枠が空いています</string>
-    <string name="acct_podium_slot_open__t">味方の枠が空いています</string>
     <string name="acct_open_folio_description">プロフィールを開く</string>
     <string name="acct_open_folio_description__t">巻物を開く</string>
     <string name="acct_you_subline">あなた · %1$s</string>
@@ -5008,7 +4997,6 @@
     <string name="feed_reaction_pay_description__t">貢を捧げる</string>
     <string name="feed_reaction_option_count">%1$s %2$d</string>
     <string name="feed_reactions_total">リアクションの合計: %1$d</string>
-    <string name="feed_reaction_remove">削除</string>
     <string name="feed_reaction_honour">敬意</string>
     <string name="feed_reaction_iron">鉄</string>
     <string name="feed_reaction_flame">炎</string>

@@ -230,7 +230,7 @@ class SocialRecoveryScreenTest {
         shot("social-comments-after-late-read")
     }
 
-    @Test fun olderViewerReactionShowsAuthoritativeCountAndRemove() {
+    @Test fun olderViewerReactionShowsAuthoritativeCount() {
         val backend = ThreadBackend()
         backend.reactions = mapOf(Reaction.FLAME to 51) to Reaction.FLAME
         backend.read.complete(Result.success(emptyList()))
@@ -244,9 +244,7 @@ class SocialRecoveryScreenTest {
                 }
             }
         }
-        val remove = context.getString(R.string.feed_reaction_remove)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(remove))
-        compose.onNodeWithText(remove).assertIsDisplayed()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("51"))
         compose.onNodeWithText("51").assertIsDisplayed()
     }
 

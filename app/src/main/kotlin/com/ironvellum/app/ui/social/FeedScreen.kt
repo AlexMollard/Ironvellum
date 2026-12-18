@@ -744,9 +744,6 @@ private fun FeedCard(
                     color = IronvellumColors.InkMuted,
                 )
             }
-            if (entry.myReaction != null) {
-                SocialRefreshLink(onClick = { onReact(entry, null) }, label = stringResource(R.string.feed_reaction_remove))
-            }
             // The failure line takes space only while there is a failure: an empty
             // reserved strip left a blank band under every card.
             if (reactionError != null) {
@@ -815,7 +812,7 @@ private fun AllyNote(label: String) {
 }
 
 @Composable
-private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onPick: (Reaction) -> Unit) {
+private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onPick: (Reaction?) -> Unit) {
     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Reaction.entries.forEach { reaction ->
             val selected = current == reaction
@@ -825,7 +822,8 @@ private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onP
                 count = counts?.let { it[reaction] ?: 0 },
                 lit = selected,
                 selected = selected,
-                onClick = { if (!selected) onPick(reaction) },
+                // Tapping the lit reaction again takes it back, so there is no separate remove link.
+                onClick = { onPick(if (selected) null else reaction) },
             )
         }
     }
@@ -833,13 +831,7 @@ private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onP
 
 @Composable
 internal fun ReactionPicker(current: Reaction?, counts: Map<Reaction, Int>?, onPick: (Reaction?) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ReactionChoices(current, counts, onPick)
-        Spacer(Modifier.weight(1f))
-        if (current != null) {
-            SocialRefreshLink(onClick = { onPick(null) }, label = stringResource(R.string.feed_reaction_remove))
-        }
-    }
+    ReactionChoices(current, counts, onPick)
 }
 
 /** One glyph per reaction, shared by the feed, the likers list and the inbox. */

@@ -1,6 +1,8 @@
 package com.ironvellum.app.ui.social
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.ironvellum.app.ui.theme.ChakraPetch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -378,22 +380,57 @@ class LeaderboardViewModel internal constructor(
 }
 
 /**
- * The Boards tab: one card per board with a one-line glance (your place, or who leads), each opening its own
- * screen ([BoardScreen]). The Veil's card is offered only once the cloud actually has the muster board.
+ * The Boards tab: a pill for each board and the chosen board's standings under it, on this one screen. The Veil's
+ * pill is offered only once the cloud actually has the muster board.
  */
 @Composable
 fun LeaderboardScreen(
-    onOpenBoard: (BoardKind) -> Unit,
+    onOpenFriend: (userId: String, displayName: String) -> Unit,
     viewModel: LeaderboardViewModel = viewModel(
         factory = viewModelFactory {
             initializer { LeaderboardViewModel(ironvellumCloudSync(), ironvellumAccount(), ironvellumRepository()) }
         },
     ),
 ) {
-    val ui by viewModel.ui.collectAsStateWithLifecycle()
     val muster by viewModel.muster.collectAsStateWithLifecycle()
-    RefreshTrainingBoard(viewModel)
-    BoardCards(ui, muster, onOpenBoard)
+    var kind by rememberSaveable { mutableStateOf(BoardKind.Training) }
+    // The pill is only offered while the board exists; fall back to Training if it goes away.
+    val shown = if (kind == BoardKind.Muster && !muster.available) BoardKind.Training else kind
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BoardKind.entries.filter { it != BoardKind.Muster || muster.available }.forEach { candidate ->
+                BoardPill(candidate.label, selected = candidate == shown) { kind = candidate }
+            }
+        }
+        BoardContent(shown, onOpenFriend, viewModel)
+    }
+}
+
+/** One board's pill: the chosen one is filled emerald, the others a raised neutral, each a 48dp target. */
+@Composable
+private fun BoardPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontFamily = ChakraPetch,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) IronvellumColors.Vault else IronvellumColors.InkMuted,
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .background(if (selected) IronvellumColors.Emerald else IronvellumColors.VaultHigh)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
 }
 
 /** Rolling standings expire even when no sync or navigation event happens. */
@@ -410,84 +447,12 @@ private fun RefreshTrainingBoard(viewModel: LeaderboardViewModel) {
     }
 }
 
-/** The cards themselves, stateless so a test can hand them any standings. */
+/** The chosen board's standings. The lift and muster boards load when they are first shown. */
 @Composable
-internal fun BoardCards(ui: LeaderboardUi, muster: MusterBoardUi, onOpenBoard: (BoardKind) -> Unit) {
-    // SocialScreen owns the margins, the top gap and the signed-out screen, so
-    // every tab starts its content at the same spot under the pills.
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        InkRowPanel(Modifier.fillMaxWidth()) {
-            BoardKind.entries.filter { it != BoardKind.Muster || muster.available }.forEachIndexed { index, kind ->
-                if (index > 0) InkDivider()
-                ListRow(
-                    label = if (kind == BoardKind.Training && ui.recentWorkoutXp) {
-                        UiText.themed(R.string.acct_workout_xp_board_label, R.string.acct_workout_xp_board_label__t).asString()
-                    } else kind.label,
-                    subline = when (kind) {
-                        BoardKind.Training -> trainingGlance(ui)
-                        BoardKind.Lifts -> stringResource(R.string.acct_boards_glance_lifts)
-                        BoardKind.Muster -> musterGlance(muster, ui.myUserId)
-                    },
-                    onClickLabel = stringResource(R.string.acct_boards_open_description, kind.label),
-                    onClick = { onOpenBoard(kind) },
-                )
-            }
-        }
-        Spacer(Modifier.height(28.dp))
-    }
-}
-
-/** Your place on the XP board, or who leads it when you are not on it. */
-@Composable
-private fun trainingGlance(ui: LeaderboardUi): String {
-    if (ui.rows.isEmpty()) return glanceWithout(ui.loading, ui.error != null)
-    val metric = if (ui.recentWorkoutXp) BoardMetric.WorkoutXp else BoardMetric.Xp
-    val sorted = remember(ui.rows, metric) { sortRows(ui.rows, metric) }
-    val mine = sorted.indexOfFirst { it.userId == ui.myUserId }
-    return if (mine >= 0) {
-        stringResource(R.string.acct_boards_glance_place, mine + 1, sorted.size)
-    } else {
-        stringResource(R.string.acct_boards_glance_top, sorted.first().displayName, metric.format(sorted.first()))
-    }
-}
-
-/** Your place on the muster roll, or who leads it when you are not on it. */
-@Composable
-private fun musterGlance(muster: MusterBoardUi, myUserId: String?): String {
-    if (muster.rows.isEmpty()) return glanceWithout(muster.loading, muster.error != null)
-    val mine = muster.rows.indexOfFirst { it.userId == myUserId }
-    return if (mine >= 0) {
-        stringResource(R.string.acct_boards_glance_place, mine + 1, muster.rows.size)
-    } else {
-        val top = muster.rows.first()
-        stringResource(R.string.acct_boards_glance_top, top.displayName, stringResource(R.string.always_acct_essence_value, formatEssence(top.essence)))
-    }
-}
-
-@Composable
-private fun glanceWithout(loading: Boolean, failed: Boolean): String = stringResource(
-    when {
-        loading -> R.string.acct_boards_glance_loading
-        failed -> R.string.acct_boards_glance_failed
-        else -> R.string.acct_boards_glance_empty
-    },
-)
-
-/** One board on its own screen, with a way back to the cards. The lift and muster boards load when it opens. */
-@Composable
-fun BoardScreen(
+internal fun BoardContent(
     kind: BoardKind,
-    onBack: () -> Unit,
     onOpenFriend: (userId: String, displayName: String) -> Unit,
-    viewModel: LeaderboardViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer { LeaderboardViewModel(ironvellumCloudSync(), ironvellumAccount(), ironvellumRepository()) }
-        },
-    ),
+    viewModel: LeaderboardViewModel,
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val muster by viewModel.muster.collectAsStateWithLifecycle()
@@ -505,16 +470,13 @@ fun BoardScreen(
     if (kind == BoardKind.Training) RefreshTrainingBoard(viewModel)
 
     Column(Modifier.fillMaxSize()) {
-        PushedHeader(kind.label, onBack, Modifier.padding(horizontal = 16.dp).padding(top = 20.dp))
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
             if (kind == BoardKind.Training) {
-                Spacer(Modifier.height(12.dp))
                 ListRow(
                     label = stringResource(R.string.acct_ranked_by_label),
                     value = metric.label,
@@ -527,10 +489,11 @@ fun BoardScreen(
                         UiText.themed(R.string.acct_workout_xp_caption, R.string.acct_workout_xp_caption__t).asString(),
                         style = MaterialTheme.typography.bodySmall,
                         color = IronvellumColors.InkMuted,
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
             when {
                 // Three separate boards: training measures what a lifter lifted, lifts ranks tiers per lift,
                 // the muster roll measures the vault.
@@ -649,14 +612,12 @@ private fun Board(
     equippedFrame: String?,
 ) {
     val sorted = remember(ui.rows, metric) { sortRows(ui.rows, metric) }
-    val podiumCount = minOf(3, sorted.size)
-    val rest = sorted.drop(podiumCount)
-    // How many non-podium rows we show before collapsing into the pinned self-row.
-    val visibleLimit = 8
+    // How many rows we show before collapsing into the pinned self-row.
+    val visibleLimit = 11
     val myIndex = sorted.indexOfFirst { it.userId == ui.myUserId }
     val myRank = if (myIndex >= 0) myIndex + 1 else 0
-    val meVisible = myIndex in 0 until (podiumCount + visibleLimit)
-    val visible = rest.take(visibleLimit)
+    val meVisible = myIndex in 0 until visibleLimit
+    val visible = sorted.take(visibleLimit)
 
     // Retry link only survives in the error state; the banner below carries
     // the message so stale rows are never silently served.
@@ -664,10 +625,6 @@ private fun Board(
         SocialErrorBanner(Lines.standingsStale(ui.error.asString()))
         SocialRefreshLink(onClick = onRefresh, label = stringResource(R.string.acct_retry_link))
     }
-
-    Spacer(Modifier.height(4.dp))
-    Podium(sorted.take(podiumCount), metric, ui.myUserId, equippedFrame)
-    Spacer(Modifier.height(12.dp))
 
     if (sorted.size == 1 && myIndex == 0) {
         Text(
@@ -678,14 +635,9 @@ private fun Board(
         )
     }
 
-    // The list below the podium starts at rank 4, so no lifter shows twice.
-    if (visible.isNotEmpty()) {
-        InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-            visible.forEachIndexed { index, row ->
-                if (index > 0) InkDivider()
-                TrainingRow(podiumCount + index + 1, row, metric, row.userId == ui.myUserId, equippedFrame, onOpenFriend)
-            }
-        }
+    visible.forEachIndexed { index, row ->
+        TrainingRow(index + 1, row, metric, row.userId == ui.myUserId, equippedFrame, onOpenFriend)
+        InkDivider()
     }
 
     // Always answer "where am I": if the board is long enough that my row was collapsed
@@ -699,9 +651,9 @@ private fun Board(
             color = IronvellumColors.InkMuted,
             modifier = Modifier.padding(start = 2.dp, bottom = 6.dp),
         )
-        InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-            TrainingRow(myRank, myRow, metric, true, equippedFrame, onOpenFriend)
-        }
+        InkDivider()
+        TrainingRow(myRank, myRow, metric, true, equippedFrame, onOpenFriend)
+        InkDivider()
     }
 }
 
@@ -721,166 +673,15 @@ private fun TrainingRow(
         displayName = row.displayName,
         level = row.level,
         titleId = row.currentTitleId,
-        subline = if (metric == BoardMetric.Level) stringResource(R.string.acct_metric_xp_value, grouped(row.totalXp)) else stringResource(R.string.xp_level_label, row.level),
+        subline = (
+            if (metric == BoardMetric.Level) stringResource(R.string.acct_metric_xp_value, grouped(row.totalXp)) else stringResource(R.string.xp_level_label, row.level)
+            ) + (wornTitle(row.currentTitleId)?.let { " · $it" } ?: ""),
         figure = metric.format(row),
         isMe = isMe,
         equippedFrame = equippedFrame,
         crestId = row.crestId,
         onClick = { onOpenFriend(row.userId, row.displayName) },
     )
-}
-
-/**
- * Three-column podium, flattened: second, first, third on one floor, stepped heights, Vault cards
- * with an iron rim and faint wash. First place alone takes a gold rim, wash and avatar ring (the
- * owner approved it); second and third stay iron, so there are still no bronze or silver medals.
- * Missing lifters render as open ally slots, never blank boxes.
- */
-@Composable
-private fun Podium(
-    top: List<LeaderboardRow>,
-    metric: BoardMetric,
-    myUserId: String?,
-    equippedFrame: String?,
-) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        PodiumSlot(
-            row = top.getOrNull(1),
-            rank = 2,
-            metric = metric,
-            isMe = top.getOrNull(1)?.userId == myUserId,
-            equippedFrame = equippedFrame,
-            minHeight = 150.dp,
-            openHeight = 108.dp,
-            avatarSize = 44.dp,
-            modifier = Modifier.weight(1f),
-        )
-        PodiumSlot(
-            row = top.getOrNull(0),
-            rank = 1,
-            metric = metric,
-            isMe = top.getOrNull(0)?.userId == myUserId,
-            equippedFrame = equippedFrame,
-            minHeight = 186.dp,
-            openHeight = 120.dp,
-            avatarSize = 52.dp,
-            modifier = Modifier.weight(1f),
-        )
-        PodiumSlot(
-            row = top.getOrNull(2),
-            rank = 3,
-            metric = metric,
-            isMe = top.getOrNull(2)?.userId == myUserId,
-            equippedFrame = equippedFrame,
-            minHeight = 128.dp,
-            openHeight = 92.dp,
-            avatarSize = 40.dp,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun PodiumSlot(
-    row: LeaderboardRow?,
-    rank: Int,
-    metric: BoardMetric,
-    isMe: Boolean,
-    equippedFrame: String?,
-    minHeight: Dp,
-    openHeight: Dp,
-    avatarSize: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val shape = MaterialTheme.shapes.medium
-    // The metric figure is pinned to the floor of the card, so the stepped heights read as a
-    // podium; the column above leaves room for it. An open slot is an outline only: no fill,
-    // a shorter step, and no figure to leave room for, so it reads as a vacancy, not a card.
-    val open = row == null
-    Box(
-        modifier
-            .heightIn(min = if (open) openHeight else minHeight)
-            .then(
-                if (open) {
-                    Modifier.inkBorder(IronvellumColors.Rune, shape, 1.dp)
-                } else if (rank == 1) {
-                    Modifier.metalPlate(Metal.Fabled, shape, rimAlpha = 0.7f)
-                } else {
-                    Modifier.metalPlate(Metal.Common, shape, rimAlpha = 0.5f)
-                },
-            ),
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = if (open) 12.dp else 34.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                rank.toString(),
-                style = if (rank == 1) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                // The one reward-accent mark on the board: first place.
-                color = if (rank == 1) IronvellumColors.SovereignGold else IronvellumColors.InkMuted,
-            )
-            Spacer(Modifier.height(6.dp))
-            if (row != null) {
-                LifterAvatar(
-                    displayName = row.displayName,
-                    size = avatarSize,
-                    frameId = if (isMe) equippedFrame else row.crestId,
-                    // Your own mark is always the gold one; otherwise first place alone wears gold.
-                    ring = if (isMe) AvatarRing.Own else if (rank == 1) AvatarRing.First else AvatarRing.Iron,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (isMe) stringResource(R.string.acct_you_label) else row.displayName,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = IronvellumColors.Ink,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                wornTitle(row.currentTitleId)?.let { title ->
-                    Text(
-                        title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = IronvellumColors.InkMuted,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    UiText.themed(R.string.acct_podium_slot_open, R.string.acct_podium_slot_open__t).asString(),
-                    maxLines = 2,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = IronvellumColors.InkMuted.copy(alpha = 0.7f),
-                )
-            }
-        }
-        if (row != null) {
-            Text(
-                metric.format(row),
-                maxLines = 1,
-                softWrap = false,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (rank == 1) FontWeight.Bold else FontWeight.SemiBold,
-                color = IronvellumColors.Ink,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-            )
-        }
-    }
 }
 
 /**
@@ -916,14 +717,14 @@ private fun BoardRow(
             )
             .then(if (onClick != null) Modifier.clickable(onClickLabel = UiText.themed(R.string.acct_open_folio_description, R.string.acct_open_folio_description__t).asString(), role = Role.Button, onClick = onClick) else Modifier)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             rank.toString(),
             style = MaterialTheme.typography.labelLarge,
-            color = if (rank == 1) IronvellumColors.SovereignGold else IronvellumColors.InkMuted,
+            color = if (rank <= 3) IronvellumColors.SovereignGold else IronvellumColors.InkMuted,
             modifier = Modifier.width(22.dp),
         )
         LifterAvatar(
@@ -1071,9 +872,9 @@ private fun MusterBoard(
             note = Lines.veilBoardNote,
             onRefresh = onRefresh,
         ) {
-            InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+            Column(Modifier.fillMaxWidth()) {
                 ui.rows.forEachIndexed { index, row ->
-                    if (index > 0) InkDivider()
+                    InkDivider()
                     BoardRow(
                         rank = index + 1,
                         userId = row.userId,
@@ -1087,6 +888,7 @@ private fun MusterBoard(
                         crestId = row.crestId,
                     )
                 }
+                InkDivider()
             }
         }
     }
@@ -1185,9 +987,9 @@ private fun LiftsBoard(
             if (standings.isEmpty()) {
                 LiftEmptyPanel(onRefresh)
             } else {
-                InkPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                Column(Modifier.fillMaxWidth()) {
                     standings.forEachIndexed { index, standing ->
-                        if (index > 0) InkDivider()
+                        InkDivider()
                         val row = standing.row
                         BoardRow(
                             rank = standing.rank,
@@ -1203,6 +1005,7 @@ private fun LiftsBoard(
                             onClick = { onOpenFriend(row.userId, row.displayName) },
                         )
                     }
+                    InkDivider()
                 }
             }
         }

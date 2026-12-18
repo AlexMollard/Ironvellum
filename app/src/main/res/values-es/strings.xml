@@ -5367,20 +5367,11 @@
     <string name="acct_level_chip">NV %1$d</string>
     <string name="acct_board_training">Entrenamiento</string>
     <string name="acct_board_lifts">Levantamientos</string>
-    <string name="acct_boards_glance_place">Tu puesto: %1$d de %2$d</string>
-    <string name="acct_boards_glance_top">Primero: %1$s, %2$s</string>
-    <string name="acct_boards_glance_lifts">Niveles por levantamiento, esta semana o siempre</string>
-    <string name="acct_boards_glance_loading">Cargando puestos</string>
-    <string name="acct_boards_glance_failed">No se pudo cargar. Abre para reintentar.</string>
-    <string name="acct_boards_glance_empty">Aún no hay puestos</string>
-    <string name="acct_boards_open_description">Abrir clasificación de %1$s</string>
     <string name="acct_metric_xp">XP total</string>
     <string name="acct_metric_workout_xp">XP de entrenamientos</string>
     <string name="acct_metric_workout_xp__t">XP de pruebas</string>
     <string name="acct_workout_xp_caption">XP de entrenamientos visibles de los últimos 7 días, según su finalización. No incluye habilidades, bonificaciones de grupos ni entrenamientos importados.</string>
     <string name="acct_workout_xp_caption__t">XP de pruebas visibles de los últimos 7 días, según su finalización. No incluye técnicas, bonificaciones de círculos ni pruebas importadas.</string>
-    <string name="acct_workout_xp_board_label">XP de entrenamientos de 7 días</string>
-    <string name="acct_workout_xp_board_label__t">XP de pruebas de 7 días</string>
     <string name="acct_workout_xp_empty">No hay XP de entrenamientos visibles en los últimos 7 días. Completa y sincroniza un entrenamiento para participar.</string>
     <string name="acct_workout_xp_empty__t">No hay XP de pruebas visibles en los últimos 7 días. Sella y sincroniza una prueba para participar.</string>
     <string name="acct_metric_level">Nivel</string>
@@ -5406,8 +5397,6 @@
     <string name="acct_board_alone__t">Estás solo en el Ajusticiamiento. Añade aliados desde la pestaña Aliados para llenarlo.</string>
     <string name="acct_board_your_standing">Tu puesto</string>
     <string name="acct_board_your_standing__t">Tu posición</string>
-    <string name="acct_podium_slot_open">Hueco para un amigo</string>
-    <string name="acct_podium_slot_open__t">Hueco para un aliado</string>
     <string name="acct_open_folio_description">Abrir perfil</string>
     <string name="acct_open_folio_description__t">Abrir folio</string>
     <string name="acct_you_subline">Tú · %1$s</string>
@@ -5628,7 +5617,6 @@
     <string name="feed_ally_pending">Pendiente</string>
     <string name="feed_reaction_error">Felicitaciones no guardadas: %1$s</string>
     <string name="feed_reaction_error__t">Tributo no guardado: %1$s</string>
-    <string name="feed_reaction_remove">Eliminar</string>
     <string name="feed_reaction_mine_description">Tus felicitaciones: %1$s</string>
     <string name="feed_reaction_mine_description__t">Tu tributo: %1$s</string>
     <string name="feed_reaction_pay_description">Felicitar</string>

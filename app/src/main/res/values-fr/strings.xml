@@ -5367,20 +5367,11 @@
     <string name="acct_level_chip">NV %1$d</string>
     <string name="acct_board_training">Entraînement</string>
     <string name="acct_board_lifts">Exercices</string>
-    <string name="acct_boards_glance_place">Ta place : %1$d sur %2$d</string>
-    <string name="acct_boards_glance_top">En tête : %1$s, %2$s</string>
-    <string name="acct_boards_glance_lifts">Paliers par exercice, cette semaine ou depuis toujours</string>
-    <string name="acct_boards_glance_loading">Chargement des classements</string>
-    <string name="acct_boards_glance_failed">Chargement impossible. Ouvre pour réessayer.</string>
-    <string name="acct_boards_glance_empty">Aucun classement pour le moment</string>
-    <string name="acct_boards_open_description">Ouvrir le classement %1$s</string>
     <string name="acct_metric_xp">XP cumulées</string>
     <string name="acct_metric_workout_xp">XP de séances</string>
     <string name="acct_metric_workout_xp__t">XP d’épreuves</string>
     <string name="acct_workout_xp_caption">XP des séances visibles terminées au cours des 7 derniers jours. Techniques, bonus de groupes et séances importées ne comptent pas.</string>
     <string name="acct_workout_xp_caption__t">XP des épreuves visibles scellées au cours des 7 derniers jours. Arts, bonus de cercles et épreuves importées ne comptent pas.</string>
-    <string name="acct_workout_xp_board_label">XP de séances sur 7 jours</string>
-    <string name="acct_workout_xp_board_label__t">XP d’épreuves sur 7 jours</string>
     <string name="acct_workout_xp_empty">Aucune XP de séance visible sur les 7 derniers jours. Termine et synchronise une séance pour participer.</string>
     <string name="acct_workout_xp_empty__t">Aucune XP d’épreuve visible sur les 7 derniers jours. Scelle et synchronise une épreuve pour participer.</string>
     <string name="acct_metric_level">Niveau</string>
@@ -5406,8 +5397,6 @@
     <string name="acct_board_alone__t">Tu es seul dans le Jugement. Ajoute des alliés depuis l\'onglet Alliés pour le remplir.</string>
     <string name="acct_board_your_standing">Ta place</string>
     <string name="acct_board_your_standing__t">Ton rang</string>
-    <string name="acct_podium_slot_open">Place libre pour un ami</string>
-    <string name="acct_podium_slot_open__t">Place libre pour un allié</string>
     <string name="acct_open_folio_description">Ouvrir le profil</string>
     <string name="acct_open_folio_description__t">Ouvrir le feuillet</string>
     <string name="acct_you_subline">Toi · %1$s</string>
@@ -5628,7 +5617,6 @@
     <string name="feed_ally_pending">En attente</string>
     <string name="feed_reaction_error">Félicitation non enregistrée : %1$s</string>
     <string name="feed_reaction_error__t">Hommage non enregistré : %1$s</string>
-    <string name="feed_reaction_remove">Retirer</string>
     <string name="feed_reaction_mine_description">Ta félicitation : %1$s</string>
     <string name="feed_reaction_mine_description__t">Ton hommage : %1$s</string>
     <string name="feed_reaction_pay_description">Féliciter</string>

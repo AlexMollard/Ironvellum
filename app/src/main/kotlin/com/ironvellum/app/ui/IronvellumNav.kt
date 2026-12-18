@@ -114,8 +114,6 @@ import com.ironvellum.app.ui.train.ExerciseExplorerScreen
 import com.ironvellum.app.ui.train.TrainScreen
 import com.ironvellum.app.ui.program.MusclesScreen
 import com.ironvellum.app.ui.program.MusclesView
-import com.ironvellum.app.ui.social.BoardKind
-import com.ironvellum.app.ui.social.BoardScreen
 import com.ironvellum.app.ui.train.RiteDetailScreen
 import com.ironvellum.app.ui.train.PresetEditorScreen
 import com.ironvellum.app.domain.PreparationKind
@@ -170,7 +168,6 @@ object Routes {
     const val REVIEW_SHARE = "review_share/{kind}/{start}"
     const val MUSCLE_COVERAGE = "muscle_coverage"
     const val MUSCLES = "muscles?view={view}"
-    const val BOARD = "board/{board}"
     const val OPTIMISE_RITES = "optimise_rites"
     const val WORKOUT_DETAIL = "workout/{sessionId}"
     const val LIFTER = "hunter/{userId}?name={name}"
@@ -195,8 +192,6 @@ object Routes {
         if (presetId == null) "program_builder?mode=$mode" else "program_builder?mode=$mode&presetId=$presetId"
 
     fun muscles(view: MusclesView = MusclesView.FATIGUE): String = "muscles?view=${view.arg}"
-
-    fun board(kind: BoardKind): String = "board/${kind.arg}"
 
     fun presetEditor(presetId: Long? = null, sourceSessionId: Long? = null): String = when {
         sourceSessionId != null -> "preset_editor?sourceSessionId=$sourceSessionId"
@@ -413,7 +408,7 @@ internal fun IronvellumRoot(
             }
         }
         val socialChild = currentRoute in setOf(
-            Routes.BOARD, Routes.LIFTER, Routes.COMMENTS, Routes.OWN_SOCIAL_PROFILE,
+            Routes.LIFTER, Routes.COMMENTS, Routes.OWN_SOCIAL_PROFILE,
             Routes.FRIEND_PROFILE_PREVIEW, Routes.EDIT_SOCIAL_PROFILE,
         ) || (currentRoute == Routes.ACCOUNT && navController.previousBackStackEntry?.destination?.route == Routes.OWN_SOCIAL_PROFILE)
         Scaffold(
@@ -803,7 +798,6 @@ internal fun IronvellumRoot(
                             navController.navigate(Routes.comments(sessionId, ownerId, headline))
                         },
                         onOpenProfile = { navController.navigate(Routes.OWN_SOCIAL_PROFILE) },
-                        onOpenBoard = { kind -> navController.navigate(Routes.board(kind)) },
                         inboxRequest = inboxRequest,
                     )
                 }
@@ -829,16 +823,6 @@ internal fun IronvellumRoot(
                 }
                 composable(Routes.EDIT_SOCIAL_PROFILE) {
                     AccountSettingsScreen(onBack = { navController.popBackStack() }, profileOnly = true)
-                }
-                composable(
-                    Routes.BOARD,
-                    arguments = listOf(navArgument("board") { type = NavType.StringType; defaultValue = BoardKind.Training.arg }),
-                ) { entry ->
-                    BoardScreen(
-                        kind = BoardKind.of(entry.arguments?.getString("board")),
-                        onBack = { navController.popBackStack() },
-                        onOpenFriend = { userId, name -> navController.navigate(Routes.lifter(userId, name)) },
-                    )
                 }
                 composable(Routes.SIGN_IN) {
                     val signedIn by ironvellumApp.accountRepository.account.collectAsStateWithLifecycle()
