@@ -51,6 +51,7 @@ import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,7 +106,8 @@ class SocialRecoveryScreenTest {
         compose.onNodeWithText("Private lower body").assertIsDisplayed()
         val editButton = compose.onNodeWithText(context.getString(R.string.own_social_edit)).fetchSemanticsNode().boundsInRoot
         val previewButton = compose.onNodeWithText(context.getString(R.string.own_social_friend_preview)).fetchSemanticsNode().boundsInRoot
-        assertEquals(editButton.top, previewButton.top, 1f)
+        // Two stacked rows of one line each: the long preview label no longer wraps in half a screen.
+        assertTrue(previewButton.top > editButton.top)
         assertEquals(editButton.height, previewButton.height, 1f)
         shot("social-owner-profile-production")
         compose.onNodeWithText(context.getString(R.string.own_social_friend_preview)).performClick()
