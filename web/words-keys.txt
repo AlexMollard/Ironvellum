@@ -14,13 +14,6 @@ acct_board_loading
 acct_board_search
 acct_board_training
 acct_board_your_standing
-acct_boards_glance_empty
-acct_boards_glance_failed
-acct_boards_glance_lifts
-acct_boards_glance_loading
-acct_boards_glance_place
-acct_boards_glance_top
-acct_boards_open_description
 acct_invite_button
 acct_invite_label
 acct_lift_none_ranked
@@ -144,7 +137,6 @@ comments_thread_loading
 comments_try_again
 comments_unknown_failure
 comments_work_empty
-comments_work_header
 comments_workout_loading
 comments_you
 coverage_reason
@@ -174,7 +166,6 @@ feed_reaction_iron
 feed_reaction_mine_description
 feed_reaction_option_count
 feed_reaction_pay_description
-feed_reaction_remove
 feed_stamp_amended
 feed_stat_covered
 feed_stat_held

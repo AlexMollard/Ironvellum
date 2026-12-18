@@ -87,34 +87,6 @@
         "plain": "Your position",
         "themed": "Your standing"
     },
-    "acct_boards_glance_empty": {
-        "plain": "No standings yet",
-        "themed": "No standings yet"
-    },
-    "acct_boards_glance_failed": {
-        "plain": "Could not load. Open to retry.",
-        "themed": "Could not load. Open to retry."
-    },
-    "acct_boards_glance_lifts": {
-        "plain": "Tiers lift by lift, this week or all time",
-        "themed": "Tiers lift by lift, this week or all time"
-    },
-    "acct_boards_glance_loading": {
-        "plain": "Loading standings",
-        "themed": "Loading standings"
-    },
-    "acct_boards_glance_place": {
-        "plain": "Your place: %1$d of %2$d",
-        "themed": "Your place: %1$d of %2$d"
-    },
-    "acct_boards_glance_top": {
-        "plain": "Top: %1$s, %2$s",
-        "themed": "Top: %1$s, %2$s"
-    },
-    "acct_boards_open_description": {
-        "plain": "Open %1$s board",
-        "themed": "Open %1$s board"
-    },
     "acct_invite_button": {
         "plain": "Invite",
         "themed": "Invite"
@@ -862,10 +834,6 @@
     "comments_work_empty": {
         "plain": "No sets were shared with this workout.",
         "themed": "No sets were shared with this trial."
-    },
-    "comments_work_header": {
-        "plain": "THE WORK",
-        "themed": "THE WORK"
     },
     "comments_workout_loading": {
         "plain": "Opening the workout…",
@@ -1666,10 +1634,6 @@
     "feed_reaction_pay_description": {
         "plain": "Pay kudos",
         "themed": "Pay tribute"
-    },
-    "feed_reaction_remove": {
-        "plain": "Remove",
-        "themed": "Remove"
     },
     "feed_stamp_amended": {
         "plain": "%1$s · amended",
