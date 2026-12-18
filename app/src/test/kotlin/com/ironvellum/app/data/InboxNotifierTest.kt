@@ -38,6 +38,23 @@ class InboxNotifierTest {
     }
 
     @Test
+    fun `a reaction to a comment parses, and repaying it does not notify twice`() {
+        val row = InboxRowDto(
+            kind = "comment_reaction", occurredAt = "2026-12-18T10:00:00Z", actorId = "eli", actorName = "Eli",
+            sessionId = "s1", sessionHeadline = "Pull day", commentId = "c1", body = "Grip, always", reaction = "flame",
+        )
+        val item = row.toInboxItem() as InboxItem.NewCommentReaction
+        assertEquals("Grip, always", item.commentBody)
+        assertEquals(Reaction.FLAME, item.reaction)
+        // A build that reads an unknown reaction drops the row instead of failing the inbox.
+        assertEquals(null, row.copy(reaction = "wave").toInboxItem())
+        val announced = InboxNotifier.rememberTributes(emptyList(), listOf(item))
+        assertEquals(emptyList<InboxItem>(), InboxNotifier.coalesce(listOf(item.copy(occurredAtMs = 1L)), announced.toSet()))
+        // The same lifter reacting to a different comment is news again.
+        assertEquals(listOf(item.copy(commentId = "c2")), InboxNotifier.coalesce(listOf(item.copy(commentId = "c2")), announced.toSet()))
+    }
+
+    @Test
     fun `the tribute memory is bounded and keeps the newest`() {
         val many = (1..InboxNotifier.TRIBUTE_MEMORY + 50).map { tribute("s$it", "eli", it.toLong()) }
         val kept = InboxNotifier.rememberTributes(emptyList(), many)

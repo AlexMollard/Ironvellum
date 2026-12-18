@@ -29,6 +29,8 @@ insert into session_likes (session_id, user_id)
 values ('a5544444-0000-4000-8000-000000000001', 'a5500000-0000-4000-8000-0000000000a2');
 insert into session_comments (session_id, user_id, body)
 values ('a5544444-0000-4000-8000-000000000001', 'a5500000-0000-4000-8000-0000000000a2', 'nice');
+insert into comment_reactions (comment_id, user_id, kind)
+select c.id, 'a5500000-0000-4000-8000-0000000000a1', 'iron' from session_comments c where c.body = 'nice';
 insert into earned_titles (user_id, title_id, unlocked_at)
 values ('a5500000-0000-4000-8000-0000000000a1', 'first-blood', now());
 insert into level_ups (user_id, level, reached_at)

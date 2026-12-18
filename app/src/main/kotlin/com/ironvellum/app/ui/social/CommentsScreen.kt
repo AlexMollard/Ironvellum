@@ -18,7 +18,12 @@ import com.ironvellum.app.ui.components.InkDivider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.outlined.AddReaction
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import com.ironvellum.app.data.cloud.CommentReactor
+import com.ironvellum.app.ui.components.selectedUnderline
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Schedule
@@ -161,6 +166,8 @@ internal data class CommentsUi(
     val reactionError: UiText? = null,
     /** Bumped on each comment the lifter sends, so the list scrolls to it and never on first load. */
     val sentCount: Int = 0,
+    /** Reactions per comment id, newest first. Empty on a backend without them: the thread still works. */
+    val commentReactors: Map<String, List<CommentReactor>> = emptyMap(),
 )
 
 internal interface CommentsGateway {
@@ -175,6 +182,8 @@ internal interface CommentsGateway {
     suspend fun reactionSummary(sessionId: String): Result<Pair<Map<Reaction, Int>, Reaction?>>
     suspend fun visibleProfile(userId: String): Result<ProfileNameDto?>
     suspend fun react(sessionId: String, reaction: Reaction?): Result<Unit>
+    suspend fun commentReactions(sessionId: String): Result<List<CommentReactor>> = Result.success(emptyList())
+    suspend fun reactToComment(sessionId: String, commentId: String, reaction: Reaction?): Result<Unit> = Result.success(Unit)
     suspend fun report(userId: String, reason: ReportReason, note: String, sessionId: String, commentId: String): Result<Unit>
 }
 
@@ -190,6 +199,9 @@ private class CloudCommentsGateway(private val cloud: CloudSync, private val acc
     override suspend fun reactionSummary(sessionId: String) = cloud.reactionSummary(sessionId)
     override suspend fun visibleProfile(userId: String) = cloud.visibleProfile(userId)
     override suspend fun react(sessionId: String, reaction: Reaction?) = cloud.react(sessionId, reaction)
+    override suspend fun commentReactions(sessionId: String) = cloud.commentReactions(sessionId)
+    override suspend fun reactToComment(sessionId: String, commentId: String, reaction: Reaction?) =
+        cloud.reactToComment(sessionId, commentId, reaction)
     override suspend fun report(userId: String, reason: ReportReason, note: String, sessionId: String, commentId: String) =
         cloud.report(userId, reason, note, sessionId, commentId)
 }
@@ -207,6 +219,8 @@ internal class CommentsViewModel(
     private val _ui = MutableStateFlow(CommentsUi(myUserId = owner.userId))
     val ui: StateFlow<CommentsUi> = _ui.asStateFlow()
     private val deleting = mutableSetOf<String>()
+    // Declared before init: the first read starts there and consults it.
+    private val reactingToComment = mutableSetOf<String>()
     private var reacting = false
     private var reactionVersion = 0L
     private var resolvedOwner: String? = null
@@ -272,6 +286,7 @@ internal class CommentsViewModel(
                     // Retire only changes preceding this read; preserve later mutations without discarding thread history.
                     commentChanges.entries.removeAll { it.value.version <= mutation }
                     _ui.value = _ui.value.copy(comments = reconcileComments(snapshot))
+                    loadCommentReactions()
                 }
                     .onFailure { if (it !is CancellationException) _ui.value = _ui.value.copy(error = it.reason()) }
             } finally {
@@ -318,6 +333,48 @@ internal class CommentsViewModel(
             if (!current(expected, scope) || version != reactionVersion || reacting) return@launch
             names.onSuccess { _ui.value = _ui.value.copy(likers = it, likersError = null) }
                 .onFailure { if (it !is CancellationException) _ui.value = _ui.value.copy(likersError = it.reason()) }
+        }
+    }
+
+    /** A refusal (a backend older than comment reactions) leaves the map empty: nothing to show, nothing to report. */
+    private fun loadCommentReactions() {
+        val expected = owner
+        val scope = requests
+        scope.launch {
+            val result = gateway.commentReactions(sessionId)
+            if (!current(expected, scope) || reactingToComment.isNotEmpty()) return@launch
+            result.onSuccess { rows -> _ui.value = _ui.value.copy(commentReactors = rows.groupBy { it.commentId }) }
+        }
+    }
+
+    fun reactToComment(comment: Comment, reaction: Reaction?) {
+        if (refreshOwner()) { startReads(); return }
+        val me = _ui.value.myUserId ?: return
+        if (!reactingToComment.add(comment.id)) return
+        val before = _ui.value.commentReactors
+        val mine = before[comment.id].orEmpty().firstOrNull { it.userId == me }
+        if (mine?.reaction == reaction) { reactingToComment -= comment.id; return }
+        val name = gateway.account()?.displayName ?: Words.text(UiText.res(R.string.comments_you))
+        val others = before[comment.id].orEmpty().filter { it.userId != me }
+        val optimistic = if (reaction == null) others else listOf(CommentReactor(comment.id, me, name, System.currentTimeMillis(), reaction)) + others
+        _ui.value = _ui.value.copy(actionError = null, commentReactors = before + (comment.id to optimistic))
+        val expected = owner
+        val scope = requests
+        scope.launch {
+            try {
+                val result = gateway.reactToComment(sessionId, comment.id, reaction)
+                if (!current(expected, scope)) return@launch
+                result.onFailure {
+                    if (it !is CancellationException) {
+                        _ui.value = _ui.value.copy(commentReactors = _ui.value.commentReactors + (comment.id to before[comment.id].orEmpty()), actionError = it.reason())
+                    }
+                }
+            } finally {
+                if (current(expected, scope)) {
+                    reactingToComment -= comment.id
+                    loadCommentReactions()
+                }
+            }
         }
     }
 
@@ -560,6 +617,9 @@ internal fun CommentsScreen(
                         onOpenLifter = { onOpenLifter(comment.userId, comment.authorName) },
                         onDelete = { confirmDelete = comment },
                         onReport = { reporting = comment },
+                        reactors = ui.commentReactors[comment.id].orEmpty(),
+                        myUserId = ui.myUserId,
+                        onReact = { viewModel.reactToComment(comment, it) },
                     )
                 }
             }
@@ -897,9 +957,16 @@ private fun ReactionsRow(ui: CommentsUi, onPick: (Reaction?) -> Unit, onRetry: (
         }
         InkDivider()
     }
-    if (showWho && !likers.isNullOrEmpty()) {
+    if (showWho && !likers.isNullOrEmpty()) WhoReactedSheet(likers) { showWho = false }
+}
+
+/** Who reacted, newest first: shared by a workout's reactions and a single comment's. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WhoReactedSheet(likers: List<Liker>, onDismiss: () -> Unit) {
+    run {
         ModalBottomSheet(
-            onDismissRequest = { showWho = false },
+            onDismissRequest = onDismiss,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = MaterialTheme.shapes.extraSmall,
             containerColor = IronvellumColors.VaultHigh,
@@ -962,7 +1029,11 @@ private fun CommentRow(
     onOpenLifter: () -> Unit,
     onDelete: () -> Unit,
     onReport: () -> Unit,
+    reactors: List<CommentReactor> = emptyList(),
+    myUserId: String? = null,
+    onReact: (Reaction?) -> Unit = {},
 ) {
+    var showWho by rememberSaveable(comment.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
       Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.padding(top = 6.dp)) { LifterAvatar(displayName = comment.authorName.ifBlank { Words.lifter.u }, size = 36.dp) }
@@ -1022,11 +1093,92 @@ private fun CommentRow(
             comment.body,
             style = MaterialTheme.typography.bodyMedium,
             color = IronvellumColors.Ink,
-            modifier = Modifier.padding(bottom = 14.dp, end = 8.dp),
+            modifier = Modifier.padding(bottom = if (reactors.isEmpty() && myUserId == null) 14.dp else 0.dp, end = 8.dp),
         )
+        if (reactors.isNotEmpty() || myUserId != null) {
+            CommentReactionsLine(reactors, myUserId, onReact, onWho = { showWho = true })
+        }
         }
       }
       InkDivider()
+    }
+    if (showWho && reactors.isNotEmpty()) {
+        WhoReactedSheet(reactors.map { Liker(it.userId, it.displayName, it.reactedAtMs, it.reaction) }) { showWho = false }
+    }
+}
+
+/**
+ * The reactions that exist on one comment, each a glyph and a count with the lifter's own lit,
+ * then a plus that opens the three to pick from. Tapping a lit one takes it back; a long press
+ * lists who reacted. The plus is the only way to add, so a comment nobody reacted to stays quiet.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CommentReactionsLine(
+    reactors: List<CommentReactor>,
+    myUserId: String?,
+    onReact: (Reaction?) -> Unit,
+    onWho: () -> Unit,
+) {
+    val mine = reactors.firstOrNull { it.userId == myUserId }?.reaction
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Reaction.entries.forEach { reaction ->
+            val count = reactors.count { it.reaction == reaction }
+            if (count == 0) return@forEach
+            val lit = mine == reaction
+            val tint = if (lit) IronvellumColors.Ink else IronvellumColors.InkMuted
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .selectedUnderline(lit)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .combinedClickable(
+                        role = Role.Button,
+                        onClickLabel = reaction.displayName(),
+                        onClick = { if (myUserId != null) onReact(if (lit) null else reaction) },
+                        onLongClick = onWho,
+                    )
+                    .padding(horizontal = 8.dp),
+            ) {
+                Icon(reaction.glyph(), contentDescription = reaction.displayName(), tint = tint, modifier = Modifier.size(18.dp))
+                Text(
+                    "$count",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = ChakraPetch,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (myUserId != null) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        Icons.Outlined.AddReaction,
+                        contentDescription = stringResource(R.string.comment_reaction_add),
+                        tint = IronvellumColors.InkMuted,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    Row(Modifier.padding(horizontal = 4.dp)) {
+                        Reaction.entries.forEach { reaction ->
+                            IconButton(onClick = { open = false; onReact(if (mine == reaction) null else reaction) }, modifier = Modifier.size(48.dp)) {
+                                Icon(
+                                    reaction.glyph(),
+                                    contentDescription = reaction.displayName(),
+                                    tint = if (mine == reaction) IronvellumColors.EmeraldText else IronvellumColors.Ink,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

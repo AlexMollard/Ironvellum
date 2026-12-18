@@ -5349,6 +5349,9 @@
     <string name="inbox_line_reaction__t">hat %1$s Tribut für %2$s gezollt</string>
     <string name="inbox_line_reaction_untitled">hat %1$s Anerkennung für dein Training gegeben</string>
     <string name="inbox_line_reaction_untitled__t">hat %1$s Tribut für deine Prüfung gezollt</string>
+    <string name="inbox_line_comment_reaction">hat %1$s Anerkennung für deinen Kommentar gegeben</string>
+    <string name="inbox_line_comment_reaction__t">hat %1$s Tribut für deine Bemerkung gezollt</string>
+    <string name="comment_reaction_add">Auf diesen Kommentar reagieren</string>
     <string name="inbox_line_circle_joined">ist deiner Gruppe %1$s beigetreten</string>
     <string name="inbox_line_circle_joined__t">ist deinem Bund %1$s beigetreten</string>
     <string name="inbox_line_circle_goal_met">hat mit dem abgeschlossenen Training das Wochenziel deiner Gruppe erreicht</string>

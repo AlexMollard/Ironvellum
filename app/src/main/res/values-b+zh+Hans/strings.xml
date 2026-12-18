@@ -5035,6 +5035,9 @@
     <string name="inbox_line_reaction__t">为 %2$s 致以 %1$s 敬意</string>
     <string name="inbox_line_reaction_untitled">为你的训练点了 %1$s</string>
     <string name="inbox_line_reaction_untitled__t">为你的试炼致以 %1$s 敬意</string>
+    <string name="inbox_line_comment_reaction">为你的评论点了 %1$s</string>
+    <string name="inbox_line_comment_reaction__t">为你的话语致以 %1$s 敬意</string>
+    <string name="comment_reaction_add">对这条评论做出回应</string>
     <string name="inbox_line_circle_joined">加入了你的小组 %1$s</string>
     <string name="inbox_line_circle_joined__t">加入了你的结社 %1$s</string>
     <string name="inbox_line_circle_goal_met">完成了一次训练，使小组达成周目标</string>

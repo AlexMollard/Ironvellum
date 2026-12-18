@@ -514,6 +514,8 @@ private fun InboxRow(
                 UiText.themed(R.string.inbox_line_reaction, R.string.inbox_line_reaction__t, item.reaction.displayName(), item.sessionHeadline)
             }
             )
+        is InboxItem.NewCommentReaction -> item.reaction.glyph() to
+            UiText.themed(R.string.inbox_line_comment_reaction, R.string.inbox_line_comment_reaction__t, item.reaction.displayName())
         is InboxItem.NewCircleMember -> Icons.Outlined.GroupAdd to
             UiText.themed(R.string.inbox_line_circle_joined, R.string.inbox_line_circle_joined__t, item.circleName)
         is InboxItem.CircleGoalMet -> Icons.Outlined.EmojiEvents to
@@ -528,6 +530,7 @@ private fun InboxRow(
         is InboxItem.NewComment -> { { onOpenComments(item.sessionId, item.sessionHeadline.orWorkout(), true) } }
         is InboxItem.NewReply -> { { onOpenComments(item.sessionId, item.sessionHeadline.ifBlank { Words.trial.a }, false) } }
         is InboxItem.NewReaction -> { { onOpenComments(item.sessionId, item.sessionHeadline.orWorkout(), true) } }
+        is InboxItem.NewCommentReaction -> { { onOpenComments(item.sessionId, item.sessionHeadline.orWorkout(), true) } }
         is InboxItem.NewCircleMember, is InboxItem.CircleGoalMet -> onOpenCircle
         is InboxItem.CircleNotice -> null
         else -> onOpenLifter
@@ -579,6 +582,7 @@ private fun InboxRow(
                 )
             }
             val remark = (item as? InboxItem.NewComment)?.body ?: (item as? InboxItem.NewReply)?.body
+                ?: (item as? InboxItem.NewCommentReaction)?.commentBody
             if (!remark.isNullOrBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(

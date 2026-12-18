@@ -569,6 +569,32 @@ data class LikerProfileDto(
     @SerialName("display_name") val displayName: String,
 )
 
+/** One lifter's reaction to one comment, with the name the who-reacted list shows. */
+data class CommentReactor(
+    val commentId: String,
+    val userId: String,
+    val displayName: String,
+    val reactedAtMs: Long,
+    val reaction: Reaction,
+)
+
+@Serializable
+data class CommentReactionDto(
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("kind") val kind: String,
+)
+
+/** Decode-only: a `comment_reactions` row with its profiles embed, filtered through the comment's workout. */
+@Serializable
+data class CommentReactionRowDto(
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("kind") val kind: String? = null,
+    @SerialName("profiles") val profile: LikerProfileDto? = null,
+)
+
 /** `session_likes.kind`. One reaction per lifter per workout; [wire] is the column value. */
 enum class Reaction(val wire: String) {
     SALUTE("salute"),
@@ -686,6 +712,18 @@ sealed interface InboxItem {
         val reaction: Reaction,
     ) : InboxItem
 
+    /** Someone reacted to the caller's comment; [commentBody] is what they reacted to. */
+    data class NewCommentReaction(
+        override val occurredAtMs: Long,
+        override val actorId: String,
+        override val actorName: String,
+        val sessionId: String,
+        val sessionHeadline: String,
+        val commentId: String,
+        val commentBody: String,
+        val reaction: Reaction,
+    ) : InboxItem
+
     /** A lifter joined the caller's circle; [circleName] carries the circle. */
     data class NewCircleMember(
         override val occurredAtMs: Long,
@@ -780,6 +818,16 @@ data class InboxRowDto(
                 actorName = name,
                 sessionId = sessionId ?: return null,
                 sessionHeadline = sessionHeadline.orEmpty(),
+                reaction = Reaction.fromWire(reaction) ?: return null,
+            )
+            "comment_reaction" -> InboxItem.NewCommentReaction(
+                occurredAtMs = at,
+                actorId = actorId,
+                actorName = name,
+                sessionId = sessionId ?: return null,
+                sessionHeadline = sessionHeadline.orEmpty(),
+                commentId = commentId ?: return null,
+                commentBody = body.orEmpty(),
                 reaction = Reaction.fromWire(reaction) ?: return null,
             )
             // The wire kinds keep their original spelling: builds already installed
@@ -1053,6 +1101,8 @@ data class CircleBonusDto(
 const val RPC_PUSH_AGGREGATES = "push_aggregates"
 const val RPC_FIND_HUNTER = "find_hunter"
 const val RPC_MY_INBOX = "my_inbox"
+/** Schema 39; a server without it answers with an error, which the inbox ignores. */
+const val RPC_MY_COMMENT_REACTIONS = "my_comment_reactions"
 const val RPC_MARK_INBOX_SEEN = "mark_inbox_seen"
 const val RPC_DISPLAY_NAME_AVAILABLE = "display_name_available"
 const val RPC_CREATE_CIRCLE = "create_circle"

@@ -280,7 +280,7 @@ begin
     select count(*) into n
     from pg_tables t
     where t.schemaname = 'public'
-      and t.tablename in ('profiles','friendships','sessions','session_sets','earned_titles','level_ups','session_likes',
+      and t.tablename in ('profiles','friendships','sessions','session_sets','earned_titles','level_ups','session_likes','comment_reactions',
                           'blocks','mutes','session_comments','inbox_seen','reports','friend_request_log','cloud_archives','lift_marks',
                           'session_set_details','imported_sessions','imported_session_sets','web_snapshots',
                           'circles','circle_members','circle_join_log','circle_weeks','circle_week_members','circle_events')
@@ -464,6 +464,35 @@ begin
     select author_name into r from session_comments where id = c_hale_pub;
     update profiles set display_name = 'Hale' where id = hale;
     perform assert_true(r = 'Halden', format('a rename left the old name on a comment (%s)', r));
+
+    -- ------------------------------------------------ comment reactions
+    perform must_run(eli, format(
+        'insert into comment_reactions (comment_id, user_id, kind) values (%L, %L, ''iron'') '
+        'on conflict (comment_id, user_id) do update set comment_id = excluded.comment_id, '
+        'user_id = excluded.user_id, kind = excluded.kind', c_hale_pub, eli),
+        'a lifter cannot react to a comment they can read');
+    perform must_run(eli, format(
+        'insert into comment_reactions (comment_id, user_id, kind) values (%L, %L, ''flame'') '
+        'on conflict (comment_id, user_id) do update set comment_id = excluded.comment_id, '
+        'user_id = excluded.user_id, kind = excluded.kind', c_hale_pub, eli),
+        'the comment reaction upsert is refused');
+    perform assert_true((select kind from comment_reactions where comment_id = c_hale_pub and user_id = eli) = 'flame',
+        'the comment reaction upsert did not change the kind');
+    perform assert_true(
+        refused_as(eli, format('insert into comment_reactions (comment_id, user_id, kind) values (%L, %L, ''iron'')', 'a5533333-0000-4000-8000-000000000001', eli), array['42501']),
+        'an ally can react to a comment on a private workout');
+    perform assert_true(
+        refused_as(eli, format('insert into comment_reactions (comment_id, user_id, kind) values (%L, %L, ''iron'')', c_hale_pub, dara), array['42501']),
+        'a comment reaction can be posted under another lifter''s id');
+    perform assert_true(
+        refused_as(eli, format('insert into comment_reactions (comment_id, user_id, kind) values (%L, %L, ''wave'')', c_hale_pub, eli), array['23514']),
+        'comment_reactions.kind accepts an unknown kind');
+    perform assert_true(
+        (select count(*) from comment_reactions where comment_id = c_hale_pub) = 1
+        and value_as(hale, 'select count(*) from my_comment_reactions()')::int = 1
+        and value_as(eli, 'select count(*) from my_comment_reactions()')::int = 0,
+        'the comment author is not the only one told of a reaction to their comment');
+    delete from comment_reactions where comment_id = c_hale_pub;
 
     -- ------------------------------------------------ mute
     perform must_run(eli, format('insert into mutes (muter_id, muted_id) values (%L, %L)', eli, hale), 'a lifter cannot mute');
@@ -1398,12 +1427,12 @@ begin
     -- it as anon (Settings → CLOUD, TEST) before pointing a lifter's training
     -- at a custom backend, so both the number and the grant are load-bearing.
     perform assert_true(
-        (select public.schema_version()) = 38,
-        format('schema_version() reports %s, expected 38 for truthful activity metrics', public.schema_version())
+        (select public.schema_version()) = 39,
+        format('schema_version() reports %s, expected 39 for comment reactions', public.schema_version())
     );
     set local role anon;
     perform assert_true(
-        (select public.schema_version()) = 38,
+        (select public.schema_version()) = 39,
         'anon cannot execute schema_version() — the app probe would read 401'
     );
     reset role;

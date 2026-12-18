@@ -5035,6 +5035,9 @@
     <string name="inbox_line_reaction__t">%2$s에 %1$s 공물을 바쳤어요</string>
     <string name="inbox_line_reaction_untitled">내 운동에 %1$s 추천을 남겼어요</string>
     <string name="inbox_line_reaction_untitled__t">당신의 시련에 %1$s 공물을 바쳤어요</string>
+    <string name="inbox_line_comment_reaction">내 댓글에 %1$s 추천을 남겼어요</string>
+    <string name="inbox_line_comment_reaction__t">당신의 말에 %1$s 공물을 바쳤어요</string>
+    <string name="comment_reaction_add">이 댓글에 반응하기</string>
     <string name="inbox_line_circle_joined">내 그룹 %1$s에 가입했어요</string>
     <string name="inbox_line_circle_joined__t">당신의 결사 %1$s에 합류했어요</string>
     <string name="inbox_line_circle_goal_met">그룹의 주간 목표를 달성한 운동을 마무리했어요</string>
