@@ -1639,6 +1639,51 @@ class CloudSync private constructor(
             }.decodeList<CommentDto>().map { it.toComment() }
         }
 
+    /**
+     * Everyone's reactions to the comments of one workout, newest first, with names.
+     * One filtered embed rather than a request per comment. A backend older than
+     * schema 39 has no such table: the failure is the caller's cue to show none.
+     */
+    suspend fun commentReactions(sessionId: String): Result<List<CommentReactor>> =
+        cachedRead("${CloudReadCache.KEY_COMMENT_REACTIONS}:$sessionId", ttlMs = 15_000, force = false) { client ->
+            client.postgrest.from("comment_reactions").select(
+                Columns.raw("comment_id, user_id, kind, created_at, profiles(display_name), session_comments!inner(session_id)"),
+            ) {
+                filter { eq("session_comments.session_id", sessionId) }
+                order("created_at", Order.DESCENDING)
+                // Bounded like the workout list: a comment thread is a conversation, not a ledger.
+                limit(1000)
+            }.decodeList<CommentReactionRowDto>().mapNotNull { row ->
+                CommentReactor(
+                    commentId = row.commentId,
+                    userId = row.userId,
+                    displayName = row.profile?.displayName ?: hiddenLifterName(),
+                    reactedAtMs = Instant.parse(row.createdAt).toEpochMilli(),
+                    reaction = Reaction.fromWire(row.kind) ?: return@mapNotNull null,
+                )
+            }
+        }
+
+    /** Sets (or with null, removes) the caller's one reaction to a comment. Idempotent, like [react]. */
+    suspend fun reactToComment(sessionId: String, commentId: String, reaction: Reaction?): Result<Unit> =
+        cloudCall(
+            onDone = { cache.invalidate("${CloudReadCache.KEY_COMMENT_REACTIONS}:$sessionId") },
+        ) { me, client ->
+            if (reaction == null) {
+                client.postgrest.from("comment_reactions").delete {
+                    filter {
+                        eq("comment_id", commentId)
+                        eq("user_id", me.userId)
+                    }
+                }
+            } else {
+                client.postgrest.from("comment_reactions").upsert(
+                    CommentReactionDto(commentId = commentId, userId = me.userId, kind = reaction.wire),
+                ) { onConflict = "comment_id,user_id" }
+            }
+            Unit
+        }
+
     suspend fun addComment(sessionId: String, body: String): Result<Comment> {
         requireAccount(account).getOrElse { return failure(it) }
         Cloud.requireConfigured.getOrElse { return failure(it) }
@@ -1720,7 +1765,11 @@ class CloudSync private constructor(
                     backend = client,
                 ) {
                     val items = client.postgrest.rpc(RPC_MY_INBOX).decodeList<InboxRowDto>().mapNotNull { it.toInboxItem() }
-                    Inbox(items, inboxSeenAt(client, me.userId))
+                    // A backend older than schema 39 has no comment reactions: its refusal only means there are none.
+                    val commentReactions = attempt {
+                        client.postgrest.rpc(RPC_MY_COMMENT_REACTIONS).decodeList<InboxRowDto>().mapNotNull { it.toInboxItem() }
+                    }.getOrDefault(emptyList())
+                    Inbox((items + commentReactions).sortedByDescending { it.occurredAtMs }.take(100), inboxSeenAt(client, me.userId))
                 }
                 synchronized(inboxStateLock) {
                     if (inboxSnapshot !== state || !currentInboxScope(me.userId, client)) return@synchronized inbox
@@ -2231,6 +2280,7 @@ internal class CloudReadCache {
         const val KEY_FEED_FIRST_PAGE = "feed:first"
         const val KEY_LIKERS = "likers"
         const val KEY_COMMENTS = "comments"
+        const val KEY_COMMENT_REACTIONS = "comment_reactions"
         const val KEY_INBOX = "inbox"
         const val KEY_BLOCKED = "blocked"
         const val KEY_MUTED = "muted"

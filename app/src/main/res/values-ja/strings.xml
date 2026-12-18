@@ -5035,6 +5035,9 @@
     <string name="inbox_line_reaction__t">%2$sに%1$sの貢を捧げました</string>
     <string name="inbox_line_reaction_untitled">あなたのワークアウトに%1$sの称賛を送りました</string>
     <string name="inbox_line_reaction_untitled__t">あなたの試練に%1$sの貢を捧げました</string>
+    <string name="inbox_line_comment_reaction">あなたのコメントに%1$sの称賛を送りました</string>
+    <string name="inbox_line_comment_reaction__t">あなたの言葉に%1$sの貢を捧げました</string>
+    <string name="comment_reaction_add">このコメントにリアクションする</string>
     <string name="inbox_line_circle_joined">あなたのグループ%1$sに参加しました</string>
     <string name="inbox_line_circle_joined__t">あなたの結社%1$sに加わりました</string>
     <string name="inbox_line_circle_goal_met">ワークアウトを終了し、グループの週間目標を達成しました</string>

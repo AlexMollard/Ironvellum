@@ -223,22 +223,28 @@ object InboxNotifier {
      * phone at will. [tributed] holds "trial:ally" keys already announced.
      */
     internal fun coalesce(items: List<InboxItem>, tributed: Set<String>): List<InboxItem> =
-        items.filterNot { it is InboxItem.NewReaction && tributeKey(it) in tributed }
+        items.filterNot { tributeKey(it)?.let { key -> key in tributed } == true }
 
     /** [tributed] plus the tributes in [fresh], newest last, capped at [TRIBUTE_MEMORY]. */
     internal fun rememberTributes(tributed: List<String>, fresh: List<InboxItem>): List<String> =
-        (tributed + fresh.filterIsInstance<InboxItem.NewReaction>().map(::tributeKey))
+        (tributed + fresh.mapNotNull(::tributeKey))
             .distinct()
             .takeLast(TRIBUTE_MEMORY)
 
-    private fun tributeKey(item: InboxItem.NewReaction) = "${item.sessionId}:${item.actorId}"
+    /** One key per ally per workout, or per comment: the same toggle-and-repay rule covers both. */
+    private fun tributeKey(item: InboxItem): String? = when (item) {
+        is InboxItem.NewReaction -> "${item.sessionId}:${item.actorId}"
+        is InboxItem.NewCommentReaction -> "c:${item.commentId}:${item.actorId}"
+        else -> null
+    }
 
     private fun title(item: InboxItem): UiText = when (item) {
         is InboxItem.FriendRequest -> UiText.themed(R.string.notification_inbox_title_request, R.string.notification_inbox_title_request__t)
         is InboxItem.RequestAccepted -> UiText.themed(R.string.notification_inbox_title_accepted, R.string.notification_inbox_title_accepted__t)
         is InboxItem.NewComment -> UiText.themed(R.string.notification_inbox_title_comment, R.string.notification_inbox_title_comment__t)
         is InboxItem.NewReply -> UiText.res(R.string.notification_inbox_title_reply)
-        is InboxItem.NewReaction -> UiText.themed(R.string.notification_inbox_title_reaction, R.string.notification_inbox_title_reaction__t)
+        is InboxItem.NewReaction, is InboxItem.NewCommentReaction ->
+            UiText.themed(R.string.notification_inbox_title_reaction, R.string.notification_inbox_title_reaction__t)
         is InboxItem.NewCircleMember -> UiText.themed(R.string.notification_inbox_title_joined, R.string.notification_inbox_title_joined__t)
         is InboxItem.CircleGoalMet -> UiText.themed(R.string.notification_inbox_title_goal, R.string.notification_inbox_title_goal__t)
         is InboxItem.CircleNotice -> when (item.change) {
@@ -274,6 +280,11 @@ object InboxNotifier {
                 )
             }
         }
+        // Reads "Eli paid Flame kudos to <the comment>": the comment's own words stand in for the workout name.
+        is InboxItem.NewCommentReaction -> UiText.themed(
+            R.string.notification_inbox_line_reaction, R.string.notification_inbox_line_reaction__t,
+            item.actorName, item.reaction.displayName(), item.commentBody,
+        )
         is InboxItem.FriendRequest ->
             UiText.themed(R.string.notification_inbox_line_friend_request, R.string.notification_inbox_line_friend_request__t, item.actorName)
         is InboxItem.RequestAccepted -> UiText.res(R.string.notification_inbox_line_request_accepted, item.actorName)

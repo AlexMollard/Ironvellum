@@ -108,6 +108,7 @@ drop table if exists
     public.circle_join_log,
     public.mutes,
     public.blocks,
+    public.comment_reactions,
     public.session_comments,
     public.session_likes,
     public.level_ups,
@@ -161,6 +162,8 @@ drop function if exists public.blocks_before_insert();
 drop function if exists public.profiles_propagate_name();
 drop function if exists public.session_comments_before_insert();
 drop function if exists public.session_likes_guard();
+drop function if exists public.comment_reactions_guard();
+drop function if exists public.my_comment_reactions();
 drop function if exists public.friendships_stamp_accepted();
 drop function if exists public.friendships_before_insert();
 drop function if exists public.friendships_no_identity_swap();

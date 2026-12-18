@@ -81,6 +81,8 @@ not every historical patch on top of a current baseline.
 - For schema 36, apply the [query performance patch](hosted/2026-12-02-query-performance.sql) to reach 37. It indexes board rankings and imported workout history and updates the MCP workout, draft and authorization reads. It can be reapplied.
 - For schema 37, apply [the activity-feed patch](hosted/2026-12-04-activity-feed.sql) to reach 38. It preserves workout rows while adding truthful duration, distance, attempts and grade metrics to the feed contract.
 
+- For schema 38, apply [the comment-reactions patch](hosted/2026-12-18-comment-reactions.sql) to reach 39. It adds one reaction per lifter per comment and the inbox read for them. Builds without it keep working; the thread shows no comment reactions.
+
 - **Earlier schemas:** review the earlier patches and their prerequisites
   before proceeding. Do not assume that re-running the baseline upgrades an
   old table shape or that the latest patch includes every earlier change.

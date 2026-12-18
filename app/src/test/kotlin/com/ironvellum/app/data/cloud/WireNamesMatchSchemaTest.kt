@@ -312,6 +312,12 @@ class WireNamesMatchSchemaTest {
             "LikerRowDto reads non-columns: ${likerColumns - tableColumns("session_likes")}",
             (likerColumns - tableColumns("session_likes")).isEmpty(),
         )
+        check("CommentReactionDto", CommentReactionDto.serializer().descriptor, tableColumns("comment_reactions"))
+        val reactionColumns = serialNames(CommentReactionRowDto.serializer().descriptor) - "profiles"
+        assertTrue(
+            "CommentReactionRowDto reads non-columns: ${reactionColumns - tableColumns("comment_reactions")}",
+            (reactionColumns - tableColumns("comment_reactions")).isEmpty(),
+        )
         val comments = tableColumns("session_comments")
         check("CommentDto", CommentDto.serializer().descriptor, comments)
         check("CommentInsertDto", CommentInsertDto.serializer().descriptor, comments)
@@ -340,6 +346,11 @@ class WireNamesMatchSchemaTest {
             functionReturnColumns(RPC_MY_INBOX).sorted(),
             serialNames(InboxRowDto.serializer().descriptor).sorted(),
         )
+        assertEquals(
+            functionReturnColumns(RPC_MY_COMMENT_REACTIONS).sorted(),
+            serialNames(InboxRowDto.serializer().descriptor).sorted(),
+        )
+        assertTrue("$RPC_MY_COMMENT_REACTIONS() now takes arguments", functionParams(RPC_MY_COMMENT_REACTIONS).isEmpty())
         // Called with no arguments: a parameter added server-side would 404.
         assertTrue("$RPC_MY_INBOX() now takes arguments", functionParams(RPC_MY_INBOX).isEmpty())
         assertTrue("$RPC_MARK_INBOX_SEEN() now takes arguments", functionParams(RPC_MARK_INBOX_SEEN).isEmpty())
@@ -350,6 +361,7 @@ class WireNamesMatchSchemaTest {
         // An extra client value is refused by the check on every write; a
         // missing one decodes as null and the lifter's reaction vanishes.
         assertEquals(checkValues("session_likes_kind_check"), Reaction.entries.map { it.wire }.toSet())
+        assertEquals(checkValues("comment_reactions_kind_check"), Reaction.entries.map { it.wire }.toSet())
         assertEquals(checkValues("reports_reason_check"), ReportReason.entries.map { it.wire }.toSet())
         assertEquals(checkValues("sessions_audience_check"), SessionAudience.entries.map { it.wire }.toSet())
     }

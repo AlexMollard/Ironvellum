@@ -6456,6 +6456,11 @@
     <!-- Same line when the workout has no title. %1$s is the reaction name. -->
     <string name="inbox_line_reaction_untitled">paid %1$s kudos on your workout</string>
     <string name="inbox_line_reaction_untitled__t">paid %1$s tribute on your trial</string>
+    <!-- Someone reacted to the caller's comment; the comment itself is quoted under the line. %1$s is the reaction name. -->
+    <string name="inbox_line_comment_reaction">paid %1$s kudos on your comment</string>
+    <string name="inbox_line_comment_reaction__t">paid %1$s tribute on your remark</string>
+    <!-- Content description of the button that opens the three reactions on a comment. -->
+    <string name="comment_reaction_add">React to this comment</string>
     <!-- Circle lines. %1$s is the circle's name. -->
     <string name="inbox_line_circle_joined">joined your group %1$s</string>
     <string name="inbox_line_circle_joined__t">joined your circle %1$s</string>

@@ -5663,6 +5663,9 @@
     <string name="inbox_line_reaction__t">prestou tributo %1$s em %2$s</string>
     <string name="inbox_line_reaction_untitled">deixou um elogio %1$s no seu treino</string>
     <string name="inbox_line_reaction_untitled__t">prestou tributo %1$s à sua prova</string>
+    <string name="inbox_line_comment_reaction">deixou um elogio %1$s no seu comentário</string>
+    <string name="inbox_line_comment_reaction__t">prestou tributo %1$s à sua observação</string>
+    <string name="comment_reaction_add">Reagir a este comentário</string>
     <string name="inbox_line_circle_joined">entrou no seu grupo %1$s</string>
     <string name="inbox_line_circle_joined__t">juntou-se ao seu círculo %1$s</string>
     <string name="inbox_line_circle_goal_met">finalizou o treino que cumpriu a meta semanal do seu grupo</string>

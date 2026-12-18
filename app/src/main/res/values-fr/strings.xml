@@ -5663,6 +5663,9 @@
     <string name="inbox_line_reaction__t">a rendu l\'hommage %1$s sur %2$s</string>
     <string name="inbox_line_reaction_untitled">a envoyé la félicitation %1$s sur ta séance</string>
     <string name="inbox_line_reaction_untitled__t">a rendu l\'hommage %1$s sur ton épreuve</string>
+    <string name="inbox_line_comment_reaction">a envoyé la félicitation %1$s sur ton commentaire</string>
+    <string name="inbox_line_comment_reaction__t">a rendu l\'hommage %1$s sur ta remarque</string>
+    <string name="comment_reaction_add">Réagir à ce commentaire</string>
     <string name="inbox_line_circle_joined">a rejoint ton groupe %1$s</string>
     <string name="inbox_line_circle_joined__t">a rejoint ton cercle %1$s</string>
     <string name="inbox_line_circle_goal_met">a terminé la séance qui a permis à ton groupe d\'atteindre son objectif hebdomadaire</string>

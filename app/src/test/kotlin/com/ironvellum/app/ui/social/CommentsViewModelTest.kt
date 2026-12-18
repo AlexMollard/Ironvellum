@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelStore
 import com.ironvellum.app.data.cloud.Account
 import com.ironvellum.app.data.cloud.AllyWorkout
 import com.ironvellum.app.data.cloud.Comment
+import com.ironvellum.app.data.cloud.CommentReactor
 import com.ironvellum.app.data.cloud.ProfileNameDto
 import com.ironvellum.app.data.cloud.Liker
 import com.ironvellum.app.data.cloud.Reaction
@@ -50,6 +51,14 @@ class CommentsViewModelTest {
         override suspend fun visibleProfile(userId: String): Result<ProfileNameDto?> = Result.success(null)
         override suspend fun react(sessionId: String, reaction: Reaction?) = reactionWrite?.await() ?: Result.success(Unit)
         override suspend fun report(userId: String, reason: ReportReason, note: String, sessionId: String, commentId: String) = Result.success(Unit)
+        var commentReactors: Result<List<CommentReactor>> = Result.success(emptyList())
+        var commentReactionWrite: Result<Unit> = Result.success(Unit)
+        val commentReactionCalls = mutableListOf<Pair<String, Reaction?>>()
+        override suspend fun commentReactions(sessionId: String) = commentReactors
+        override suspend fun reactToComment(sessionId: String, commentId: String, reaction: Reaction?): Result<Unit> {
+            commentReactionCalls += commentId to reaction
+            return commentReactionWrite
+        }
         fun finish() {
             reads.forEach { it.complete(Result.success(emptyList())) }
             post.complete(Result.failure(CancellationException("test finished")))
@@ -85,6 +94,33 @@ class CommentsViewModelTest {
         fake.reads[1].complete(Result.success(listOf(earlier)))
         assertEquals(listOf(earlier), vm.ui.value.comments)
         assertFalse(vm.ui.value.sending)
+    }
+
+    @Test fun `comment reactions load with the thread and a refused read leaves the thread working`() {
+        val fake = gateway()
+        fake.commentReactors = Result.success(listOf(CommentReactor("1", "other", "Other", 5L, Reaction.FLAME)))
+        val vm = model(fake)
+        fake.reads[0].complete(Result.success(listOf(comment)))
+        assertEquals(listOf("Other"), vm.ui.value.commentReactors["1"]?.map { it.displayName })
+
+        val older = gateway()
+        older.commentReactors = Result.failure(IllegalStateException("relation comment_reactions does not exist"))
+        val plain = model(older)
+        older.reads[0].complete(Result.success(listOf(comment)))
+        assertEquals(listOf(comment), plain.ui.value.comments)
+        assertTrue(plain.ui.value.commentReactors.isEmpty())
+        assertNull(plain.ui.value.actionError)
+    }
+
+    @Test fun `a refused comment reaction is taken back and reported`() {
+        val fake = gateway()
+        val vm = model(fake)
+        fake.reads[0].complete(Result.success(listOf(comment)))
+        fake.commentReactionWrite = Result.failure(IllegalStateException("refused"))
+        vm.reactToComment(comment, Reaction.IRON)
+        assertEquals(listOf("1" to Reaction.IRON), fake.commentReactionCalls)
+        assertTrue(vm.ui.value.commentReactors["1"].orEmpty().isEmpty())
+        assertNotNull(vm.ui.value.actionError)
     }
 
     @Test fun `deleted comment cannot return from older snapshot`() {
