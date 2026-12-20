@@ -1185,7 +1185,7 @@
     <string name="session_effort_rated_description">%1$s 已评价为 %2$s</string>
     <string name="session_effort_change_button">更改</string>
     <string name="session_effort_change_description">更改评价</string>
-    <string name="session_effort_ask_reps">%1$s：还能做几次？</string>
+    <string name="session_effort_ask_reps">%1$s：还能再做几次？</string>
     <string name="session_effort_ask_hard">%1$s：有多吃力？</string>
     <string name="session_effort_reserve_many">剩余 5 次或更多</string>
     <plurals name="session_effort_reserve">
@@ -1258,6 +1258,7 @@
     <string name="session_set_log_button">记录组</string>
     <string name="session_set_count_as_working">计为正式组</string>
     <string name="session_set_mark_warmup">标记为热身组</string>
+    <string name="session_set_editing_label">正在编辑第 %1$s 组</string>
     <string name="session_figure_bodyweight">自重</string>
     <string name="session_unit_set_load">设置负重</string>
     <string name="session_unit_reps">次</string>
@@ -3199,6 +3200,7 @@
     <string name="today_begin_button">开始 %1$s</string>
     <string name="today_deload_week_tag">减量周 · 至%1$s</string>
     <string name="today_deload_week_tag__t">轻量周 · 至%1$s</string>
+    <string name="today_deload_was">原为 %1$s</string>
     <string name="today_card_sealed_today">今天已完成</string>
     <string name="today_card_sealed_today__t">今日已封存</string>
     <string name="today_no_cycle_title">尚无周计划</string>
@@ -4931,6 +4933,13 @@
     <string name="comments_thread_loading">正在加载评论…</string>
     <string name="comments_thread_loading__t">正在翻阅评注…</string>
     <string name="comments_try_again">重试</string>
+    <string name="comments_signed_out_title">登录后查看评论</string>
+    <string name="comments_signed_out_body">评论和回应需要账号。其他功能无需账号即可使用。</string>
+    <string name="comments_signed_out_body__t">敬意与评注需要账号。其他功能无需账号即可使用。</string>
+    <string name="comments_sign_in_button">登录</string>
+    <string name="comments_sign_in_to_comment">登录后评论</string>
+    <string name="comments_workout_partial">训练详情没有加载出来。下方评论是最新的。</string>
+    <string name="comments_workout_partial__t">试炼详情没有加载出来。下方评注是最新的。</string>
     <string name="comments_empty">还没有评论，来说第一句吧。</string>
     <string name="comments_empty__t">尚无评注，留下第一句话吧。</string>
     <string name="comments_sending_button">正在发送…</string>
@@ -4976,14 +4985,19 @@
     <string name="feed_empty__t">尚无讯息。在账户设置中公开你的试炼，成为第一位留下印记的人吧。</string>
     <string name="feed_check_again">再次查看</string>
     <string name="feed_try_again">重试</string>
+    <string name="feed_load_error_title">无法加载动态</string>
+    <string name="feed_load_error_title__t">无法加载讯息</string>
+    <string name="social_offline_note">训练无需联网即可使用。只有社交功能需要联网。</string>
+    <string name="inbox_load_error_title">收件箱没有加载出来</string>
+    <string name="inbox_load_error_safe">没有任何丢失：加载后，你的请求和回复都会显示在这里。</string>
     <string name="feed_header">所有训练者的公开训练，按最新排序</string>
     <string name="feed_header__t">所有铸钢者的公开试炼，最新的在前</string>
     <string name="feed_paging_error">较早的训练加载失败，继续上拉重试。</string>
     <string name="feed_paging_error__t">较早的试炼暂时隐去，继续上拉以再度翻阅。</string>
     <string name="feed_loading_more">正在加载较早的训练…</string>
     <string name="feed_loading_more__t">正在翻阅较早的试炼…</string>
-    <string name="feed_end">你已看到动态的最早内容。</string>
-    <string name="feed_end__t">你已翻到讯息的最初篇章。</string>
+    <string name="feed_end">动态就是这些了。</string>
+    <string name="feed_end__t">讯息就是这些了。</string>
     <string name="feed_stamp_amended">%1$s · 已修改</string>
     <string name="feed_add_ally_button">添加好友</string>
     <string name="feed_add_ally_button__t">添加盟友</string>
@@ -6191,6 +6205,8 @@
     <string name="local_ai_raw_save">保存副本</string>
     <string name="local_ai_raw_save__t">保存副本</string>    <string name="manual_deload_week_off">本周减量</string>
     <string name="manual_deload_week_off__t">本周减量</string>
+    <string name="manual_deload_week_on_description">已开启，至周日：减轻负重，自重动作少做一组。已保存的例程不会改变。</string>
+    <string name="manual_deload_week_on_description__t">已开启，至周日：减轻负重，自重动作少做一组。已保存的仪式不会改变。</string>
     <string name="manual_deload_week_description">周日前减轻负重，自重动作少做一组。已保存的例程不会改变。</string>
     <string name="manual_deload_week_description__t">周日前减轻负重，自重动作少做一组。已保存的仪式不会改变。</string>
     <string name="manual_deload_workout">以减量训练开始</string>
@@ -6219,7 +6235,7 @@
     <string name="periodization_hint">留空保留每个动作的设置</string><string name="periodization_sets">有效组数</string><string name="periodization_rep_low">次数下限</string><string name="periodization_rep_high">次数上限</string><string name="periodization_rir">目标 RIR</string>
     <string name="periodization_rir_hint">0 到 5</string>
     <string name="periodization_rep_range">次数范围</string>
-    <string name="periodization_saved">已保存</string>
+    <string name="periodization_saved">默认</string>
     <string name="periodization_deload_sets_hint">无负重动作少做一组</string>
     <string name="periodization_load">负重</string>
     <string name="periodization_load_hint">占工作负重的百分比</string>

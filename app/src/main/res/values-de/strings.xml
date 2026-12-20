@@ -1241,7 +1241,7 @@
     <string name="session_effort_rated_description">%1$s mit %2$s bewertet</string>
     <string name="session_effort_change_button">Ändern</string>
     <string name="session_effort_change_description">Bewertung ändern</string>
-    <string name="session_effort_ask_reps">%1$s: Wdh. in Reserve?</string>
+    <string name="session_effort_ask_reps">%1$s: Wie viele Wdh. hättest du noch geschafft?</string>
     <string name="session_effort_ask_hard">%1$s: Wie schwer?</string>
     <string name="session_effort_reserve_many">5 oder mehr Wdh. in Reserve</string>
     <plurals name="session_effort_reserve">
@@ -1316,6 +1316,7 @@
     <string name="session_set_log_button">Satz erfassen</string>
     <string name="session_set_count_as_working">Als Arbeitssatz zählen</string>
     <string name="session_set_mark_warmup">Als Aufwärmsatz markieren</string>
+    <string name="session_set_editing_label">Satz %1$s bearbeiten</string>
     <string name="session_figure_bodyweight">KG</string>
     <string name="session_unit_set_load">Gewicht festlegen</string>
     <string name="session_unit_reps">Wdh.</string>
@@ -3379,6 +3380,7 @@
     <string name="today_begin_button">%1$s beginnen</string>
     <string name="today_deload_week_tag">Deload-Woche · bis %1$s</string>
     <string name="today_deload_week_tag__t">Leichtere Woche · bis %1$s</string>
+    <string name="today_deload_was">vorher %1$s</string>
     <string name="today_card_sealed_today">Heute abgeschlossen</string>
     <string name="today_card_sealed_today__t">Heute besiegelt</string>
     <string name="today_no_cycle_title">Noch kein Wochenplan</string>
@@ -5244,6 +5246,13 @@
     <string name="comments_thread_loading">Der Verlauf wird geladen…</string>
     <string name="comments_thread_loading__t">Der Faden wird gelesen…</string>
     <string name="comments_try_again">Erneut versuchen</string>
+    <string name="comments_signed_out_title">Melde dich an, um die Kommentare zu sehen</string>
+    <string name="comments_signed_out_body">Kommentare und Reaktionen brauchen ein Konto. Alles andere funktioniert ohne.</string>
+    <string name="comments_signed_out_body__t">Tribut und Bemerkungen brauchen ein Konto. Alles andere funktioniert ohne.</string>
+    <string name="comments_sign_in_button">Anmelden</string>
+    <string name="comments_sign_in_to_comment">Zum Kommentieren anmelden</string>
+    <string name="comments_workout_partial">Die Details des Workouts wurden nicht geladen. Die Kommentare unten sind aktuell.</string>
+    <string name="comments_workout_partial__t">Die Details der Prüfung wurden nicht geladen. Die Bemerkungen unten sind aktuell.</string>
     <string name="comments_empty">Noch keine Kommentare — mach den Anfang.</string>
     <string name="comments_empty__t">Noch keine Bemerkungen — sprich als Erste oder Erster.</string>
     <string name="comments_sending_button">Wird gesendet…</string>
@@ -5289,14 +5298,19 @@
     <string name="feed_empty__t">Noch keine Kunde. Gib deine Prüfungen in den Kontoeinstellungen frei und mach den Anfang.</string>
     <string name="feed_check_again">Erneut prüfen</string>
     <string name="feed_try_again">Erneut versuchen</string>
+    <string name="feed_load_error_title">Neuigkeiten konnten nicht geladen werden</string>
+    <string name="feed_load_error_title__t">Die Kunde konnte nicht geladen werden</string>
+    <string name="social_offline_note">Dein Training funktioniert ohne Verbindung. Nur die sozialen Funktionen brauchen eine.</string>
+    <string name="inbox_load_error_title">Dein Posteingang wurde nicht geladen</string>
+    <string name="inbox_load_error_safe">Nichts geht verloren: Deine Anfragen und Antworten sind da, sobald er lädt.</string>
     <string name="feed_header">Öffentliche Trainings aller Athleten, neueste zuerst</string>
     <string name="feed_header__t">Die öffentlichen Prüfungen aller Eisenernen, die neuesten zuerst</string>
     <string name="feed_paging_error">Ältere Trainings konnten nicht geladen werden — zieh weiter, um es erneut zu versuchen.</string>
     <string name="feed_paging_error__t">Ältere Prüfungen sind entschwunden — zieh weiter, um sie erneut aufzuschlagen.</string>
     <string name="feed_loading_more">Ältere Trainings werden geladen…</string>
     <string name="feed_loading_more__t">Ältere Prüfungen werden aufgeschlagen…</string>
-    <string name="feed_end">Du hast den Anfang der Neuigkeiten erreicht.</string>
-    <string name="feed_end__t">Du hast den Anfang der Kunde erreicht.</string>
+    <string name="feed_end">Das sind alle Neuigkeiten.</string>
+    <string name="feed_end__t">Das ist alle Kunde, die es gibt.</string>
     <string name="feed_stamp_amended">%1$s · geändert</string>
     <string name="feed_add_ally_button">Freund hinzufügen</string>
     <string name="feed_add_ally_button__t">Verbündeten hinzufügen</string>
@@ -6557,6 +6571,8 @@
     <string name="local_ai_raw_save">Kopie speichern</string>
     <string name="local_ai_raw_save__t">Kopie speichern</string>    <string name="manual_deload_week_off">Diese Woche deloaden</string>
     <string name="manual_deload_week_off__t">Diese Woche deloaden</string>
+    <string name="manual_deload_week_on_description">Aktiv bis Sonntag: leichtere Lasten und ein Satz weniger bei Übungen mit Körpergewicht. Dein gespeicherter Plan bleibt unverändert.</string>
+    <string name="manual_deload_week_on_description__t">Aktiv bis Sonntag: leichtere Lasten und ein Satz weniger bei Übungen mit Körpergewicht. Dein gespeicherter Ritus bleibt unverändert.</string>
     <string name="manual_deload_week_description">Leichtere Lasten bis Sonntag und ein Satz weniger bei Übungen mit Körpergewicht. Dein gespeicherter Plan bleibt unverändert.</string>
     <string name="manual_deload_week_description__t">Leichtere Lasten bis Sonntag und ein Satz weniger bei Übungen mit Körpergewicht. Dein gespeicherter Ritus bleibt unverändert.</string>
     <string name="manual_deload_workout">Als Deload starten</string>
@@ -6585,7 +6601,7 @@
     <string name="periodization_hint">Leer behält das Ziel jeder Übung</string><string name="periodization_sets">Arbeitssätze</string><string name="periodization_rep_low">Wdh.-Bereich von</string><string name="periodization_rep_high">Wdh.-Bereich bis</string><string name="periodization_rir">Ziel-RIR</string>
     <string name="periodization_rir_hint">0 bis 5</string>
     <string name="periodization_rep_range">Wdh.-Bereich</string>
-    <string name="periodization_saved">Gespeichert</string>
+    <string name="periodization_saved">Standard</string>
     <string name="periodization_deload_sets_hint">Übungen ohne Last verlieren einen Satz</string>
     <string name="periodization_load">Last</string>
     <string name="periodization_load_hint">Prozent deiner Arbeitslast</string>

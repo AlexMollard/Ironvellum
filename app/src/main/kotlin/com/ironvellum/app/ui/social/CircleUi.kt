@@ -538,10 +538,10 @@ private fun CirclePitch(
                 color = IronvellumColors.Ink,
             )
             Spacer(Modifier.height(12.dp))
-            // One clear action, and the code route as a plain link beside it.
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IronvellumButton(label = UiText.themed(R.string.circle_form_button, R.string.circle_form_button__t).asString(), onClick = onCreate, enabled = !busy)
-                if (!busy) SocialRefreshLink(onClick = onJoin, label = UiText.themed(R.string.circle_join_button, R.string.circle_join_button__t).asString())
+            // Both ways in as full buttons: forming one leads, joining with a friend's code is the equal second.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IronvellumButton(label = UiText.themed(R.string.circle_form_button, R.string.circle_form_button__t).asString(), onClick = onCreate, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                IronvellumButton(label = UiText.themed(R.string.circle_join_button, R.string.circle_join_button__t).asString(), onClick = onJoin, enabled = !busy, modifier = Modifier.fillMaxWidth(), quiet = true)
             }
             InlineActionError(error)
         }

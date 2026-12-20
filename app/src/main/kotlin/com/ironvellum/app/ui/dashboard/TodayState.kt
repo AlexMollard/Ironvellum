@@ -14,6 +14,7 @@ import com.ironvellum.app.domain.Loads
 import com.ironvellum.app.domain.RepMax
 import com.ironvellum.app.domain.PresetEntry
 import com.ironvellum.app.domain.SchemeText
+import com.ironvellum.app.domain.SchemeType
 import com.ironvellum.app.domain.SessionSet
 import com.ironvellum.app.domain.WorkoutPreset
 import com.ironvellum.app.domain.WorkoutSession
@@ -111,9 +112,8 @@ internal data class DayRow(
     val warmup: Boolean = false,
     /** A muscle this exercise leans on that is still High or above: its swatch and name ride the line. */
     val fatigue: FatigueTag? = null,
-    /** In a deload: the figure the deload replaced, struck through and set into [value] at [wasAt]. */
+    /** In a deload: the figure the deload replaced ("40 kg", "2 × 10"), read as "was …" under [value]. */
     val was: String? = null,
-    val wasAt: Int = 0,
 ) {
     /** Some sets logged but not all: a mini bar rides the value. */
     val partly: Boolean get() = done in 1 until total
@@ -122,23 +122,36 @@ internal data class DayRow(
 /**
  * The rite's own movements, nothing logged yet; its warm-ups lead, marked as such. [tags] mark the exercises (by entry
  * id) that lean on a tired muscle. [deloaded] holds what a deload start makes of each entry (by entry id): a lighter
- * load reads "3 × 10 · ~~25~~ 22.5 kg", a set taken off a lift with no load "~~4~~ 3 × 6".
+ * load reads "3 × 10 · 22.5 kg" was "25 kg", a set taken off a lift with no load "3 × 6" was "4 × 6".
  */
+/**
+ * A planned lift's figure with its load, "2 × 5 · 40 kg"; a top-set or pyramid scheme keeps its own "@" loads per
+ * part. A lift with no load reads its sets alone.
+ */
+private fun plannedFigure(entry: PresetEntry): String {
+    val kg = entry.targetWeightKg
+    val load = { v: Double -> Units.withUnit(v, entry.exerciseName) }
+    return when {
+        kg == null -> SchemeText.figure(entry.scheme, entry.targetSets, entry.targetReps, null, null)
+        entry.scheme.type == SchemeType.TOP_BACKOFF || entry.scheme.type == SchemeType.REVERSE_PYRAMID ->
+            SchemeText.figure(entry.scheme, entry.targetSets, entry.targetReps, kg, load)
+        else -> SchemeText.figure(entry.scheme, entry.targetSets, entry.targetReps, null, null) + " · " + load(kg)
+    }
+}
+
 internal fun plannedRows(entries: List<PresetEntry>, tags: Map<Long, FatigueTag> = emptyMap(), deloaded: Map<Long, PresetEntry>? = null): List<DayRow> =
     entries.sortedWith(compareBy<PresetEntry>({ !it.warmup }, { it.position })).map {
         if (it.warmup) {
             DayRow(it.exerciseName, "Warm-up", done = 0, total = it.targetSets, checked = false, exerciseId = it.exerciseId, modifiers = it.modifiers, warmup = true)
         } else {
             val light = deloaded?.get(it.id)
-            val row = DayRow(it.exerciseName, SchemeText.figure(it.scheme, it.targetSets, it.targetReps, null, null), done = 0, total = it.targetSets, checked = false, exerciseId = it.exerciseId, modifiers = it.modifiers, fatigue = tags[it.id])
+            val row = DayRow(it.exerciseName, plannedFigure(it), done = 0, total = it.targetSets, checked = false, exerciseId = it.exerciseId, modifiers = it.modifiers, fatigue = tags[it.id])
             when {
                 light == null -> row
-                light.targetWeightKg != null && it.targetWeightKg != null && light.targetWeightKg < it.targetWeightKg -> {
-                    val lead = SchemeText.figure(light.scheme, light.targetSets, light.targetReps, null, null) + " · "
-                    row.copy(value = lead + Units.withUnit(light.targetWeightKg, it.exerciseName), was = Units.format(it.targetWeightKg, it.exerciseName), wasAt = lead.length)
-                }
+                light.targetWeightKg != null && it.targetWeightKg != null && light.targetWeightKg < it.targetWeightKg ->
+                    row.copy(value = plannedFigure(light), was = Units.withUnit(it.targetWeightKg, it.exerciseName))
                 light.targetSets < it.targetSets ->
-                    row.copy(value = SchemeText.figure(light.scheme, light.targetSets, light.targetReps, null, null), total = light.targetSets, was = it.targetSets.toString())
+                    row.copy(value = plannedFigure(light), total = light.targetSets, was = row.value)
                 else -> row
             }
         }
@@ -248,7 +261,7 @@ internal const val PAIR_VALUE_CHARS = 9
  * exercise carrying a fatigue tag (swatch and muscle name) always takes a line of its own.
  */
 internal fun fitsHalfLine(row: DayRow): Boolean =
-    row.fatigue == null && row.name.length <= PAIR_NAME_CHARS && row.value.length <= PAIR_VALUE_CHARS
+    row.fatigue == null && row.was == null && row.name.length <= PAIR_NAME_CHARS && row.value.length <= PAIR_VALUE_CHARS
 
 /**
  * The card's exercises as lines, in routine order. Two consecutive exercises that both pass [fitsHalf] share

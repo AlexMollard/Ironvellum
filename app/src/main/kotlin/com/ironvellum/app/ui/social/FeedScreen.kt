@@ -79,6 +79,7 @@ import com.ironvellum.app.ui.components.ExerciseDrawing
 import com.ironvellum.app.domain.Titles
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.components.InkChip
+import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.components.InkDivider
 import com.ironvellum.app.ui.components.selectedUnderline
 import com.ironvellum.app.ui.components.InkPanel
@@ -472,11 +473,14 @@ internal fun SocialErrorBanner(message: String) {
 
 @Composable
 private fun ErrorPanel(reason: String, onRetry: () -> Unit) {
+    // A load failure, not a refused send: say what failed, why, and that training does not depend on it.
     SocialStateRow(
         icon = Icons.Outlined.ErrorOutline,
-        message = Lines.refused(reason),
+        title = UiText.themed(R.string.feed_load_error_title, R.string.feed_load_error_title__t).asString(),
+        message = reason + "\n" + stringResource(R.string.social_offline_note),
         actionLabel = stringResource(R.string.feed_try_again),
         onAction = onRetry,
+        primaryAction = true,
     )
 }
 
@@ -716,12 +720,25 @@ private fun FeedCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ReactionChoices(entry.myReaction, entry.reactions) { chosen -> onReact(entry, chosen) }
+            }
+            // Named reactions fill the first row; comments and the ally offer take the second.
+            Row(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val pull = 8.dp.roundToPx()
+                        val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + pull))
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(-pull, 0) }
+                    }
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 CountButton(
                     icon = Icons.Outlined.ChatBubbleOutline,
                     iconDescription = Words.remark.cpl,
                     count = entry.commentCount.takeIf { it > 0 },
                     lit = false,
                     onClick = { onOpenComments(entry) },
+                    label = Words.remark.cpl,
                 )
                 Spacer(Modifier.weight(1f))
                 if (!isMe) {
@@ -771,6 +788,8 @@ private fun CountButton(
     lit: Boolean,
     onClick: () -> Unit,
     selected: Boolean? = null,
+    /** Shown beside the icon, so a glyph is never the only clue; the icon then stays silent. */
+    label: String? = null,
 ) {
     val tint = if (lit) IronvellumColors.Ink else IronvellumColors.InkMuted
     Row(
@@ -784,7 +803,10 @@ private fun CountButton(
             .then(if (selected != null) Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick) else Modifier.clickable(role = Role.Button) { onClick() })
             .padding(horizontal = 8.dp),
     ) {
-        Icon(icon, contentDescription = iconDescription, tint = tint, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = if (label == null) iconDescription else null, tint = tint, modifier = Modifier.size(18.dp))
+        if (label != null) {
+            Text(label, style = MaterialTheme.typography.labelMedium, fontFamily = ChakraPetch, color = tint, maxLines = 1, softWrap = false)
+        }
         if (count != null) {
             Text(
                 "$count",
@@ -819,7 +841,8 @@ private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onP
             CountButton(
                 icon = reaction.glyph(),
                 iconDescription = reaction.displayName(),
-                // A zero is noise: the bare glyph is still the tap target.
+                label = reaction.displayName(),
+                // A zero is noise: the named button is still the tap target.
                 count = counts?.get(reaction)?.takeIf { it > 0 },
                 lit = selected,
                 selected = selected,
@@ -1030,7 +1053,24 @@ internal fun SocialStateRow(
     title: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    /** A whole-page failure: the action becomes a full-width button under the text, not a link beside it. */
+    primaryAction: Boolean = false,
 ) {
+    if (primaryAction && actionLabel != null && onAction != null) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            InkDivider()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(icon, contentDescription = null, tint = IronvellumColors.DangerRed, modifier = Modifier.size(20.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = IronvellumColors.Ink)
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
+                }
+            }
+            IronvellumButton(label = actionLabel, onClick = onAction, modifier = Modifier.fillMaxWidth())
+            InkDivider()
+        }
+        return
+    }
     Column(modifier.fillMaxWidth()) {
         InkDivider()
         Row(

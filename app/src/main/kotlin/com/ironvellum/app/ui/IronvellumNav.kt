@@ -966,6 +966,7 @@ internal fun IronvellumRoot(
                         headline = entry.arguments?.getString("headline").orEmpty(),
                         onBack = { navController.popBackStack() },
                         onOpenLifter = { userId, name -> navController.navigate(Routes.lifter(userId, name)) },
+                        onSignIn = { navController.navigate(Routes.SIGN_IN) },
                     )
                 }
             }

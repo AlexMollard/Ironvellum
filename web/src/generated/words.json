@@ -1584,8 +1584,8 @@
         "themed": "No tidings yet. Make your trials public in Account settings and be the first."
     },
     "feed_end": {
-        "plain": "You've reached the first page of the feed.",
-        "themed": "You've reached the first page of the tidings."
+        "plain": "That's everything in the feed.",
+        "themed": "That's every tiding there is."
     },
     "feed_header": {
         "plain": "Every lifter's public workouts, newest first",

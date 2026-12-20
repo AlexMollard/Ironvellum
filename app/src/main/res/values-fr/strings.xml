@@ -1297,7 +1297,7 @@
     <string name="session_effort_rated_description">%1$s évalué à %2$s</string>
     <string name="session_effort_change_button">Modifier</string>
     <string name="session_effort_change_description">Modifier l’évaluation</string>
-    <string name="session_effort_ask_reps">%1$s : reps restantes ?</string>
+    <string name="session_effort_ask_reps">%1$s : combien de reps de plus aurais-tu pu faire ?</string>
     <string name="session_effort_ask_hard">%1$s : quelle difficulté ?</string>
     <string name="session_effort_reserve_many">5 répétitions ou plus en réserve</string>
     <plurals name="session_effort_reserve">
@@ -1374,6 +1374,7 @@
     <string name="session_set_log_button">Noter la série</string>
     <string name="session_set_count_as_working">Compter comme série de travail</string>
     <string name="session_set_mark_warmup">Marquer comme échauffement</string>
+    <string name="session_set_editing_label">Modification de la série %1$s</string>
     <string name="session_figure_bodyweight">PDC</string>
     <string name="session_unit_set_load">définir la charge</string>
     <string name="session_unit_reps">reps</string>
@@ -3559,6 +3560,7 @@
     <string name="today_begin_button">Commencer %1$s</string>
     <string name="today_deload_week_tag">Semaine de décharge · jusqu\'à %1$s</string>
     <string name="today_deload_week_tag__t">Semaine plus légère · jusqu\'à %1$s</string>
+    <string name="today_deload_was">avant %1$s</string>
     <string name="today_card_sealed_today">Terminée aujourd\'hui</string>
     <string name="today_card_sealed_today__t">Scellée aujourd\'hui</string>
     <string name="today_no_cycle_title">Pas encore de plan hebdo</string>
@@ -5557,6 +5559,13 @@
     <string name="comments_thread_loading">Chargement de la discussion…</string>
     <string name="comments_thread_loading__t">Lecture de la discussion…</string>
     <string name="comments_try_again">Réessayer</string>
+    <string name="comments_signed_out_title">Connecte-toi pour voir les commentaires</string>
+    <string name="comments_signed_out_body">Les commentaires et les réactions demandent un compte. Tout le reste fonctionne sans.</string>
+    <string name="comments_signed_out_body__t">Les hommages et les remarques demandent un compte. Tout le reste fonctionne sans.</string>
+    <string name="comments_sign_in_button">Se connecter</string>
+    <string name="comments_sign_in_to_comment">Connecte-toi pour commenter</string>
+    <string name="comments_workout_partial">Les détails de la séance ne se sont pas chargés. Les commentaires ci-dessous sont à jour.</string>
+    <string name="comments_workout_partial__t">Les détails de l\'épreuve ne se sont pas chargés. Les remarques ci-dessous sont à jour.</string>
     <string name="comments_empty">Pas encore de commentaires — lance la discussion.</string>
     <string name="comments_empty__t">Pas encore de remarques — lance la discussion.</string>
     <string name="comments_sending_button">Envoi…</string>
@@ -5602,14 +5611,19 @@
     <string name="feed_empty__t">Pas encore de nouvelles. Rends tes épreuves publiques dans les paramètres du compte et sois le premier.</string>
     <string name="feed_check_again">Vérifier à nouveau</string>
     <string name="feed_try_again">Réessayer</string>
+    <string name="feed_load_error_title">Impossible de charger les actus</string>
+    <string name="feed_load_error_title__t">Impossible de charger les nouvelles</string>
+    <string name="social_offline_note">Ton entraînement fonctionne sans connexion. Seules les fonctions sociales en ont besoin.</string>
+    <string name="inbox_load_error_title">Ta boîte de réception ne s\'est pas chargée</string>
+    <string name="inbox_load_error_safe">Rien n\'est perdu : tes demandes et réponses seront là dès qu\'elle se chargera.</string>
     <string name="feed_header">Les séances publiques de tous les athlètes, des plus récentes aux plus anciennes</string>
     <string name="feed_header__t">Les épreuves publiques de tous les Forgerons, des plus récentes aux plus anciennes</string>
     <string name="feed_paging_error">Les séances plus anciennes ont échappé au chargement — tire encore pour réessayer.</string>
     <string name="feed_paging_error__t">Les épreuves plus anciennes se sont dérobées — tire encore pour réessayer.</string>
     <string name="feed_loading_more">Chargement des séances plus anciennes…</string>
     <string name="feed_loading_more__t">Lecture des épreuves plus anciennes…</string>
-    <string name="feed_end">Tu as atteint la première page des actus.</string>
-    <string name="feed_end__t">Tu as atteint la première page des nouvelles.</string>
+    <string name="feed_end">C\'est tout pour les actus.</string>
+    <string name="feed_end__t">Il n\'y a plus d\'autres nouvelles.</string>
     <string name="feed_stamp_amended">%1$s · modifié</string>
     <string name="feed_add_ally_button">Ajouter comme ami</string>
     <string name="feed_add_ally_button__t">Ajouter comme allié</string>
@@ -6923,6 +6937,8 @@
     <string name="local_ai_raw_save">Enregistrer une copie</string>
     <string name="local_ai_raw_save__t">Enregistrer une copie</string>    <string name="manual_deload_week_off">Faire une décharge cette semaine</string>
     <string name="manual_deload_week_off__t">Faire une décharge cette semaine</string>
+    <string name="manual_deload_week_on_description">Active jusqu’à dimanche : charges plus légères, et une série de moins sur les exercices au poids du corps. Votre programme enregistré reste inchangé.</string>
+    <string name="manual_deload_week_on_description__t">Active jusqu’à dimanche : charges plus légères, et une série de moins sur les exercices au poids du corps. Votre rite enregistré reste inchangé.</string>
     <string name="manual_deload_week_description">Charges plus légères jusqu’à dimanche, et une série de moins sur les exercices au poids du corps. Votre programme enregistré reste inchangé.</string>
     <string name="manual_deload_week_description__t">Charges plus légères jusqu’à dimanche, et une série de moins sur les exercices au poids du corps. Votre rite enregistré reste inchangé.</string>
     <string name="manual_deload_workout">Commencer en décharge</string>
@@ -6951,7 +6967,7 @@
     <string name="periodization_hint">Vide garde celui de chaque exercice</string><string name="periodization_sets">Séries de travail</string><string name="periodization_rep_low">Reps minimum</string><string name="periodization_rep_high">Reps maximum</string><string name="periodization_rir">RIR cible</string>
     <string name="periodization_rir_hint">0 à 5</string>
     <string name="periodization_rep_range">Plage de reps</string>
-    <string name="periodization_saved">Enregistré</string>
+    <string name="periodization_saved">Défaut</string>
     <string name="periodization_deload_sets_hint">Les exercices sans charge perdent une série</string>
     <string name="periodization_load">Charge</string>
     <string name="periodization_load_hint">Pourcentage de votre charge de travail</string>

@@ -361,7 +361,8 @@ fun PresetsScreen(
                 )
             }
         }
-        InkRowPanel(Modifier.fillMaxWidth()) {
+        val cycleCard: @Composable () -> Unit = {
+        InkRowPanel(Modifier.fillMaxWidth().padding(top = SECTION_GAP)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // The program's name opens its cycle: the weeks and which of them are planned deloads.
@@ -395,7 +396,7 @@ fun PresetsScreen(
                             style = MaterialTheme.typography.labelMedium,
                             // Tinted only when the line itself names the deload week; "Repeating routine" stays muted.
                             color = if (activeCycleState?.status == MesocycleStatus.ACTIVE && (activeCycleState.deloadWeek || deloadWeek)) {
-                                IronvellumColors.Caution
+                                IronvellumColors.Lighter
                             } else {
                                 IronvellumColors.InkMuted
                             },
@@ -411,17 +412,19 @@ fun PresetsScreen(
                 InkDivider()
                 SettingsSwitchRow(
                     label = UiText.themed(R.string.manual_deload_week_off, R.string.manual_deload_week_off__t).asString(),
-                    caption = UiText.themed(R.string.manual_deload_week_description, R.string.manual_deload_week_description__t).asString(),
+                    caption = if (deloadWeek) {
+                        UiText.themed(R.string.manual_deload_week_on_description, R.string.manual_deload_week_on_description__t).asString()
+                    } else {
+                        UiText.themed(R.string.manual_deload_week_description, R.string.manual_deload_week_description__t).asString()
+                    },
                     checked = deloadWeek,
                     onCheckedChange = { viewModel.setDeloadWeek(it) },
-                    accent = IronvellumColors.Caution,
                 )
             }
         }
-        // At very large text the cycle card alone fills the first screen; the week's rites and their New and Share
-        // come before the body map then, so the page's own actions are not pushed below the fold.
-        val bigText = LocalDensity.current.fontScale > 1.3f
-        if (!expanded && !bigText) musclesCard()
+        }
+        // The week's rites lead the page: they are what Train is opened for. The program and deload card, then the
+        // body map, follow them.
         importResult?.let { line ->
             Text(line, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, modifier = Modifier.padding(top = GROUP_GAP))
         }
@@ -436,7 +439,7 @@ fun PresetsScreen(
             )
         }
         if (ui.presets.isNotEmpty()) {
-        Spacer(Modifier.height(SECTION_GAP))
+        Spacer(Modifier.height(GROUP_GAP))
         val sealedThisWeek = { preset: WorkoutPreset -> sessions.any { it.presetId == preset.id && (it.completedAtMs ?: 0L) >= if (preset.weekdays.size > 1 && today in preset.weekdays) todayStart else weekStart } }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -457,7 +460,8 @@ fun PresetsScreen(
         }
         WeekPlanRows(ui, today, focus is TrainFocus.Live, sealedThisWeek, onOpenRite, lighter = deloadWeek || activeCycleState?.deloadWeek == true)
         }
-        if (!expanded && bigText) musclesCard()
+        cycleCard()
+        if (!expanded) musclesCard()
 
         Spacer(Modifier.height(SECTION_GAP))
         // The page scrolls, so it always lists the latest few.
@@ -694,6 +698,7 @@ internal fun MesocycleEditorDialog(
     val startEpochDay = cycle?.startEpochDay ?: MesocycleRules.thisMonday()
     val status = cycle?.state(LocalDate.now().toEpochDay())
     val dateFormat = remember { DateTimeFormatter.ofPattern("MMM d, yyyy") }
+    val weekDateFormat = remember { DateTimeFormatter.ofPattern("d MMM") }
 
     IronvellumDialog(
         onDismissRequest = onDismiss,
@@ -742,7 +747,7 @@ internal fun MesocycleEditorDialog(
                                             .weight(1f)
                                             .height(56.dp)
                                             .clip(MaterialTheme.shapes.extraSmall)
-                                            .background(if (deload) IronvellumColors.Caution.copy(alpha = 0.18f).compositeOver(IronvellumColors.Raised) else IronvellumColors.Raised)
+                                            .background(if (deload) IronvellumColors.Lighter.copy(alpha = 0.18f).compositeOver(IronvellumColors.Raised) else IronvellumColors.Raised)
                                             .then(if (week == effectiveWeek) Modifier.inkBorder(IronvellumColors.Emerald, MaterialTheme.shapes.extraSmall, 2.dp) else Modifier)
                                             .selectable(selected = week == effectiveWeek, role = Role.Tab) { selectedWeek = week }
                                             .semantics { contentDescription = spoken },
@@ -752,7 +757,14 @@ internal fun MesocycleEditorDialog(
                                         Text(
                                             stringResource(R.string.mesocycle_week_short, week),
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = if (deload) IronvellumColors.Caution else IronvellumColors.Ink,
+                                            color = if (deload) IronvellumColors.Lighter else IronvellumColors.Ink,
+                                        )
+                                        // The week's Monday, so a week reads as a date and not only a number.
+                                        Text(
+                                            LocalDate.ofEpochDay(startEpochDay + (week - 1) * 7L).format(weekDateFormat),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = IronvellumColors.InkMuted,
+                                            maxLines = 1,
                                         )
                                     }
                                 }
@@ -781,8 +793,8 @@ internal fun MesocycleEditorDialog(
                                 onCheckedChange = null,
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = IronvellumColors.Abyss,
-                                    checkedTrackColor = IronvellumColors.Caution,
-                                    checkedBorderColor = IronvellumColors.Caution,
+                                    checkedTrackColor = IronvellumColors.Lighter,
+                                    checkedBorderColor = IronvellumColors.Lighter,
                                     uncheckedThumbColor = IronvellumColors.InkMuted,
                                     uncheckedTrackColor = IronvellumColors.Rune,
                                     uncheckedBorderColor = IronvellumColors.Rune,
@@ -971,7 +983,8 @@ internal fun WeekPlanRows(
                                 .substringAfterLast(" · ").lowercase()
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (lighter && !sealed) IronvellumColors.Caution else IronvellumColors.InkMuted,
+                        // Only today's row marks the lighter week: the other rows' durations are unchanged, so they stay muted.
+                        color = if (lighter && isToday && !sealed) IronvellumColors.Lighter else IronvellumColors.InkMuted,
                         maxLines = 1,
                     )
                     // The row opens the rite, like the rows below it, so it says so.
@@ -1133,9 +1146,9 @@ private fun CycleWeekStrip(weeks: Int, deloadWeeks: Set<Int>, current: Int, delo
                 Box(
                     Modifier.fillMaxWidth().height(6.dp).background(
                         when {
-                            now && deload -> IronvellumColors.Caution
+                            now && deload -> IronvellumColors.Lighter
                             now -> IronvellumColors.Emerald
-                            planned -> IronvellumColors.Caution.copy(alpha = 0.55f)
+                            planned -> IronvellumColors.Lighter.copy(alpha = 0.55f)
                             else -> IronvellumColors.Rune
                         },
                     ),
@@ -1154,7 +1167,7 @@ private fun CycleWeekStrip(weeks: Int, deloadWeeks: Set<Int>, current: Int, delo
                         Text(
                             UiText.themed(R.string.session_deload_tag, R.string.session_deload_tag__t).asString(),
                             style = MaterialTheme.typography.labelSmall,
-                            color = IronvellumColors.Caution,
+                            color = IronvellumColors.Lighter,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.clearAndSetSemantics { },

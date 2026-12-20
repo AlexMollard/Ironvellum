@@ -38,6 +38,7 @@ class ThemeContrastTest {
             assertText("$label InkMuted", c.InkMuted, bg, bgName)
             assertText("$label DangerRed", c.DangerRed, bg, bgName)
             assertText("$label Caution", c.Caution, bg, bgName)
+            assertText("$label Lighter", c.Lighter, bg, bgName)
             assertText("$label EmeraldText", c.EmeraldText, bg, bgName)
             // The fill is a graphic (a button, a bar, a switch), not text: 3:1, as WCAG asks of a UI component.
             assertText("$label Emerald", c.Emerald, bg, bgName, 3.0)

@@ -60,6 +60,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.MoreVert
@@ -3061,7 +3062,7 @@ private fun TrialHeader(
                             maxLines = 1,
                             modifier = Modifier
                                 .padding(start = 8.dp)
-                                .background(IronvellumColors.Caution)
+                                .background(IronvellumColors.Lighter)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
@@ -3141,7 +3142,7 @@ private fun TrialHeader(
             Text(
                 stringResource(R.string.session_deload_line, deloadCut),
                 style = MaterialTheme.typography.labelMedium,
-                color = IronvellumColors.Caution,
+                color = IronvellumColors.Lighter,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -3950,9 +3951,24 @@ private fun TrialSetRow(
                 // The set being worked is the one boxed thing in the list.
                 .padding(horizontal = 16.dp)
                 .background(IronvellumColors.Vault)
-                .inkBorder(IronvellumColors.Rune, RectangleShape, 1.dp)
+                // An opened logged set wears the accent edge, so it never reads as the next set's input.
+                .inkBorder(if (state == RowState.EDITING) IronvellumColors.Emerald else IronvellumColors.Rune, RectangleShape, if (state == RowState.EDITING) 2.dp else 1.dp)
                 .padding(vertical = 4.dp),
         ) {
+            if (state == RowState.EDITING) {
+                Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.session_set_editing_label, label).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = IronvellumTracking.InlineLabel,
+                        color = IronvellumColors.EmeraldText,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    InkIconButton(onClick = onToggleEdit) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.session_close_button), tint = IronvellumColors.InkMuted)
+                    }
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = if (figures.any { it.equivalent != null }) Alignment.Top else Alignment.CenterVertically,
@@ -4011,24 +4027,27 @@ private fun TrialSetRow(
                 )
             }
             if (state == RowState.EDITING) {
-                Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                // The set's own changes as buttons; Remove, the one that loses data, stands apart at the end.
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    IronvellumButton(
+                        stringResource(if (set.warmup) R.string.session_set_count_as_working else R.string.session_set_mark_warmup),
+                        onClick = { onSetKind(if (set.warmup) SetKind.WORKING else SetKind.WARMUP) },
+                        quiet = true,
+                    )
                     // Warm-up completion is separate from working-set logging.
                     if (!set.warmup) {
                         if (set.done) {
-                            RowAction(stringResource(R.string.session_set_unlog_button), IronvellumColors.Ink, onUnlog)
+                            IronvellumButton(stringResource(R.string.session_set_unlog_button), onClick = onUnlog, quiet = true)
                         } else if (onLog != null) {
-                            RowAction(stringResource(R.string.session_set_log_button), IronvellumColors.Ink, onLog)
+                            IronvellumButton(stringResource(R.string.session_set_log_button), onClick = onLog, quiet = true)
                         }
                     }
-                    RowAction(stringResource(R.string.session_remove_button), IronvellumColors.DangerRed, onRemove)
                     Spacer(Modifier.weight(1f))
-                    RowAction(stringResource(R.string.session_close_button), IronvellumColors.InkMuted, onToggleEdit)
-                }
-                Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RowAction(
-                        stringResource(if (set.warmup) R.string.session_set_count_as_working else R.string.session_set_mark_warmup),
-                        IronvellumColors.Ink,
-                    ) { onSetKind(if (set.warmup) SetKind.WORKING else SetKind.WARMUP) }
+                    IronvellumButton(stringResource(R.string.session_remove_button), onClick = onRemove, danger = true)
                 }
                 // A logged set can be rated, or re-rated, here: a rep set always (the rest bar asks those
                 // by default), anything else while Settings asks for effort or the set already has one.
@@ -4829,14 +4848,24 @@ private fun LiveGainTag(gain: LiveGain, motion: Boolean, onGone: (serial: Int) -
 
 @Composable
 private fun FooterAction(label: String, color: Color, minHeight: Dp, onClick: () -> Unit) {
+    // The full row height stays the tap target; a raised 44dp plate inside it says "button" to a chalky glance.
     Box(
         Modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = minHeight)
+            .defaultMinSize(minWidth = 52.dp, minHeight = minHeight)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = color)
+        Box(
+            Modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 44.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(IronvellumColors.Raised)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = color)
+        }
     }
 }
 

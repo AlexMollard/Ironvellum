@@ -55,6 +55,7 @@ internal interface Paper {
     val Bracket: Color // brush ticks
     val DangerRed: Color
     val Caution: Color
+    val Lighter: Color // a planned lighter (deload) week or trial: a chosen state, never a warning
     val Wells: WellTones
     val PlateGround: Color // the ground under relic, crest and seal art
     val PlateEdge: Color // the rim of a tile whose reward is not held yet
@@ -95,6 +96,7 @@ internal object DarkPaper : Paper {
     // Heavy: a soft recovery flag on a muscle (coverage), never danger and never earned.
     // Amber, fixed - the accent palette is the lifter's to change, a warning is not.
     override val Caution = Color(0xFFE0B25A)
+    override val Lighter = Color(0xFFE0B25A) // the same amber the deload has always worn in dark
     override val Wells = WellTones(
         top = Color(0xFF151C19), bottom = Color(0xFF0F1412),
         disabledTop = Color(0xFF1E3026), disabledBottom = Color(0xFF16211B),
@@ -132,6 +134,9 @@ internal object LightPaper : Paper {
     // shortcut: the approved caution (oklch .56 .16 34, #C0482D) reads 4.12:1 on the page; this is the same hue and
     // chroma at L .538, the smallest drop that reaches 4.5:1. Back to .56 if caution stops carrying text.
     override val Caution = Color(0xFFB84026) // oklch(.538 .16 34) red-orange, away from gold
+    // A deload is chosen, so it must not wear the warning's red-orange. Deep amber oklch(.50 .10 85), 17° off the reward
+    // gold's hue so it never reads as earned: 5.5:1 on the page, 5.9:1 on a card, 5.2:1 on card-high.
+    override val Lighter = Color(0xFF7D5E07)
     override val Wells = WellTones(
         top = Color(0xFFF8F4EC), bottom = Color(0xFFF4EEE1), // oklch(.968 .012 84), (.95 .018 83)
         disabledTop = Color(0xFFEAE2D4), disabledBottom = Color(0xFFE2D9CB), // oklch(.915 .02 82), (.89 .022 80)
@@ -189,6 +194,7 @@ object IronvellumColors {
     val AccentTintBorder get() = if (light) Color(lightRoles.border) else Emerald.copy(alpha = 0.35f)
     val DangerRed get() = paper.DangerRed
     val Caution get() = paper.Caution
+    val Lighter get() = paper.Lighter
 
     val Ink get() = paper.Ink
     val InkMuted get() = paper.InkMuted

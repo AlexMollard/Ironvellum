@@ -68,8 +68,11 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Icon
 import com.ironvellum.app.ui.components.InkIconButton
 import androidx.compose.ui.draw.clip
@@ -85,6 +88,7 @@ import com.ironvellum.app.ui.theme.IronvellumTracking
  * The Train list and Today's card both open here, so a rite is always looked
  * at before it is started.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RiteDetailScreen(
     presetId: Long,
@@ -216,22 +220,26 @@ fun RiteDetailScreen(
                             ) {
                                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.ritedetail_more_ways), tint = IronvellumColors.Ink)
                             }
-                            DropdownMenu(
-                                expanded = moreOpen,
+                            // A sheet, like the app's other choices: a popup here covered the map and the Begin row.
+                            if (moreOpen) ModalBottomSheet(
                                 onDismissRequest = { moreOpen = false },
-                                shape = MaterialTheme.shapes.small,
+                                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                                shape = MaterialTheme.shapes.extraSmall,
                                 containerColor = IronvellumColors.VaultHigh,
+                                contentColor = IronvellumColors.Ink,
+                                dragHandle = null,
                             ) {
+                                Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                                 Text(
                                     stringResource(R.string.ritedetail_more_ways).uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
                                     letterSpacing = IronvellumTracking.SectionHeader,
                                     color = IronvellumColors.InkMuted,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).semantics { heading() },
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).semantics { heading() },
                                 )
                                 // A deload week already lightens every trial, so inside one the other way is full strength.
                                 if (deloadWeek) {
-                                    DropdownMenuItem(
+                                    SheetChoice(
                                         leadingIcon = { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = IronvellumColors.Emerald) },
                                         text = {
                                             Column {
@@ -249,8 +257,8 @@ fun RiteDetailScreen(
                                         },
                                     )
                                 } else {
-                                    DropdownMenuItem(
-                                        leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = IronvellumColors.Caution) },
+                                    SheetChoice(
+                                        leadingIcon = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = IronvellumColors.Lighter) },
                                         text = {
                                             Column {
                                                 Text(UiText.themed(R.string.manual_deload_workout, R.string.manual_deload_workout__t).asString(), color = IronvellumColors.Ink)
@@ -267,7 +275,7 @@ fun RiteDetailScreen(
                                         },
                                     )
                                 }
-                                DropdownMenuItem(
+                                SheetChoice(
                                     leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null, tint = IronvellumColors.InkMuted) },
                                     text = { Text(stringResource(R.string.ritedetail_edit_first), color = IronvellumColors.Ink) },
                                     onClick = {
@@ -275,6 +283,13 @@ fun RiteDetailScreen(
                                         onEdit(preset.id)
                                     },
                                 )
+                                IronvellumButton(
+                                    label = stringResource(R.string.common_cancel),
+                                    onClick = { moreOpen = false },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    quiet = true,
+                                )
+                                }
                             }
                         }
                     }
@@ -286,6 +301,23 @@ fun RiteDetailScreen(
     inspected?.let { (name, modifiers) -> ExerciseInspection(exercises, name, modifiers) { inspected = null } }
     if (showMuscles && preset != null) {
         RiteMusclesSheet(title = preset.name, entries = preset.toPlanned().entries, onDismiss = { showMuscles = false })
+    }
+}
+
+/** One full-width choice in a sheet: icon, then its text, 64dp tall so a gloved thumb finds it. */
+@Composable
+private fun SheetChoice(leadingIcon: @Composable () -> Unit, text: @Composable () -> Unit, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        leadingIcon()
+        Box(Modifier.weight(1f)) { text() }
     }
 }
 
@@ -307,7 +339,7 @@ internal fun EntryRows(
             ListRow(
                 entry.exerciseName,
                 value = figure,
-                valueColor = if (changed) IronvellumColors.Caution else IronvellumColors.InkMuted,
+                valueColor = if (changed) IronvellumColors.Lighter else IronvellumColors.InkMuted,
                 wrapValue = true,
                 onClickLabel = stringResource(R.string.session_info_description, entry.exerciseName),
                 onClick = { onOpen(entry) },

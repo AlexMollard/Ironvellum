@@ -1321,7 +1321,7 @@
     <string name="session_effort_rated_description">%1$s rated %2$s</string>
     <string name="session_effort_change_button">Change</string>
     <string name="session_effort_change_description">Change the rating</string>
-    <string name="session_effort_ask_reps">%1$s: reps left?</string>
+    <string name="session_effort_ask_reps">%1$s: how many more reps could you have done?</string>
     <string name="session_effort_ask_hard">%1$s: how hard?</string>
     <string name="session_effort_reserve_many">5 or more reps in reserve</string>
     <plurals name="session_effort_reserve"><item quantity="one">%1$d rep in reserve</item><item quantity="other">%1$d reps in reserve</item></plurals>
@@ -1405,6 +1405,8 @@
     <string name="session_set_log_button">Log set</string>
     <string name="session_set_count_as_working">Count as a working set</string>
     <string name="session_set_mark_warmup">Mark as warm-up</string>
+    <!-- Live session, over a set opened for editing: %1$s is the set's label ("1", "W"). -->
+    <string name="session_set_editing_label">Editing set %1$s</string>
     <!-- Bodyweight, shown in place of a load. -->
     <string name="session_figure_bodyweight">BW</string>
     <!-- Under the load figure of a loaded lift with nothing on the bar yet. -->
@@ -2260,7 +2262,7 @@
     <string name="periodization_rir">Target RIR</string>
     <string name="periodization_rir_hint">0 to 5</string>
     <string name="periodization_rep_range">Rep range</string>
-    <string name="periodization_saved">Saved</string>
+    <string name="periodization_saved">Default</string>
     <string name="periodization_deload_sets_hint">Lifts without a load drop one</string>
     <string name="periodization_load">Load</string>
     <string name="periodization_load_hint">Percent of your working load</string>
@@ -2295,6 +2297,9 @@
         <item quantity="other">reverse pyramid, %1$d steps</item>
     </plurals>    <string name="manual_deload_week_off">Deload this week</string>
     <string name="manual_deload_week_off__t">Deload this week</string>
+    <!-- Train, deload switch caption while it is on: says it is in effect, and until when. -->
+    <string name="manual_deload_week_on_description">On until Sunday: lighter loads, and one set fewer on bodyweight lifts. Your saved routine is unchanged.</string>
+    <string name="manual_deload_week_on_description__t">On until Sunday: lighter loads, and one set fewer on bodyweight lifts. Your saved rite stays unchanged.</string>
     <string name="manual_deload_week_description">Lighter loads until Sunday, and one set fewer on bodyweight lifts. Your saved routine is unchanged.</string>
     <string name="manual_deload_week_description__t">Lighter loads until Sunday, and one set fewer on bodyweight lifts. Your saved rite stays unchanged.</string>
     <string name="manual_deload_workout">Begin as deload</string>
@@ -4021,6 +4026,8 @@
     <string name="today_begin_button">Begin %1$s</string>
     <string name="today_deload_week_tag">Deload week · ends %1$s</string>
     <string name="today_deload_week_tag__t">Lighter week · ends %1$s</string>
+    <!-- Today card, under a lighter week's figure: the load or sets it replaced, e.g. "was 40 kg" or "was 2 × 10". -->
+    <string name="today_deload_was">was %1$s</string>
     <!-- Day card subtitle on a rest day that already holds a finished workout. -->
     <string name="today_card_sealed_today">Finished today</string>
     <string name="today_card_sealed_today__t">Sealed today</string>
@@ -6309,6 +6316,15 @@
     <string name="comments_thread_loading__t">Reading the thread…</string>
     <!-- Text link under a failed read. -->
     <string name="comments_try_again">Try again</string>
+    <!-- Workout thread, signed out: the one state shown in place of the workout and comments, and the comment box's hint. -->
+    <string name="comments_signed_out_title">Sign in to see the comments</string>
+    <string name="comments_signed_out_body">Comments and reactions need an account. Everything else works without one.</string>
+    <string name="comments_signed_out_body__t">Remarks and tributes need an account. Everything else works without one.</string>
+    <string name="comments_sign_in_button">Sign in</string>
+    <string name="comments_sign_in_to_comment">Sign in to comment</string>
+    <!-- Workout thread: the workout's details failed but the comments loaded. -->
+    <string name="comments_workout_partial">The workout\'s details didn\'t load. The comments below are up to date.</string>
+    <string name="comments_workout_partial__t">The trial\'s details didn\'t load. The remarks below are up to date.</string>
     <string name="comments_empty">No comments yet — say something first.</string>
     <string name="comments_empty__t">No remarks yet — say something first.</string>
     <!-- Send button of the comment field, and its busy state. Short. -->
@@ -6368,6 +6384,14 @@
     <!-- Text links under an empty feed and under a failed read. -->
     <string name="feed_check_again">Check again</string>
     <string name="feed_try_again">Try again</string>
+    <!-- Feed, the first load failed: the error card's title. -->
+    <string name="feed_load_error_title">Can\'t load the feed</string>
+    <string name="feed_load_error_title__t">Can\'t load the tidings</string>
+    <!-- Under a social load failure: what still works without a connection. -->
+    <string name="social_offline_note">Your training works without a connection. Only the social features need one.</string>
+    <!-- Inbox, the first load failed: the error card's title, and the line that says nothing is lost. -->
+    <string name="inbox_load_error_title">Your inbox didn\'t load</string>
+    <string name="inbox_load_error_safe">Nothing is lost: your requests and replies will be here once it loads.</string>
     <!-- Muted line above the list. -->
     <string name="feed_header">Every lifter\'s public workouts, newest first</string>
     <string name="feed_header__t">Every Ironbound\'s public trials, newest first</string>
@@ -6377,8 +6401,8 @@
     <!-- Shown at the foot of the list while the next page loads. -->
     <string name="feed_loading_more">Loading older workouts…</string>
     <string name="feed_loading_more__t">Turning to older trials…</string>
-    <string name="feed_end">You\'ve reached the first page of the feed.</string>
-    <string name="feed_end__t">You\'ve reached the first page of the tidings.</string>
+    <string name="feed_end">That\'s everything in the feed.</string>
+    <string name="feed_end__t">That\'s every tiding there is.</string>
     <!-- Timestamp line of an edited workout. %1$s is the time, such as "2h ago". -->
     <string name="feed_stamp_amended">%1$s · amended</string>
     <!-- Chip on a card offering a friend request. Short. -->

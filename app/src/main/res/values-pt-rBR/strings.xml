@@ -1297,7 +1297,7 @@
     <string name="session_effort_rated_description">%1$s avaliado em %2$s</string>
     <string name="session_effort_change_button">Alterar</string>
     <string name="session_effort_change_description">Alterar avaliação</string>
-    <string name="session_effort_ask_reps">%1$s: reps restantes?</string>
+    <string name="session_effort_ask_reps">%1$s: quantas reps a mais você teria feito?</string>
     <string name="session_effort_ask_hard">%1$s: qual o esforço?</string>
     <string name="session_effort_reserve_many">5 ou mais reps na reserva</string>
     <plurals name="session_effort_reserve">
@@ -1374,6 +1374,7 @@
     <string name="session_set_log_button">Registrar série</string>
     <string name="session_set_count_as_working">Contar como série de trabalho</string>
     <string name="session_set_mark_warmup">Marcar como aquecimento</string>
+    <string name="session_set_editing_label">Editando a série %1$s</string>
     <string name="session_figure_bodyweight">PC</string>
     <string name="session_unit_set_load">definir carga</string>
     <string name="session_unit_reps">reps</string>
@@ -3559,6 +3560,7 @@
     <string name="today_begin_button">Começar %1$s</string>
     <string name="today_deload_week_tag">Semana de descarga · até %1$s</string>
     <string name="today_deload_week_tag__t">Semana mais leve · até %1$s</string>
+    <string name="today_deload_was">antes %1$s</string>
     <string name="today_card_sealed_today">Finalizado hoje</string>
     <string name="today_card_sealed_today__t">Selado hoje</string>
     <string name="today_no_cycle_title">Ainda sem plano semanal</string>
@@ -5557,6 +5559,13 @@
     <string name="comments_thread_loading">Carregando a conversa…</string>
     <string name="comments_thread_loading__t">Lendo a conversa…</string>
     <string name="comments_try_again">Tentar de novo</string>
+    <string name="comments_signed_out_title">Entre para ver os comentários</string>
+    <string name="comments_signed_out_body">Comentários e reações precisam de uma conta. Todo o resto funciona sem ela.</string>
+    <string name="comments_signed_out_body__t">Tributos e observações precisam de uma conta. Todo o resto funciona sem ela.</string>
+    <string name="comments_sign_in_button">Entrar</string>
+    <string name="comments_sign_in_to_comment">Entre para comentar</string>
+    <string name="comments_workout_partial">Os detalhes do treino não carregaram. Os comentários abaixo estão em dia.</string>
+    <string name="comments_workout_partial__t">Os detalhes da prova não carregaram. As observações abaixo estão em dia.</string>
     <string name="comments_empty">Ainda não há comentários — seja o primeiro a comentar.</string>
     <string name="comments_empty__t">Ainda não há observações — deixe a primeira marca.</string>
     <string name="comments_sending_button">Enviando…</string>
@@ -5602,14 +5611,19 @@
     <string name="feed_empty__t">Ainda não há novidades do reino. Torne suas provas públicas nas configurações da conta e inaugure os registros.</string>
     <string name="feed_check_again">Verificar de novo</string>
     <string name="feed_try_again">Tentar de novo</string>
+    <string name="feed_load_error_title">Não foi possível carregar as novidades</string>
+    <string name="feed_load_error_title__t">Não foi possível carregar as novidades do reino</string>
+    <string name="social_offline_note">Seu treino funciona sem conexão. Só os recursos sociais precisam de uma.</string>
+    <string name="inbox_load_error_title">Sua caixa de entrada não carregou</string>
+    <string name="inbox_load_error_safe">Nada se perdeu: seus pedidos e respostas estarão aqui quando ela carregar.</string>
     <string name="feed_header">Treinos públicos de todos, dos mais recentes aos mais antigos</string>
     <string name="feed_header__t">Provas públicas dos Forjados, das mais recentes às mais antigas</string>
     <string name="feed_paging_error">Não foi possível carregar os treinos antigos — continue puxando para tentar de novo.</string>
     <string name="feed_paging_error__t">As provas antigas escaparam do Registro — continue puxando para tentar novamente.</string>
     <string name="feed_loading_more">Carregando treinos anteriores…</string>
     <string name="feed_loading_more__t">Virando as páginas das provas antigas…</string>
-    <string name="feed_end">Você chegou à primeira página das novidades.</string>
-    <string name="feed_end__t">Você chegou à primeira página das novidades do reino.</string>
+    <string name="feed_end">Isso é tudo nas novidades.</string>
+    <string name="feed_end__t">Não há mais novidades do reino.</string>
     <string name="feed_stamp_amended">%1$s · editado</string>
     <string name="feed_add_ally_button">Adicionar amigo</string>
     <string name="feed_add_ally_button__t">Adicionar aliado</string>
@@ -6923,6 +6937,8 @@
     <string name="local_ai_raw_save">Salvar uma cópia</string>
     <string name="local_ai_raw_save__t">Salvar uma cópia</string>    <string name="manual_deload_week_off">Fazer deload nesta semana</string>
     <string name="manual_deload_week_off__t">Fazer deload nesta semana</string>
+    <string name="manual_deload_week_on_description">Ativa até domingo: cargas mais leves e uma série a menos nos exercícios com peso corporal. Sua rotina salva não será alterada.</string>
+    <string name="manual_deload_week_on_description__t">Ativa até domingo: cargas mais leves e uma série a menos nos exercícios com peso corporal. Seu rito salvo não será alterado.</string>
     <string name="manual_deload_week_description">Cargas mais leves até domingo e uma série a menos nos exercícios com peso corporal. Sua rotina salva não será alterada.</string>
     <string name="manual_deload_week_description__t">Cargas mais leves até domingo e uma série a menos nos exercícios com peso corporal. Seu rito salvo não será alterado.</string>
     <string name="manual_deload_workout">Começar como deload</string>
@@ -6951,7 +6967,7 @@
     <string name="periodization_hint">Em branco mantém o de cada exercício</string><string name="periodization_sets">Séries de trabalho</string><string name="periodization_rep_low">Mínimo de reps</string><string name="periodization_rep_high">Máximo de reps</string><string name="periodization_rir">RIR alvo</string>
     <string name="periodization_rir_hint">0 a 5</string>
     <string name="periodization_rep_range">Faixa de reps</string>
-    <string name="periodization_saved">Salvo</string>
+    <string name="periodization_saved">Padrão</string>
     <string name="periodization_deload_sets_hint">Exercícios sem carga perdem uma série</string>
     <string name="periodization_load">Carga</string>
     <string name="periodization_load_hint">Porcentagem da sua carga de trabalho</string>

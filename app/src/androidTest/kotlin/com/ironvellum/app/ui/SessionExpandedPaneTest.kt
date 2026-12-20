@@ -179,14 +179,14 @@ class SessionExpandedPaneTest {
         compose.onNode(SemanticsMatcher("edit set 2") {
             it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit set 2"
         }).performScrollTo().performClick()
-        // A later set opened for editing closes with the text action in its row; only the active set has the arrow.
-        compose.onNodeWithText(context.getString(R.string.session_close_button)).performScrollTo().assertIsDisplayed()
+        // A later set opened for editing closes with the ✕ at the top of its box; only the active set has the arrow.
+        compose.onNodeWithContentDescription(context.getString(R.string.session_close_button)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Log set 2").assertDoesNotExist()
         compose.onNodeWithContentDescription(context.getString(R.string.session_stepper_reps_increase)).performClick()
         compose.waitUntil(10_000) {
             runBlocking { db.sessionDao().setsFor(sessionId).count { !it.done && it.reps == 7 } == 1 }
         }
-        compose.onNodeWithText(context.getString(R.string.session_close_button)).performClick()
+        compose.onNodeWithContentDescription(context.getString(R.string.session_close_button)).performClick()
         compose.onNodeWithContentDescription("Log set 1").assertIsDisplayed()
         assertTrue(runBlocking { db.sessionDao().setsFor(sessionId).none { it.done } })
     }

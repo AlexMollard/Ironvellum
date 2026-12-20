@@ -354,9 +354,11 @@ internal fun InboxScreen(
                 )
                 ui.items.isEmpty() && err != null -> SocialStateRow(
                     icon = Icons.Outlined.ErrorOutline,
-                    message = err,
+                    title = stringResource(R.string.inbox_load_error_title),
+                    message = err + "\n" + stringResource(R.string.inbox_load_error_safe),
                     actionLabel = stringResource(R.string.inbox_try_again),
                     onAction = { viewModel.open(force = true) },
+                    primaryAction = true,
                 )
                 else -> {
                     if (err != null) {

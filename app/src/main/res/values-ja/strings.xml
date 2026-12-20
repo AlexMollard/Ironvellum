@@ -1185,7 +1185,7 @@
     <string name="session_effort_rated_description">%1$sを%2$sと評価</string>
     <string name="session_effort_change_button">変更</string>
     <string name="session_effort_change_description">評価を変更</string>
-    <string name="session_effort_ask_reps">%1$s：残りレップ数は？</string>
+    <string name="session_effort_ask_reps">%1$s：あと何レップできましたか？</string>
     <string name="session_effort_ask_hard">%1$s：きつさは？</string>
     <string name="session_effort_reserve_many">あと5レップ以上可能</string>
     <plurals name="session_effort_reserve">
@@ -1258,6 +1258,7 @@
     <string name="session_set_log_button">セットを記録</string>
     <string name="session_set_count_as_working">本セットとして数える</string>
     <string name="session_set_mark_warmup">ウォームアップにする</string>
+    <string name="session_set_editing_label">セット%1$sを編集中</string>
     <string name="session_figure_bodyweight">自重</string>
     <string name="session_unit_set_load">重量を設定</string>
     <string name="session_unit_reps">レップ</string>
@@ -3199,6 +3200,7 @@
     <string name="today_begin_button">%1$sを開始</string>
     <string name="today_deload_week_tag">ディロード週 · %1$sまで</string>
     <string name="today_deload_week_tag__t">軽めの週 · %1$sまで</string>
+    <string name="today_deload_was">通常 %1$s</string>
     <string name="today_card_sealed_today">今日終了</string>
     <string name="today_card_sealed_today__t">本日封印</string>
     <string name="today_no_cycle_title">ウィークリープランはまだありません</string>
@@ -4931,6 +4933,13 @@
     <string name="comments_thread_loading">スレッドを読み込み中…</string>
     <string name="comments_thread_loading__t">スレッドを読んでいます…</string>
     <string name="comments_try_again">再試行</string>
+    <string name="comments_signed_out_title">コメントを見るにはサインイン</string>
+    <string name="comments_signed_out_body">コメントとリアクションにはアカウントが必要です。それ以外はアカウントなしで使えます。</string>
+    <string name="comments_signed_out_body__t">貢と言にはアカウントが必要です。それ以外はアカウントなしで使えます。</string>
+    <string name="comments_sign_in_button">サインイン</string>
+    <string name="comments_sign_in_to_comment">サインインしてコメント</string>
+    <string name="comments_workout_partial">ワークアウトの詳細を読み込めませんでした。下のコメントは最新です。</string>
+    <string name="comments_workout_partial__t">試練の詳細を読み込めませんでした。下の言は最新です。</string>
     <string name="comments_empty">コメントはまだありません。最初のコメントを残しましょう。</string>
     <string name="comments_empty__t">言はまだありません。最初の言を残しましょう。</string>
     <string name="comments_sending_button">送信中…</string>
@@ -4976,14 +4985,19 @@
     <string name="feed_empty__t">報せはまだありません。アカウント設定で試練を公開し、最初の報せを刻みましょう。</string>
     <string name="feed_check_again">再確認</string>
     <string name="feed_try_again">再試行</string>
+    <string name="feed_load_error_title">フィードを読み込めません</string>
+    <string name="feed_load_error_title__t">報せを読み込めません</string>
+    <string name="social_offline_note">トレーニングは接続なしで使えます。接続が必要なのはソーシャル機能だけです。</string>
+    <string name="inbox_load_error_title">受信箱を読み込めませんでした</string>
+    <string name="inbox_load_error_safe">何も失われていません。読み込まれればリクエストと返信が表示されます。</string>
     <string name="feed_header">すべてのトレーニーの公開ワークアウトを新しい順に表示</string>
     <string name="feed_header__t">すべての鉄縛りの公開試練を新しい順に表示</string>
     <string name="feed_paging_error">過去のワークアウトを読み込めませんでした。引っ張り続けると再試行できます。</string>
     <string name="feed_paging_error__t">古き試練を読み取れませんでした。引き続けると再び試せます。</string>
     <string name="feed_loading_more">過去のワークアウトを読み込み中…</string>
     <string name="feed_loading_more__t">古き試練の頁をめくっています…</string>
-    <string name="feed_end">フィードの最初のページに到達しました。</string>
-    <string name="feed_end__t">報せの最初の頁にたどり着きました。</string>
+    <string name="feed_end">フィードはこれですべてです。</string>
+    <string name="feed_end__t">報せはこれですべてです。</string>
     <string name="feed_stamp_amended">%1$s · 修正済み</string>
     <string name="feed_add_ally_button">フレンドを追加</string>
     <string name="feed_add_ally_button__t">味方を追加</string>
@@ -6191,6 +6205,8 @@
     <string name="local_ai_raw_save">コピーを保存</string>
     <string name="local_ai_raw_save__t">コピーを保存</string>    <string name="manual_deload_week_off">今週をデロードする</string>
     <string name="manual_deload_week_off__t">今週をデロードする</string>
+    <string name="manual_deload_week_on_description">日曜日まで有効：負荷を軽くし、自重種目はセット数を1つ減らします。保存済みのルーティンは変更されません。</string>
+    <string name="manual_deload_week_on_description__t">日曜日まで有効：負荷を軽くし、自重種目はセット数を1つ減らします。保存済みの儀式は変更されません。</string>
     <string name="manual_deload_week_description">日曜日まで負荷を軽くし、自重種目はセット数を1つ減らします。保存済みのルーティンは変更されません。</string>
     <string name="manual_deload_week_description__t">日曜日まで負荷を軽くし、自重種目はセット数を1つ減らします。保存済みの儀式は変更されません。</string>
     <string name="manual_deload_workout">デロードとして開始</string>
@@ -6219,7 +6235,7 @@
     <string name="periodization_hint">空欄は各種目の設定を維持</string><string name="periodization_sets">作業セット</string><string name="periodization_rep_low">回数範囲の下限</string><string name="periodization_rep_high">回数範囲の上限</string><string name="periodization_rir">目標RIR</string>
     <string name="periodization_rir_hint">0〜5</string>
     <string name="periodization_rep_range">回数範囲</string>
-    <string name="periodization_saved">保存済み</string>
+    <string name="periodization_saved">既定</string>
     <string name="periodization_deload_sets_hint">負荷のない種目は1セット減</string>
     <string name="periodization_load">負荷</string>
     <string name="periodization_load_hint">作業重量に対する割合</string>

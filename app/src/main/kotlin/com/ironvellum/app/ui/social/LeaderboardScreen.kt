@@ -724,8 +724,9 @@ private fun BoardRow(
             .fillMaxWidth()
             .then(
                 if (isMe) {
+                    // Your own row wears the accent wash, so it is found at a glance, not by reading for "You".
                     Modifier
-                        .background(IronvellumColors.Ink.copy(alpha = 0.04f))
+                        .background(IronvellumColors.AccentTint)
                         .drawBehind { drawRect(IronvellumColors.Emerald, size = Size(3.dp.toPx(), size.height)) }
                 } else {
                     Modifier

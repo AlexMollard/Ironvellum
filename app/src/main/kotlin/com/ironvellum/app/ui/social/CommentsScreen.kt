@@ -521,6 +521,7 @@ internal fun CommentsScreen(
     headline: String,
     onBack: () -> Unit,
     onOpenLifter: (userId: String, displayName: String) -> Unit,
+    onSignIn: () -> Unit = {},
     viewModel: CommentsViewModel = viewModel(
         factory = viewModelFactory {
             initializer { CommentsViewModel(ironvellumCloudSync(), ironvellumAccount(), sessionId, ownerId) }
@@ -550,11 +551,33 @@ internal fun CommentsScreen(
         PushedHeader(Words.trial.u, onBack)
 
         val err = ui.error?.asString()
+        // Signed out, every read fails the same way and no retry can fix it: one state, one way forward.
+        val signedOut = ui.myUserId == null
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = 12.dp),
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
+            if (signedOut) {
+                item(key = "signed-out") {
+                    // The workout's name still says which thread this is; only what needs an account is withheld.
+                    Text(
+                        headline.ifBlank { Words.trial.c },
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = IronvellumColors.Ink,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp).semantics { heading() },
+                    )
+                    SocialStateRow(
+                        icon = Icons.Outlined.ChatBubbleOutline,
+                        title = stringResource(R.string.comments_signed_out_title),
+                        message = UiText.themed(R.string.comments_signed_out_body, R.string.comments_signed_out_body__t).asString(),
+                        actionLabel = stringResource(R.string.comments_sign_in_button),
+                        onAction = onSignIn,
+                        primaryAction = true,
+                    )
+                }
+                return@LazyColumn
+            }
             item(key = "workout") {
                 WorkoutHeaderPanel(
                     ui = ui,
@@ -650,6 +673,7 @@ internal fun CommentsScreen(
             BasicTextField(
                 value = ui.draft,
                 onValueChange = viewModel::onDraft,
+                enabled = !signedOut,
                 minLines = 1,
                 maxLines = 5,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = IronvellumColors.Ink),
@@ -668,7 +692,11 @@ internal fun CommentsScreen(
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (ui.draft.isEmpty()) {
-                            Text(Words.remark.c, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.InkMuted)
+                            Text(
+                                if (signedOut) stringResource(R.string.comments_sign_in_to_comment) else Words.remark.c,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = IronvellumColors.InkMuted,
+                            )
                         }
                         inner()
                     }
@@ -792,7 +820,9 @@ private fun WorkoutHeaderPanel(
                         color = IronvellumColors.InkMuted,
                     )
                 }
-                // One line of figures, as on the feed row, instead of four stat blocks.
+                // One line of figures, as on the feed row, instead of four stat blocks. Nothing shared, no row of zeros:
+                // the "no sets were shared" line below says it once.
+                if (done.isNotEmpty() || workout.xpAwarded > 0) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     buildAnnotatedString {
@@ -807,12 +837,15 @@ private fun WorkoutHeaderPanel(
                     fontFamily = ChakraPetch,
                     color = IronvellumColors.Ink,
                 )
+                }
             }
             ui.workoutError != null -> {
                 Spacer(Modifier.height(10.dp))
+                // Only the workout failed while the thread loaded: say so plainly, so the comments below are trusted.
+                val threadFine = !ui.loading && ui.error == null
                 SocialStateRow(
                     icon = Icons.Outlined.ErrorOutline,
-                    message = ui.workoutError.asString(),
+                    message = if (threadFine) UiText.themed(R.string.comments_workout_partial, R.string.comments_workout_partial__t).asString() else ui.workoutError.asString(),
                     actionLabel = stringResource(R.string.comments_try_again),
                     onAction = onRetry,
                 )
@@ -1050,7 +1083,8 @@ private fun CommentRow(
                 style = MaterialTheme.typography.labelLarge,
                 fontFamily = ChakraPetch,
                 fontWeight = FontWeight.Bold,
-                color = if (mine) IronvellumColors.SovereignGold else IronvellumColors.EmeraldBright,
+                // Names read in ink, like every other name in the app: gold is kept for what was earned.
+                color = IronvellumColors.Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier

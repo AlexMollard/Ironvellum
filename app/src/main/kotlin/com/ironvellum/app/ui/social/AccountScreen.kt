@@ -589,7 +589,7 @@ fun AccountScreen(
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-    // The panels sit in the middle of what the title leaves, so a short sign-in form does not hang off the top of an empty page.
+    // The panels start right under the title: centred, a short form left a blank band above the first line.
     val panelsMin = maxHeight - 100.dp
     Column(
         Modifier
@@ -601,7 +601,8 @@ fun AccountScreen(
         Spacer(Modifier.height(if (pushed) 8.dp else 12.dp))
         AccountTitle(pushed, onBack)
 
-        Column(Modifier.fillMaxWidth().heightIn(min = panelsMin), verticalArrangement = Arrangement.Center) {
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().heightIn(min = panelsMin), verticalArrangement = Arrangement.Top) {
         when {
             !cloudConfigured -> NotConfiguredPanel()
             ui.busy && ui.account == null -> BusyPanel(Lines.linking)
@@ -876,8 +877,16 @@ internal fun AuthPanels(
         )
     }
     Spacer(Modifier.height(8.dp))
-    // Which form this is, and the way to the other one: a link, not a switch.
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    // Most lifters here have no account yet, so from sign-in the way to make one is a full second button.
+    if (mode == AuthMode.SIGN_IN) {
+        IronvellumButton(
+            label = stringResource(R.string.acct_mode_signup_link),
+            onClick = { mode = AuthMode.SIGN_UP },
+            modifier = Modifier.fillMaxWidth(),
+            quiet = true,
+        )
+    } else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Which form this is, and the way back: a link, not a switch.
         SocialRefreshLink(
             label = when (mode) {
                 AuthMode.SIGN_IN -> stringResource(R.string.acct_mode_signup_link)

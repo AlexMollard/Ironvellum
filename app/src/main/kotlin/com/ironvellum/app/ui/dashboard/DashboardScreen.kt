@@ -72,7 +72,6 @@ import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -1656,7 +1655,7 @@ private fun ExerciseLine(line: List<DayRow>, height: Dp?, divider: Boolean, gutt
 /** What a [row] needs in a half-width cell: its check, name, mini bar and sets text, so a pair only forms when both fit. */
 private fun halfCellNeeds(row: DayRow, gutter: Boolean, measurer: TextMeasurer, nameStyle: ComposeTextStyle, valueStyle: ComposeTextStyle, density: Density): Int = with(density) {
     fun textWidth(text: String, style: ComposeTextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
-    var needs = textWidth(row.name, nameStyle) + 8.dp.roundToPx() + textWidth(row.was?.let { "$it ${row.value}" } ?: row.value, valueStyle)
+    var needs = textWidth(row.name, nameStyle) + 8.dp.roundToPx() + textWidth(row.value, valueStyle)
     if (gutter) needs += HALF_CHECK_SLOT.roundToPx()
     if (row.partly) {
         val segments = row.total.coerceAtMost(MINI_BAR_SEGMENTS)
@@ -1713,20 +1712,16 @@ private fun ExerciseCell(row: DayRow, checkSlot: Dp, modifier: Modifier, onClick
                 Text(tag.muscle.label, style = MaterialTheme.typography.labelSmall, color = IronvellumColors.Caution, maxLines = 1)
             }
         }
-        Text(
-            row.was?.let { was ->
-                buildAnnotatedString {
-                    append(row.value.substring(0, row.wasAt))
-                    withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = IronvellumColors.InkMuted)) { append(was) }
-                    append(' ')
-                    withStyle(SpanStyle(color = IronvellumColors.Caution)) { append(row.value.substring(row.wasAt)) }
-                }
-            } ?: AnnotatedString(row.value),
-            style = MaterialTheme.typography.labelMedium,
-            color = IronvellumColors.InkMuted,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 8.dp),
-        )
+        val was = row.was
+        if (was == null) {
+            Text(row.value, style = MaterialTheme.typography.labelMedium, color = IronvellumColors.InkMuted, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+        } else {
+            // A deload's figure in ink, what it replaced under it: no strikethrough to decode, no warning colour.
+            Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
+                Text(row.value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = IronvellumColors.Ink, maxLines = 1)
+                Text(stringResource(R.string.today_deload_was, was), style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -1862,6 +1857,6 @@ internal fun DeloadWeekTag(modifier: Modifier = Modifier) {
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.5.sp,
         color = IronvellumColors.Abyss,
-        modifier = modifier.background(IronvellumColors.Caution).padding(horizontal = 6.dp, vertical = 3.dp),
+        modifier = modifier.background(IronvellumColors.Lighter).padding(horizontal = 6.dp, vertical = 3.dp),
     )
 }

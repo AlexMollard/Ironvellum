@@ -1,5 +1,6 @@
 package com.ironvellum.app.ui.dashboard
 
+import com.ironvellum.app.data.Units
 import com.ironvellum.app.domain.Exercise
 import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.HouseEffects
@@ -59,16 +60,18 @@ class TodayStateTest {
             listOf(deloadSquat, dip),
             deloaded = mapOf(5L to deloadSquat.copy(targetWeightKg = 22.5), 6L to dip.copy(targetSets = 3)),
         )
-        assertEquals("a lighter load strikes the old one in place", "25", light[0].was)
+        assertEquals("a lighter load keeps the old one, with its unit, to read as was", Units.withUnit(25.0, "Back squat"), light[0].was)
         assertTrue(light[0].value.startsWith("3×10 · ") || light[0].value.startsWith("3 × 10 · "))
-        assertEquals(light[0].value.indexOf("22.5"), light[0].wasAt)
-        assertEquals("a lift with no load strikes its old set count first", "4", light[1].was)
-        assertEquals(0, light[1].wasAt)
+        assertEquals("a lift with no load keeps its old figure whole", plannedRows(listOf(dip)).single().value, light[1].was)
         assertEquals(3, light[1].total)
-        assertNull("no deload, nothing struck", plannedRows(listOf(dip)).single().was)
+        assertFalse("a row with a was line takes a line of its own", fitsHalfLine(light[1]))
+        assertNull("no deload, nothing replaced", plannedRows(listOf(dip)).single().was)
 
         val rows = plannedRows(listOf(PresetEntry(exerciseId = 1, exerciseName = "Back squat", targetSets = 3, targetReps = 7)))
         assertEquals(listOf(DayRow("Back squat", "3 × 7", 0, 3, false, exerciseId = 1, modifiers = "")), rows)
+        val loaded = plannedRows(listOf(PresetEntry(exerciseId = 1, exerciseName = "Back squat", targetSets = 2, targetReps = 5, targetWeightKg = 40.0))).single()
+        assertEquals("a loaded lift shows its load", "2 × 5 · " + Units.withUnit(40.0, "Back squat"), loaded.value)
+        assertFalse("with its load it takes a line of its own", fitsHalfLine(loaded))
     }
 
     @Test
