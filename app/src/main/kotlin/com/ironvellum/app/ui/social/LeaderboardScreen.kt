@@ -26,8 +26,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -477,14 +479,30 @@ internal fun BoardContent(
                 .verticalScroll(rememberScrollState()),
         ) {
             if (kind == BoardKind.Training) {
-                ListRow(
-                    label = stringResource(R.string.acct_ranked_by_label),
-                    value = metric.label,
-                    onClickLabel = stringResource(R.string.acct_ranked_by_change_description),
-                    onClick = { pickingMetric = true },
-                )
+                // The caveats behind the ranking wait behind an info button instead of sitting above every board.
+                var explaining by rememberSaveable { mutableStateOf(false) }
+                val rankedBy = stringResource(R.string.acct_ranked_by_label)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ListRow(
+                        label = rankedBy,
+                        value = metric.label,
+                        onClickLabel = stringResource(R.string.acct_ranked_by_change_description),
+                        onClick = { pickingMetric = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (metric == BoardMetric.WorkoutXp) {
+                        IconButton(onClick = { explaining = !explaining }, modifier = Modifier.size(48.dp)) {
+                            Icon(
+                                Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.session_info_description, rankedBy),
+                                tint = IronvellumColors.InkMuted,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
                 InkDivider()
-                if (metric == BoardMetric.WorkoutXp) {
+                if (metric == BoardMetric.WorkoutXp && explaining) {
                     Text(
                         UiText.themed(R.string.acct_workout_xp_caption, R.string.acct_workout_xp_caption__t).asString(),
                         style = MaterialTheme.typography.bodySmall,

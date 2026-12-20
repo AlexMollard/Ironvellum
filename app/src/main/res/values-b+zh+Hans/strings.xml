@@ -4595,8 +4595,8 @@
     <string name="acct_unavailable">此版本不支持云功能。</string>
     <string name="acct_intro">好友可以查看你完成的训练，并通过点赞和评论回应。小组共享每周目标，排行榜展示所有人的排名。</string>
     <string name="acct_intro__t">盟友可以查看你封存的试炼，并献上敬意与评注。结社共享每周目标，清算排定众人的席位。</string>
-    <string name="acct_signin_optional">可选：不登录账户也能使用其他功能。登录后可备份训练、添加好友、加入小组并登上排行榜。</string>
-    <string name="acct_signin_optional__t">可选：不登录账户也能使用其他功能。登录后可备份试炼、添加盟友、加入结社并在清算中占据一席。</string>
+    <string name="acct_signin_optional">可选：不登录账户也能使用其他功能。登录还会备份你的训练。</string>
+    <string name="acct_signin_optional__t">可选：不登录账户也能使用其他功能。登录还会备份你的试炼。</string>
     <string name="acct_reset_title">重置密码</string>
     <string name="acct_auth_failed_signin">登录失败：%1$s</string>
     <string name="acct_auth_failed_signup">注册失败：%1$s</string>

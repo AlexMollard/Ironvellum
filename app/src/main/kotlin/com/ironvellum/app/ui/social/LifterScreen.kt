@@ -58,7 +58,6 @@ import com.ironvellum.app.domain.Titles
 import com.ironvellum.app.ui.components.SectionHeader
 import com.ironvellum.app.ui.components.IronvellumButton
 import com.ironvellum.app.ui.components.InkDivider
-import com.ironvellum.app.ui.components.InkPanel
 import com.ironvellum.app.ui.components.ListRow
 import com.ironvellum.app.ui.components.SettingsSwitchRow
 import com.ironvellum.app.ui.components.TapRow
@@ -430,8 +429,10 @@ internal fun LifterScreen(
                 )
                 Spacer(Modifier.height(14.dp))
 
-                // The one strength chart; TrendChart marks the peak gold on its own.
-                InkPanel(Modifier.fillMaxWidth()) {
+                // The one strength chart, on the page between rules rather than in a box; TrendChart marks the peak gold on its own.
+                InkDivider()
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.lifter_strength_title),

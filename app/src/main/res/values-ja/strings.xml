@@ -4595,8 +4595,8 @@
     <string name="acct_unavailable">このビルドではクラウド機能を利用できません。</string>
     <string name="acct_intro">フレンドは終了したワークアウトを見て、称賛やコメントを送れます。グループでは週間目標を共有し、ランキングでは全員の順位を確認できます。</string>
     <string name="acct_intro__t">味方は封じた試練を見て、貢や言を送れます。結社では週間目標を共有し、審判では皆の位が定まります。</string>
-    <string name="acct_signin_optional">任意: アカウントがなくても他の機能を使えます。サインインすると、ワークアウトのバックアップ、フレンドの追加、グループへの参加、ランキングへの掲載ができます。</string>
-    <string name="acct_signin_optional__t">任意: アカウントがなくても他の機能を使えます。サインインすると、試練をバックアップし、味方を加え、結社に加わり、審判に名を連ねられます。</string>
+    <string name="acct_signin_optional">任意: アカウントがなくても他の機能を使えます。サインインすると、ワークアウトもバックアップされます。</string>
+    <string name="acct_signin_optional__t">任意: アカウントがなくても他の機能を使えます。サインインすると、試練もバックアップされます。</string>
     <string name="acct_reset_title">パスワードをリセット</string>
     <string name="acct_auth_failed_signin">サインインに失敗しました: %1$s</string>
     <string name="acct_auth_failed_signup">アカウント作成に失敗しました: %1$s</string>

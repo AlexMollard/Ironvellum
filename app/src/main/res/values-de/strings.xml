@@ -4890,8 +4890,8 @@
     <string name="acct_unavailable">Cloud-Funktionen sind in dieser Version nicht verfügbar.</string>
     <string name="acct_intro">Freunde sehen deine abgeschlossenen Trainings und antworten mit Anerkennung und Kommentaren. Gruppen teilen ein Wochenziel und die Rangliste ordnet alle ein.</string>
     <string name="acct_intro__t">Verbündete sehen deine besiegelten Prüfungen und antworten mit Tribut und Bemerkungen. Bünde teilen ein Wochenziel, und die Abrechnung weist allen ihren Platz.</string>
-    <string name="acct_signin_optional">Optional: Alles andere funktioniert ohne Konto. Melde dich an, um Trainings zu sichern, Freunde hinzuzufügen, einer Gruppe beizutreten und in der Rangliste zu erscheinen.</string>
-    <string name="acct_signin_optional__t">Optional: Alles andere funktioniert ohne Konto. Melde dich an, um Prüfungen zu sichern, Verbündete zu finden, einem Bund beizutreten und in der Abrechnung zu stehen.</string>
+    <string name="acct_signin_optional">Optional: Alles andere funktioniert ohne Konto. Mit der Anmeldung werden auch deine Trainings gesichert.</string>
+    <string name="acct_signin_optional__t">Optional: Alles andere funktioniert ohne Konto. Mit der Anmeldung werden auch deine Prüfungen gesichert.</string>
     <string name="acct_reset_title">Passwort zurücksetzen</string>
     <string name="acct_auth_failed_signin">Anmeldung fehlgeschlagen: %1$s</string>
     <string name="acct_auth_failed_signup">Registrierung fehlgeschlagen: %1$s</string>

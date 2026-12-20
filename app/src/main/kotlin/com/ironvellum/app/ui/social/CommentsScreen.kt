@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -1067,6 +1068,8 @@ private fun CommentRow(
                 maxLines = 1,
             )
           }
+            // A comment nobody reacted to keeps the plus up here, so it adds no row of its own.
+            if (reactors.isEmpty() && myUserId != null) AddReactionMenu(null) { onReact(it) }
             if (canReport || canDelete) {
                 // One quiet menu per comment instead of a text action on every row.
                 var open by remember { mutableStateOf(false) }
@@ -1093,9 +1096,9 @@ private fun CommentRow(
             comment.body,
             style = MaterialTheme.typography.bodyMedium,
             color = IronvellumColors.Ink,
-            modifier = Modifier.padding(bottom = if (reactors.isEmpty() && myUserId == null) 14.dp else 0.dp, end = 8.dp),
+            modifier = Modifier.padding(bottom = if (reactors.isEmpty()) 14.dp else 0.dp, end = 8.dp),
         )
-        if (reactors.isNotEmpty() || myUserId != null) {
+        if (reactors.isNotEmpty()) {
             CommentReactionsLine(reactors, myUserId, onReact, onWho = { showWho = true })
         }
         }
@@ -1121,7 +1124,8 @@ private fun CommentReactionsLine(
     onWho: () -> Unit,
 ) {
     val mine = reactors.firstOrNull { it.userId == myUserId }?.reaction
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Each chip carries 8dp of padding; pull the line left so the first glyph lines up with the text above.
+    Row(Modifier.offset(x = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
         Reaction.entries.forEach { reaction ->
             val count = reactors.count { it.reaction == reaction }
             if (count == 0) return@forEach
@@ -1153,28 +1157,32 @@ private fun CommentReactionsLine(
                 )
             }
         }
-        if (myUserId != null) {
-            var open by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        Icons.Outlined.AddReaction,
-                        contentDescription = stringResource(R.string.comment_reaction_add),
-                        tint = IronvellumColors.InkMuted,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    Row(Modifier.padding(horizontal = 4.dp)) {
-                        Reaction.entries.forEach { reaction ->
-                            IconButton(onClick = { open = false; onReact(if (mine == reaction) null else reaction) }, modifier = Modifier.size(48.dp)) {
-                                Icon(
-                                    reaction.glyph(),
-                                    contentDescription = reaction.displayName(),
-                                    tint = if (mine == reaction) IronvellumColors.EmeraldText else IronvellumColors.Ink,
-                                )
-                            }
-                        }
+        if (myUserId != null) AddReactionMenu(mine, onReact)
+    }
+}
+
+/** The plus that opens the three reactions to pick from. */
+@Composable
+private fun AddReactionMenu(mine: Reaction?, onReact: (Reaction?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+            Icon(
+                Icons.Outlined.AddReaction,
+                contentDescription = stringResource(R.string.comment_reaction_add),
+                tint = IronvellumColors.InkMuted,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Row(Modifier.padding(horizontal = 4.dp)) {
+                Reaction.entries.forEach { reaction ->
+                    IconButton(onClick = { open = false; onReact(if (mine == reaction) null else reaction) }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            reaction.glyph(),
+                            contentDescription = reaction.displayName(),
+                            tint = if (mine == reaction) IronvellumColors.EmeraldText else IronvellumColors.Ink,
+                        )
                     }
                 }
             }

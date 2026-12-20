@@ -5185,8 +5185,8 @@
     <string name="acct_unavailable">Os recursos de nuvem não estão disponíveis nesta versão.</string>
     <string name="acct_intro">Amigos veem seus treinos finalizados e respondem com elogios e comentários. Grupos compartilham uma meta semanal, e o ranking classifica todos.</string>
     <string name="acct_intro__t">Aliados veem suas provas seladas e respondem com tributos e observações. Círculos compartilham uma meta semanal, e o Acerto classifica todos.</string>
-    <string name="acct_signin_optional">Opcional: todo o resto funciona sem conta. Entre para salvar seus treinos, adicionar amigos, participar de um grupo e aparecer no ranking.</string>
-    <string name="acct_signin_optional__t">Opcional: todo o resto funciona sem conta. Entre para guardar suas provas, adicionar aliados, juntar-se a um círculo e tomar seu posto no Acerto.</string>
+    <string name="acct_signin_optional">Opcional: todo o resto funciona sem conta. Entrar também salva seus treinos.</string>
+    <string name="acct_signin_optional__t">Opcional: todo o resto funciona sem conta. Entrar também guarda suas provas.</string>
     <string name="acct_reset_title">Redefinir senha</string>
     <string name="acct_auth_failed_signin">Falha ao entrar: %1$s</string>
     <string name="acct_auth_failed_signup">Falha ao criar conta: %1$s</string>

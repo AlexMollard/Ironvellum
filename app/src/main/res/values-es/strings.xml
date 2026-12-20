@@ -5185,8 +5185,8 @@
     <string name="acct_unavailable">Las funciones de nube no están disponibles en esta versión.</string>
     <string name="acct_intro">Tus amigos ven tus entrenos terminados y responden con felicitaciones y comentarios. Los grupos comparten un objetivo semanal y la clasificación ordena a todos.</string>
     <string name="acct_intro__t">Tus aliados contemplan tus pruebas selladas y responden con tributos y observaciones. Los círculos comparten una meta semanal y el Ajusticiamiento ordena a todos.</string>
-    <string name="acct_signin_optional">Opcional: todo lo demás funciona sin cuenta. Inicia sesión para guardar tus entrenos, añadir amigos, unirte a un grupo y aparecer en la clasificación.</string>
-    <string name="acct_signin_optional__t">Opcional: todo lo demás funciona sin cuenta. Inicia sesión para respaldar tus pruebas, sumar aliados, unirte a un círculo y figurar en el Ajusticiamiento.</string>
+    <string name="acct_signin_optional">Opcional: todo lo demás funciona sin cuenta. Iniciar sesión también guarda tus entrenos.</string>
+    <string name="acct_signin_optional__t">Opcional: todo lo demás funciona sin cuenta. Iniciar sesión también respalda tus pruebas.</string>
     <string name="acct_reset_title">Restablecer contraseña</string>
     <string name="acct_auth_failed_signin">Falló el inicio de sesión: %1$s</string>
     <string name="acct_auth_failed_signup">Falló el registro: %1$s</string>

@@ -5874,8 +5874,8 @@
     <!-- Two sentences shown above the sign-in form: what the tab gives. -->
     <string name="acct_intro">Friends see your finished workouts and answer with kudos and comments. Groups share a weekly goal, and the leaderboard ranks everyone.</string>
     <string name="acct_intro__t">Allies see your sealed trials and answer with tributes and remarks. Circles share a weekly goal, and the reckoning ranks everyone.</string>
-    <string name="acct_signin_optional">Optional: everything else works without an account. Sign in to back up your workouts, add friends, join a group and appear on the leaderboard.</string>
-    <string name="acct_signin_optional__t">Optional: everything else works without an account. Sign in to back up your trials, add allies, join a circle and stand in the Reckoning.</string>
+    <string name="acct_signin_optional">Optional: everything else works without an account. Signing in also backs up your workouts.</string>
+    <string name="acct_signin_optional__t">Optional: everything else works without an account. Signing in also backs up your trials.</string>
     <string name="acct_reset_title">Reset your password</string>
     <!-- Error under the form after the server refused. %1$s is the reason, a full sentence. -->
     <string name="acct_auth_failed_signin">Sign-in failed: %1$s</string>

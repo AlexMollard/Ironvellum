@@ -719,7 +719,7 @@ private fun FeedCard(
                 CountButton(
                     icon = Icons.Outlined.ChatBubbleOutline,
                     iconDescription = Words.remark.cpl,
-                    count = entry.commentCount,
+                    count = entry.commentCount.takeIf { it > 0 },
                     lit = false,
                     onClick = { onOpenComments(entry) },
                 )
@@ -819,7 +819,8 @@ private fun ReactionChoices(current: Reaction?, counts: Map<Reaction, Int>?, onP
             CountButton(
                 icon = reaction.glyph(),
                 iconDescription = reaction.displayName(),
-                count = counts?.let { it[reaction] ?: 0 },
+                // A zero is noise: the bare glyph is still the tap target.
+                count = counts?.get(reaction)?.takeIf { it > 0 },
                 lit = selected,
                 selected = selected,
                 // Tapping the lit reaction again takes it back, so there is no separate remove link.

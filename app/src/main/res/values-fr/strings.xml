@@ -5185,8 +5185,8 @@
     <string name="acct_unavailable">Les fonctions cloud ne sont pas disponibles dans cette version.</string>
     <string name="acct_intro">Tes amis voient tes séances terminées et y répondent avec des félicitations et des commentaires. Les groupes partagent un objectif hebdo et le classement classe tout le monde.</string>
     <string name="acct_intro__t">Tes alliés voient tes épreuves scellées et y répondent avec des hommages et des remarques. Les cercles partagent un objectif hebdo et le Jugement classe tout le monde.</string>
-    <string name="acct_signin_optional">Facultatif : tout le reste fonctionne sans compte. Connecte-toi pour sauvegarder tes séances, ajouter des amis, rejoindre un groupe et apparaître dans le classement.</string>
-    <string name="acct_signin_optional__t">Facultatif : tout le reste fonctionne sans compte. Connecte-toi pour sauvegarder tes épreuves, ajouter des alliés, rejoindre un cercle et figurer dans le Jugement.</string>
+    <string name="acct_signin_optional">Facultatif : tout le reste fonctionne sans compte. Se connecter sauvegarde aussi tes séances.</string>
+    <string name="acct_signin_optional__t">Facultatif : tout le reste fonctionne sans compte. Se connecter sauvegarde aussi tes épreuves.</string>
     <string name="acct_reset_title">Réinitialise ton mot de passe</string>
     <string name="acct_auth_failed_signin">Échec de la connexion : %1$s</string>
     <string name="acct_auth_failed_signup">Échec de la création du compte : %1$s</string>

@@ -43,7 +43,6 @@ import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.theme.ChakraPetch
 import com.ironvellum.app.ui.theme.IronvellumColors
 import com.ironvellum.app.ui.theme.IronvellumTracking
-import com.ironvellum.app.ui.theme.inkBorder
 import androidx.compose.ui.platform.ClipEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -111,7 +110,6 @@ fun ShareCardDialog(
                         .fillMaxWidth()
                         .heightIn(max = 320.dp)
                         .background(IronvellumColors.Vault, MaterialTheme.shapes.medium)
-                        .inkBorder(IronvellumColors.Rune, MaterialTheme.shapes.medium, 1.dp)
                         .verticalScroll(rememberScrollState())
                         .padding(10.dp),
                 )

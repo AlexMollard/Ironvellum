@@ -4595,8 +4595,8 @@
     <string name="acct_unavailable">이 빌드에서는 클라우드 기능을 사용할 수 없어요.</string>
     <string name="acct_intro">친구가 내가 마친 운동을 보고 추천과 댓글로 응원해 줘요. 그룹은 주간 목표를 함께하고, 랭킹에서는 모두의 순위를 매겨요.</string>
     <string name="acct_intro__t">동맹이 내가 봉인한 시련을 보고 공물과 언급으로 화답해요. 결사는 주간 목표를 함께하고, 심판에서는 모두의 순위를 매겨요.</string>
-    <string name="acct_signin_optional">선택 사항이에요. 계정 없이도 다른 기능은 모두 쓸 수 있어요. 로그인하면 운동을 백업하고, 친구를 추가하고, 그룹에 참여하고, 랭킹에 오를 수 있어요.</string>
-    <string name="acct_signin_optional__t">선택 사항이에요. 계정 없이도 다른 기능은 모두 쓸 수 있어요. 로그인하면 시련을 백업하고, 동맹을 맺고, 결사에 합류하고, 심판대에 설 수 있어요.</string>
+    <string name="acct_signin_optional">선택 사항이에요. 계정 없이도 다른 기능은 모두 쓸 수 있어요. 로그인하면 운동도 백업돼요.</string>
+    <string name="acct_signin_optional__t">선택 사항이에요. 계정 없이도 다른 기능은 모두 쓸 수 있어요. 로그인하면 시련도 백업돼요.</string>
     <string name="acct_reset_title">비밀번호 재설정</string>
     <string name="acct_auth_failed_signin">로그인 실패: %1$s</string>
     <string name="acct_auth_failed_signup">가입 실패: %1$s</string>
