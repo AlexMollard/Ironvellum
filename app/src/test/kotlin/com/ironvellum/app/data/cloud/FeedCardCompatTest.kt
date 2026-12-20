@@ -37,7 +37,7 @@ class FeedCardCompatTest {
 
         val friend = decode<FriendSessionDto>(
             """{"id":"s1","label":"Pull","title":"","note":"","completed_at":"2026-10-28T09:00:00Z",
-                "xp_awarded":120,"strength_score":80,"session_sets":[{"count":12}],"feed_card":{"v":1}}""",
+                "xp_awarded":120,"strength_score":80,"session_sets":[{"exercise_name":"Pull-up","exercise_position":0,"done":true}],"feed_card":{"v":1}}""",
         )
         assertEquals("Pull", friend.label)
 
@@ -46,6 +46,17 @@ class FeedCardCompatTest {
                 "xp_awarded":120,"strength_score":80,"feed_card":{"v":1,"hardSets":9}}""",
         )
         assertEquals("u1", ally.userId)
+    }
+
+    @Test
+    fun `the lead movement is the first finished one by position then name`() {
+        val rows = listOf(
+            FriendSetRow("Row", 1, true), FriendSetRow("Squat", 0, false), FriendSetRow("Pull-up", 0, true),
+            FriendSetRow("Curl", null, true), FriendSetRow("Pull-up", 0, true),
+        )
+        assertEquals("Pull-up", leadMovement(rows))
+        assertEquals(null, leadMovement(listOf(FriendSetRow("Squat", 0, false))))
+        assertEquals(null, leadMovement(emptyList()))
     }
 
     @Test

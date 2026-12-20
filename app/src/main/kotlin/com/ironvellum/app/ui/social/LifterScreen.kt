@@ -7,6 +7,8 @@ import com.ironvellum.app.data.Words
 import com.ironvellum.app.data.reasonText
 import com.ironvellum.app.domain.UiText
 import com.ironvellum.app.ui.asString
+import com.ironvellum.app.domain.ExerciseArtIndex
+import com.ironvellum.app.ui.components.ExerciseDrawing
 import com.ironvellum.app.ui.components.PushedHeader
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -475,6 +477,7 @@ internal fun LifterScreen(
                 SectionHeader(UiText.themed(R.string.lifter_recent_header, R.string.lifter_recent_header__t).asString(), topPadding = 20.dp)
                 // Bounded at the source: CloudSync.friendSessions fetches at
                 // most 20 rows, so this plain Column never composes more.
+                val anyArt = ui.sessions.any { s -> s.leadMovement?.let { ExerciseArtIndex.forName(it) } != null }
                 ui.sessions.forEach { session ->
                     val headline = session.title.ifBlank { session.label }.ifBlank { Words.trial.c }
                     val subline = buildList {
@@ -483,9 +486,16 @@ internal fun LifterScreen(
                         add(stringResource(R.string.lifter_str_figure, session.strengthScore))
                         if (session.editedAtMs != null) add(stringResource(R.string.lifter_amended))
                     }.joinToString(" · ")
+                    val art = session.leadMovement?.let { ExerciseArtIndex.forName(it) }
                     ListRow(
                         label = headline,
                         subline = subline,
+                        // A row without a drawing keeps the slot, so the titles still line up down the list.
+                        leading = if (anyArt) {
+                            { if (art != null) ExerciseDrawing(art, Modifier.size(40.dp)) else Spacer(Modifier.size(40.dp)) }
+                        } else {
+                            null
+                        },
                         value = stringResource(R.string.lifter_xp_gain, grouped(session.xpAwarded.toLong())),
                         valueColor = IronvellumColors.SovereignGold,
                         onClickLabel = Words.openTrial.c,

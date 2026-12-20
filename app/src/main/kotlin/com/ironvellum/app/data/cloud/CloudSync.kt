@@ -1414,7 +1414,7 @@ class CloudSync private constructor(
     suspend fun friendSessions(userId: String, limit: Int = 20): Result<List<FriendSession>> {
         val client = pushClientOverride ?: Cloud.requireConfigured.getOrElse { return failure(it) }
         return runCatching {
-            client.postgrest.from("sessions").select(Columns.raw("*, session_sets(count)")) {
+            client.postgrest.from("sessions").select(Columns.raw("*, session_sets(exercise_name,exercise_position,done)")) {
                 // NULL comparison in SQL filters out uncompleted sessions.
                 // Scoped to this lifter — without the user_id term the filter
                 // returned EVERY visible lifter's sessions under the tapped
@@ -1440,8 +1440,10 @@ class CloudSync private constructor(
                     completedAtMs = dto.completedAt?.let { Instant.parse(it).toEpochMilli() },
                     xpAwarded = dto.xpAwarded,
                     strengthScore = dto.strengthScore,
-                    sets = dto.setCounts.sumOf { it.count }.toInt(),
+                    sets = dto.setRows.size,
                     editedAtMs = dto.editedAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() },
+                    // The feed names a workout's first movement the same way: by position, then name.
+                    leadMovement = leadMovement(dto.setRows),
                 )
             }
         }.recoverCatching { error ->

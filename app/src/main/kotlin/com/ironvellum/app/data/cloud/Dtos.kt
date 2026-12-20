@@ -375,8 +375,9 @@ data class FriendSessionDto(
     @SerialName("completed_at") val completedAt: String?,
     @SerialName("xp_awarded") val xpAwarded: Int,
     @SerialName("strength_score") val strengthScore: Int,
-    // PostgREST embed: "*, session_sets(count)" — decode-only, never sent.
-    @SerialName("session_sets") val setCounts: List<SetCountRow> = emptyList(),
+    // PostgREST embed: "*, session_sets(exercise_name,exercise_position,done)" — decode-only, never sent.
+    // One row per set, so the set count and the lead movement both come from this one read.
+    @SerialName("session_sets") val setRows: List<FriendSetRow> = emptyList(),
     // Defaulted: a backend without the column still decodes.
     @SerialName("edited_at") val editedAt: String? = null,
 )
@@ -508,9 +509,19 @@ data class FeedEntryDto(
     )
 }
 
+/** The first finished movement, by position then name: the order the feed lists a workout's movements in. */
+internal fun leadMovement(rows: List<FriendSetRow>): String? =
+    rows.filter { it.done && it.exerciseName.isNotBlank() }
+        .groupBy { it.exerciseName }
+        .minWithOrNull(compareBy({ g -> g.value.minOf { it.exercisePosition ?: Int.MAX_VALUE } }, { it.key }))
+        ?.key
+
+/** The two columns of a set that a lifter's record needs: which movement, and where in the workout. */
 @Serializable
-data class SetCountRow(
-    @SerialName("count") val count: Long = 0,
+data class FriendSetRow(
+    @SerialName("exercise_name") val exerciseName: String = "",
+    @SerialName("exercise_position") val exercisePosition: Int? = null,
+    @SerialName("done") val done: Boolean = true,
 )
 
 data class LeaderboardRow(
@@ -925,6 +936,8 @@ data class FriendSession(
     val sets: Int,
     /** When the owner amended the workout; null when never amended. */
     val editedAtMs: Long? = null,
+    /** The first movement done, for its drawing; null when the workout has no finished set. */
+    val leadMovement: String? = null,
 )
 
 /** The name shown for a lifter whose profile is hidden from the caller, in the current mode and language. */
