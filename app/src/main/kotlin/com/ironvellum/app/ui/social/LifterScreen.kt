@@ -291,36 +291,41 @@ internal fun LifterScreen(
     ) {
         Spacer(Modifier.height(18.dp))
 
+        // The rare, heavy actions live behind one quiet menu instead of a list under the record.
+        var menuOpen by remember { mutableStateOf(false) }
         PushedHeader(Words.folio.c, onBack, actions = {
             if (canManage) {
-                // The rare, heavy actions live behind one quiet menu instead of a list under the record.
-                var open by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.session_menu_description, resolvedName.ifBlank { Words.lifter.u }),
-                            tint = IronvellumColors.InkMuted,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        if (ui.allyState == AllyState.Ally) DropdownMenuItem(
-                            text = { Text(UiText.themed(R.string.lifter_remove_ally_label, R.string.lifter_remove_ally_label__t).asString()) },
-                            onClick = { open = false; if (!ui.actionBusy) confirmRemove = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.lifter_block_label), color = IronvellumColors.DangerRed) },
-                            onClick = { open = false; if (!ui.actionBusy) confirmBlock = true },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.lifter_report_label), color = IronvellumColors.DangerRed) },
-                            onClick = { open = false; if (!ui.actionBusy) reporting = true },
-                        )
-                    }
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.session_menu_description, resolvedName.ifBlank { Words.lifter.u }),
+                        tint = IronvellumColors.InkMuted,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         })
+        // Anchored to the right edge of the page, just under the header, so the menu hangs from the screen's
+        // margin instead of floating over the name beside the button.
+        Box(Modifier.fillMaxWidth().height(0.dp), contentAlignment = Alignment.TopEnd) {
+          // A zero-size anchor at the margin: the menu cannot start there, so it opens leftwards from it.
+          Box(Modifier.size(0.dp)) {
+            DropdownMenu(expanded = menuOpen && canManage, onDismissRequest = { menuOpen = false }) {
+                if (ui.allyState == AllyState.Ally) DropdownMenuItem(
+                    text = { Text(UiText.themed(R.string.lifter_remove_ally_label, R.string.lifter_remove_ally_label__t).asString()) },
+                    onClick = { menuOpen = false; if (!ui.actionBusy) confirmRemove = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.lifter_block_label), color = IronvellumColors.DangerRed) },
+                    onClick = { menuOpen = false; if (!ui.actionBusy) confirmBlock = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.lifter_report_label), color = IronvellumColors.DangerRed) },
+                    onClick = { menuOpen = false; if (!ui.actionBusy) reporting = true },
+                )
+            }
+          }
+        }
         // The ally state sits beside the name: the one offer ("Add ally") is a chip, the
         // settled states are InkMuted text so they never read as a button. Unknown until the
         // friends read answers: nothing is shown, never a premature offer.
