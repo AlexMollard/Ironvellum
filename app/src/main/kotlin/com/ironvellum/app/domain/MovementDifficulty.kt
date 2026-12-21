@@ -1,7 +1,6 @@
 package com.ironvellum.app.domain
 
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  * How hard one rep of a movement is, and whether it is counted or timed.
@@ -15,9 +14,9 @@ import kotlin.math.sqrt
  * inventing a name.
  *
  * This resolves the shortcut StrengthIndex flagged ("revisit per-movement
- * coefficients"). Both scoring currencies now read the tier from here — XP at
- * full [intensity], strength at the damped [strengthWeight] — so the two can
- * never price the same movement differently again.
+ * coefficients"). XP reads the tier at full [intensity]; the strength score
+ * reads [Standards] instead, and falls back to the tier only for a movement no
+ * standard covers.
  */
 object MovementDifficulty {
 
@@ -323,21 +322,6 @@ object MovementDifficulty {
         if (rawUnits <= FULL_VALUE_REPS) return rawUnits.coerceAtLeast(0.0)
         return FULL_VALUE_REPS + (rawUnits - FULL_VALUE_REPS) * TAPERED_RATE
     }
-
-    /**
-     * The weight [StrengthIndex] gives a movement, damped to the square root
-     * of its XP intensity: tier I x1, II x1.41, III x2, IV x2.83, V x4.
-     *
-     * The damping is deliberate. The strength index is a body-scaled LOAD
-     * figure — the bodyweight^0.67 term is its spine, and full 2^(tier-1)
-     * weighting would let the name swamp the load. But with NO weighting at
-     * all, a tier-I bodyweight squat and a tier-V one-arm pull-up scored
-     * identically for the same reps at the same bodyweight, and cheap
-     * volume farmed a summed lifetime leaderboard. sqrt breaks that 42.5-for-
-     * everything tie while keeping the load scaling dominant: the hardest
-     * movement caps at four times the easiest.
-     */
-    fun strengthWeight(exerciseName: String): Double = sqrt(intensity(exerciseName))
 
     /** Rep-equivalents for a hold of [seconds]. */
     fun holdRepEquivalents(seconds: Int): Double =

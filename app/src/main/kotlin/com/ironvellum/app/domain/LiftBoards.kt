@@ -108,39 +108,20 @@ object LiftBoards {
     private val BODYWEIGHT_LIFTS = setOf(Lift.PULL_UP, Lift.DIP)
 
     /**
-     * Tier floors as multiples of bodyweight for the estimated 1RM, in tier
-     * order (Ash, Bone, Silver, Gold, Umbral) = Strength Level's Beginner,
-     * Novice, Intermediate, Advanced, Elite.
-     *
-     * Source: strengthlevel.com/strength-standards, read 2026-09-30.
-     *  - Squat, bench press, deadlift, shoulder press: the published
-     *    "Bodyweight Ratio" rows, male and female, copied as is.
-     *  - Pull-ups and dips: Strength Level publishes 1RM ADDED load per
-     *    bodyweight. These floors restate it as TOTAL moved load over
-     *    bodyweight (bodyweight + added), because that is what a pull-up
-     *    lifts, taken at the 80 kg male and 60 kg female rows and rounded to
-     *    0.05. Neighbouring rows differ by at most about 0.1.
+     * Tier floors as multiples of bodyweight for the estimated 1RM, in tier order (Ash, Bone, Silver, Gold, Umbral)
+     * = Strength Level's Beginner, Novice, Intermediate, Advanced, Elite. The tables live in [Standards], which the
+     * strength score reads too, so the board and the score cannot disagree about a lift.
      */
-    private val FLOORS_MALE: Map<Lift, List<Double>> = mapOf(
-        Lift.PULL_UP to listOf(0.95, 1.2, 1.4, 1.7, 1.95),
-        Lift.DIP to listOf(1.05, 1.3, 1.65, 2.0, 2.4),
-        Lift.SQUAT to listOf(0.75, 1.25, 1.75, 2.25, 2.75),
-        Lift.BENCH to listOf(0.5, 1.0, 1.25, 1.5, 2.0),
-        Lift.DEADLIFT to listOf(1.0, 1.5, 2.0, 2.5, 3.25),
-        Lift.OVERHEAD_PRESS to listOf(0.35, 0.55, 0.8, 1.05, 1.35),
+    private val TABLES: Map<Lift, Standards.Table> = mapOf(
+        Lift.PULL_UP to Standards.Table.PULL_UP,
+        Lift.DIP to Standards.Table.DIP,
+        Lift.SQUAT to Standards.Table.SQUAT,
+        Lift.BENCH to Standards.Table.BENCH,
+        Lift.DEADLIFT to Standards.Table.DEADLIFT,
+        Lift.OVERHEAD_PRESS to Standards.Table.OVERHEAD_PRESS,
     )
 
-    private val FLOORS_FEMALE: Map<Lift, List<Double>> = mapOf(
-        Lift.PULL_UP to listOf(0.75, 0.95, 1.15, 1.4, 1.65),
-        Lift.DIP to listOf(0.75, 1.0, 1.3, 1.6, 1.95),
-        Lift.SQUAT to listOf(0.5, 0.75, 1.25, 1.75, 2.25),
-        Lift.BENCH to listOf(0.3, 0.5, 0.75, 1.1, 1.45),
-        Lift.DEADLIFT to listOf(0.75, 1.0, 1.5, 2.0, 2.5),
-        Lift.OVERHEAD_PRESS to listOf(0.2, 0.35, 0.5, 0.7, 0.95),
-    )
-
-    private fun floors(lift: Lift, sex: Sex): List<Double> =
-        (if (sex == Sex.FEMALE) FLOORS_FEMALE else FLOORS_MALE).getValue(lift)
+    private fun floors(lift: Lift, sex: Sex): List<Double> = TABLES.getValue(lift).floors(sex).filterNotNull()
 
     /**
      * Step for a bodyweight multiple. Each tier splits at the geometric

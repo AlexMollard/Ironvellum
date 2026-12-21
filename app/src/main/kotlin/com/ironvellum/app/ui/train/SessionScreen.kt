@@ -410,11 +410,12 @@ class SessionViewModel(
         repo.observeHistory(),
         repo.observeStats().map { SetRecords.bodyweightLookup(it) },
         repo.observeExercises(),
-    ) { history, bodyweightAt, catalogue ->
-        // Without the metric a hold scores on its (now zero) reps and can
+        repo.observeSex(),
+    ) { history, bodyweightAt, catalogue, sex ->
+        // Without the catalogue row a hold scores on its (now zero) reps and can
         // never hold a record.
-        val metrics = catalogue.associate { it.id to it.metric }
-        SetRecords.records(history, bodyweightAt, excludeSessionId = sessionId) { metrics[it.exerciseId] }
+        val byId = catalogue.associateBy { it.id }
+        SetRecords.records(history, bodyweightAt, sex, excludeSessionId = sessionId) { byId[it.exerciseId] }
     }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 

@@ -52,15 +52,17 @@ object SetRecords {
      * @param beforeMs when set, only sessions completed (started, if never
      *   completed) strictly before it count: a trial judged as history stood
      *   when it was done, so a later, better trial never takes its record away.
-     * @param metricOf the movement's metric, so a static hold is scored on its
-     *   seconds. Without it a hold records `reps = 0` and can never set a PR.
+     * @param exerciseOf the set's catalogue row: its metric, so a static hold is scored on its seconds, and whether
+     *   the body is part of the load. A set whose row is unknown sets no record.
+     * @param sex the lifter's, whose strength standards score each set.
      */
     fun records(
         history: List<Pair<WorkoutSession, List<SessionSet>>>,
         bodyweightAt: (atMs: Long) -> Double,
+        sex: Sex,
         excludeSessionId: Long? = null,
         beforeMs: Long? = null,
-        metricOf: (SessionSet) -> ExerciseMetric? = { null },
+        exerciseOf: (SessionSet) -> Exercise?,
     ): Map<Pair<String, Int>, Record> {
         val best = mutableMapOf<Pair<String, Int>, Record>()
         // Sessions in chronological order so an equal score keeps the EARLIER
@@ -77,19 +79,20 @@ object SetRecords {
                     // DISTANCE_TIME) is not strength work at any set position:
                     // its figure is an attempt count or a distance, and scoring
                     // it through the strength path fabricates bodyweight-rep
-                    // records. A null metric keeps the legacy path unchanged.
-                    val metric = metricOf(set)
+                    // records. A set whose catalogue row is unknown sets no record.
+                    val exercise = exerciseOf(set) ?: return@forEach
+                    val metric = exercise.metric
                     if (BodyShare.isAssisted(set.exerciseName) &&
                         BodyShare.assistedLoadKg(set.weightKg, bodyweightAt(session.startedAtMs)) == null
                     ) return@forEach
-                    if (metric != null && !metric.isStrength) return@forEach
+                    if (!metric.isStrength) return@forEach
                     // Score with the bodyweight IN FORCE at the session, so a
                     // later weigh-in never re-scores (shrinks/inflates) an
                     // already-earned record.
                     val bodyweight = bodyweightAt(session.startedAtMs)
-                    val hold = MovementDifficulty.isHoldSet(metricOf(set), set.exerciseName, set.modifiers)
+                    val hold = MovementDifficulty.isHoldSet(metric, set.exerciseName, set.modifiers)
                     val figure = if (hold) (set.durationSec ?: set.reps) else set.reps
-                    val setScore = score(set.exerciseName, figure, set.weightKg, bodyweight, hold)
+                    val setScore = score(exercise, set.exerciseName, figure, set.weightKg, bodyweight, hold, sex, set.modifiers)
                     val position = position(set, sets)
                     val key = Variation.liftKey(set.exerciseName, set.modifiers) to position
                     val existing = best[key]
@@ -119,13 +122,14 @@ object SetRecords {
         name: String,
         history: List<Pair<WorkoutSession, List<SessionSet>>>,
         bodyweightAt: (atMs: Long) -> Double,
-        metricOf: (SessionSet) -> ExerciseMetric? = { null },
+        sex: Sex,
+        exerciseOf: (SessionSet) -> Exercise?,
     ): Map<Pair<String, Int>, Record> {
         val wanted = name.lowercase().trim()
         val own = history.mapNotNull { (session, sets) ->
             sets.filter { it.exerciseName.lowercase().trim() == wanted }.takeIf { it.isNotEmpty() }?.let { session to it }
         }
-        return records(own, bodyweightAt, metricOf = metricOf)
+        return records(own, bodyweightAt, sex, exerciseOf = exerciseOf)
     }
 
     /** Bodyweight as at [atMs]: the most recent reading at or before that moment, else the earliest known, else [fallbackKg]. */
@@ -148,13 +152,29 @@ object SetRecords {
         }
     }
 
-    /** One set's strength score: a hold on its seconds, anything else on its reps. */
-    fun score(exerciseName: String, figure: Int, weightKg: Double?, bodyweightKg: Double, isHold: Boolean): Double =
-        if (isHold) {
-            StrengthIndex.holdScore(exerciseName, figure, weightKg, bodyweightKg)
-        } else {
-            StrengthIndex.repScore(exerciseName, figure, weightKg, bodyweightKg)
-        }
+    /** One set's strength score ([StrengthIndex.setScore]): a hold on its seconds, anything else on its reps. */
+    fun score(
+        exercise: Exercise,
+        exerciseName: String,
+        figure: Int,
+        weightKg: Double?,
+        bodyweightKg: Double,
+        isHold: Boolean,
+        sex: Sex,
+        modifiers: String = "",
+    ): Double = StrengthIndex.setScore(
+        StrengthIndex.Effort(
+            exerciseName = exerciseName,
+            reps = if (isHold) 0 else figure,
+            holdSeconds = if (isHold) figure else null,
+            addedKg = weightKg,
+            muscleGroup = exercise.muscleGroup,
+            isWeighted = exercise.isWeighted,
+            modifiers = modifiers,
+        ),
+        bodyweightKg,
+        sex,
+    )
 
     // delta keeps a CONCRETE bodyweightKg on purpose: a live attempt happens
     // now, so today's reading is the correct value — records() is the only
@@ -170,18 +190,20 @@ object SetRecords {
      */
     fun delta(
         records: Map<Pair<String, Int>, Record>,
+        exercise: Exercise,
         exerciseName: String,
         setIndex: Int,
         reps: Int,
         weightKg: Double?,
         bodyweightKg: Double,
+        sex: Sex,
         /** True when [reps] is really seconds held. */
         isHold: Boolean = false,
         bestEarlierThisWorkout: Double? = null,
         /** The attempt's modifiers: it is judged against the records of its own [Variation]. */
         modifiers: String = "",
     ): Delta {
-        val attempt = score(exerciseName, reps, weightKg, bodyweightKg, isHold)
+        val attempt = score(exercise, exerciseName, reps, weightKg, bodyweightKg, isHold, sex, modifiers)
         val record = records[Variation.liftKey(exerciseName, modifiers) to setIndex]
             ?: return Delta(record = null, score = attempt, deltaScore = 0.0, deltaFraction = 0.0, isRecord = false)
         val deltaScore = attempt - record.score

@@ -423,6 +423,8 @@ class CloudSync private constructor(
                                 shadowEssence = idle?.state?.let { maxOf(it.lifetimeEssence, it.essence) } ?: 0L,
                                 shadowCount = idle?.state?.figures ?: 0,
                                 shadowRate = idle?.rate?.perHour ?: 0.0,
+                                scoringVersion = repo.settledScoringVersion()
+                                    .takeIf { schemaVersion != null && schemaVersion >= SCORING_VERSION_SCHEMA },
                             ),
                         ),
                     )
@@ -935,6 +937,7 @@ class CloudSync private constructor(
                     // Names resolve locally via Titles.byId — id only.
                     currentTitleId = it.currentTitleId,
                     crestId = it.currentCrestId,
+                    scoringVersion = it.scoringVersion,
                 )
             }
         }
@@ -2097,6 +2100,9 @@ class CloudSync private constructor(
 
         /** Sessions sent between two saves of the push watermark. */
         private const val SESSION_BATCH = 100
+
+        /** The schema whose push_aggregates takes p_scoring_version (supabase/hosted/2026-12-22-scoring-version.sql). */
+        internal const val SCORING_VERSION_SCHEMA = 40
 
         /**
          * Ids per `isIn` filter on a uuid column: the filter rides in the URL, and 500 of them (18 KB) overrun

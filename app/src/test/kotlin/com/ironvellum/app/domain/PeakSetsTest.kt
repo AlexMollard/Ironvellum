@@ -64,7 +64,7 @@ class PeakSetsTest {
     @Test
     fun `set records follow the top set alone`() {
         val sets = listOf(set(1, 0, SetKind.TOP, 4, 20.0), set(2, 1, SetKind.BACKOFF, 8, 15.0))
-        val records = SetRecords.records(listOf(session to sets), { 80.0 })
+        val records = SetRecords.records(listOf(session to sets), { 80.0 }, Sex.MALE, exerciseOf = CatalogueFixture.ofSet)
         assertEquals(setOf("pull-up" to 0), records.keys)
         assertEquals(20.0, records.getValue("pull-up" to 0).weightKg!!, 0.0)
     }

@@ -124,6 +124,8 @@ class SessionScoringTest {
                     holdSeconds = s.durationSec.takeIf { s.exerciseId == 2L },
                     addedKg = s.weightKg,
                     muscleGroup = MuscleGroup.valueOf(catalogue.first { it.id == s.exerciseId }.muscleGroup),
+                    isWeighted = catalogue.first { it.id == s.exerciseId }.isWeighted,
+                    modifiers = s.modifiers,
                 )
             },
             80.0,

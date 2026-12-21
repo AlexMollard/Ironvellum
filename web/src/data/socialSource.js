@@ -247,6 +247,8 @@ function boardsApi(client) {
       return (await rowsOf(client.from('leaderboard').select('*').order('total_xp', { ascending: false }).limit(BOARD_LIMIT))).map(r => ({
         id: r.id, name: r.display_name, level: r.level ?? 1, titleId: r.current_title_id ?? null, crestId: r.current_crest_id ?? null, totalXp: r.total_xp ?? 0, streakDays: r.streak_days ?? 0,
         titlesCount: r.titles_count ?? 0, lifetimeStrength: r.lifetime_strength ?? 0, sessionsLast7d: r.sessions_last_7d ?? 0,
+        // A pre-40 server has no column: every total on it is the v3 formula.
+        scoringVersion: r.scoring_version ?? 3,
       }));
     },
     // workout_xp_leaderboard aggregates visible completed workouts before applying the top-100 limit.

@@ -31,6 +31,7 @@ function trainingBoard(body, rows, me, redraw, filters, ctx) {
   filters.append(field(t('acct_ranked_by_label'), METRICS.map(m => [m, metricLabel(m)]), metric, 'board-metric', value => { metric = value; redraw(); }));
   if (metric === 'workoutxp') body.append(node('p', t('acct_workout_xp_caption'), 'muted'));
   const sorted = rankRows(metric, rows);
+  if (metric === 'strength' && sorted.length < rows.length) body.append(node('p', t('acct_strength_older_scoring'), 'muted'));
   if (!sorted.length) { body.append(node('p', t(metric === 'workoutxp' ? 'acct_workout_xp_empty' : 'acct_board_empty'), 'empty')); return; }
   body.append(podium(sorted.slice(0, 3).map((row, i) => ({ rank: i + 1, row, figure: metricText(metric, row) })), me, ctx.folioOf));
   if (sorted.length === 1 && sorted[0].id === me) body.append(node('p', t('acct_board_alone'), 'muted'));

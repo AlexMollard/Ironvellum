@@ -164,10 +164,11 @@ object WebSnapshotBuilder {
         return rows.values.map { (exercise, allRows) ->
             val shares = if (exercise.custom) exercise.shares else MuscleMap.profile(exercise.name)?.muscles.orEmpty()
             val variations = allRows.map { Variation.key(it.modifiers) }.distinct()
-            val records = SetRecords.recordsOf(exercise.name, input.history, bodyAt) { input.exercises[it.exerciseId]?.metric }
+            val sex = if (input.figure == "female") Sex.FEMALE else Sex.MALE
+            val records = SetRecords.recordsOf(exercise.name, input.history, bodyAt, sex) { input.exercises[it.exerciseId] }
             val entries = variations.map { key ->
                 val currentBody = input.stats.maxByOrNull { it.takenAtMs }?.weightKg
-                val history = ExerciseHistoryCalculator.build(exercise, allRows, currentBody, input.nowMs, key, bodyAt, sessionStartAt)
+                val history = ExerciseHistoryCalculator.build(exercise, allRows, currentBody, input.nowMs, key, bodyAt, sessionStartAt, sex)
                 var previous: Double? = null
                 val points = history.series.map { point ->
                     val value = kotlin.math.round(point.peakValue * 100) / 100

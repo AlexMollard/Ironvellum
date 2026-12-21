@@ -147,6 +147,10 @@
         "plain": "Try again",
         "themed": "Try again"
     },
+    "acct_strength_older_scoring": {
+        "plain": "Profiles still on the old strength scoring are left off this board until their app updates.",
+        "themed": "Profiles still on the old strength scoring are left off this board until their app updates."
+    },
     "acct_unblock_button": {
         "plain": "Unblock",
         "themed": "Unblock"

@@ -51,8 +51,14 @@ class UnweighedSessionRescoreTest {
         context.deleteDatabase(TEST_DB)
     }
 
+    /**
+     * A barbell lift, so 60 kg × 8 stands at a different level on the men's and women's tables. A bodyweight row
+     * with that much added load reaches its tree ceiling, which is the same for both sexes.
+     */
+    private val FIXTURE_LIFT = "Bench Press"
+
     private suspend fun seedSessionWithOneDoneSet(): Long {
-        val exercise = db.exerciseDao().observeAll().first().first { it.metric == "REPS" }
+        val exercise = db.exerciseDao().observeAll().first().first { it.name == FIXTURE_LIFT }
         val id = db.sessionDao().insertSession(
             SessionEntity(
                 presetId = null,
@@ -110,7 +116,7 @@ class UnweighedSessionRescoreTest {
         repo.ensureSeeded()
 
         val expected = StrengthIndex.sessionScore(
-            listOf(StrengthIndex.Effort("Assisted Pull-up", 5, null, 70.0, MuscleGroup.PULL)), 80.0, Sex.MALE,
+            listOf(StrengthIndex.Effort("Assisted Pull-up", 5, null, 70.0, MuscleGroup.PULL, isWeighted = true)), 80.0, Sex.MALE,
         )!!
         assertTrue(expected > 0)
         assertEquals(expected, db.sessionDao().byId(positive)!!.strengthScore)
@@ -168,7 +174,7 @@ class UnweighedSessionRescoreTest {
         assertEquals(999, db.sessionDao().byId(mixed)!!.strengthScore)
         assertEquals(0, db.sessionDao().byId(zero)!!.strengthScore)
         val knownScore = StrengthIndex.sessionScore(
-            listOf(StrengthIndex.Effort("Assisted Pull-up", 5, null, 70.0, MuscleGroup.PULL)), 80.0, Sex.MALE,
+            listOf(StrengthIndex.Effort("Assisted Pull-up", 5, null, 70.0, MuscleGroup.PULL, isWeighted = true)), 80.0, Sex.MALE,
         )!!
         assertEquals(knownScore, db.sessionDao().byId(known)!!.strengthScore)
         assertEquals(1998L + knownScore, db.profileDao().get()!!.lifetimeStrength)
@@ -299,7 +305,7 @@ class UnweighedSessionRescoreTest {
         repo.addStat(weightKg = 82.5, bodyFatPct = 14.0)
         val id = seedSessionWithOneDoneSet()
         repo.completeSession(id)
-        val exercise = db.exerciseDao().observeAll().first().first { it.metric == "REPS" }
+        val exercise = db.exerciseDao().observeAll().first().first { it.name == FIXTURE_LIFT }
         val fresh = StrengthIndex.sessionScore(
             listOf(
                 StrengthIndex.Effort(
@@ -308,6 +314,7 @@ class UnweighedSessionRescoreTest {
                     null,
                     60.0,
                     MuscleGroup.valueOf(exercise.muscleGroup),
+                    exercise.isWeighted,
                 ),
             ),
             82.5,
@@ -369,9 +376,9 @@ class UnweighedSessionRescoreTest {
     }
 
     private suspend fun scoreAs(sex: Sex, bodyweightKg: Double): Int {
-        val exercise = db.exerciseDao().observeAll().first().first { it.metric == "REPS" }
+        val exercise = db.exerciseDao().observeAll().first().first { it.name == FIXTURE_LIFT }
         return StrengthIndex.sessionScore(
-            listOf(StrengthIndex.Effort(exercise.name, 8, null, 60.0, MuscleGroup.valueOf(exercise.muscleGroup))),
+            listOf(StrengthIndex.Effort(exercise.name, 8, null, 60.0, MuscleGroup.valueOf(exercise.muscleGroup), exercise.isWeighted)),
             bodyweightKg,
             sex,
         )!!

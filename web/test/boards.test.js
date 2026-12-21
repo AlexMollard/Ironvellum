@@ -41,6 +41,11 @@ describe('ranking', () => {
     expect(rankRows('workoutxp', rows).map(r => r.id)).toEqual(['new', 'a', 'z']);
     expect(() => rankRows('workoutxp', [{ id: 'x', name: 'X', totalXp: 50 }])).toThrow();
   });
+  it('strengthRanksOnlyTheNewestScoringFormula', () => {
+    const rows = [{ id: 'a', name: 'a', totalXp: 1, lifetimeStrength: 10, scoringVersion: 4 }, { id: 'old', name: 'o', totalXp: 1, lifetimeStrength: 99, scoringVersion: 3 }];
+    expect(rankRows('strength', rows).map(r => r.id)).toEqual(['a']);
+    expect(rankRows('xp', rows)).toHaveLength(2);
+  });
   it('anotherLiftDoesNotRankHere', () => { expect(rankLift([{ id: 'a', name: 'a', lift: 'bench', step: 6, recentStep: 6 }], 'squat', false)).toEqual([]); });
   it('ordinalsReadLikeThePhone', () => { expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']); });
   it('metricTextUsesThePhonesStrings', () => {
@@ -70,6 +75,13 @@ describe('training board', () => {
   it('levelBoardShowsXpAsTheSubline', async () => {
     const { root } = await mount({ leaderboard: [...board, lb('u6', 'Zed', { total_xp: 10 })] }); choose(root.querySelector('.board-metric'), 'level'); await wait();
     expect(root.querySelector('.board-row .person-sub').textContent).toContain(format(t('acct_metric_xp_value'), '4,000'));
+  });
+  it('strengthBoardLeavesOutOlderScoringAndSaysSo', async () => {
+    const { root } = await mount({ leaderboard: [...board.map(r => ({ ...r, scoring_version: 4 })), lb('old', 'Stale', { lifetime_strength: 99999 })] });
+    expect(root.textContent).not.toContain(t('acct_strength_older_scoring'));
+    choose(root.querySelector('.board-metric'), 'strength'); await wait();
+    expect(root.textContent).toContain(t('acct_strength_older_scoring'));
+    expect(root.querySelector('[data-user="old"]')).toBeNull();
   });
   it.each([['me', true], ['other', false]])('onlyClaimsYouAreAloneWhenYouAreTheOnlyRankedLifter: %s', async (id, alone) => {
     const { root } = await mount({ leaderboard: [lb(id, 'Only ranked lifter')] });

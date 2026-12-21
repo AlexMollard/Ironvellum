@@ -97,12 +97,12 @@ class ExerciseExplorerViewModel(private val repo: Repository) : ViewModel() {
             if (ex == null) flowOf(null) else repo.observeExerciseHistory(ex.id, picked)
         },
         repo.observeHistory(),
-        statsFlow,
-    ) { exercises, sel, history, allHistory, stats ->
+        combine(statsFlow, repo.observeSex(), ::Pair),
+    ) { exercises, sel, history, allHistory, (stats, sex) ->
         val records = if (sel == null || history == null) {
             emptyMap()
         } else {
-            SetRecords.recordsOf(sel.name, allHistory, SetRecords.bodyweightLookup(stats)) { sel.metric }
+            SetRecords.recordsOf(sel.name, allHistory, SetRecords.bodyweightLookup(stats), sex) { sel }
                 .values
                 .filter { it.exerciseName.equals(sel.name, ignoreCase = true) && it.variation == history.variation }
                 .associateBy { it.setIndex }

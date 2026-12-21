@@ -1,8 +1,8 @@
 # Strength score v4 (plan)
 
-Status: plan, not implemented. Replaces the `StrengthIndex` formula (`SCORING_VERSION` 3).
-Revised 2026-12-22 after an audit against the code. The figures come from
-[`tools/strength_score_v4_model.py`](../tools/strength_score_v4_model.py), not from the app.
+Status: implemented 2026-12-22 (`Standards`, `StrengthIndex`, `SCORING_VERSION` 4; server schema 40). Replaces
+the v3 formula. The figures come from [`tools/strength_score_v4_model.py`](../tools/strength_score_v4_model.py),
+and `StrengthIndexTest` pins the app to them.
 
 ## Goals
 
@@ -166,18 +166,24 @@ standing   = clamp(atStandard + ln(p / target) / ln(STEP), 0, atStandard + 1)
 
 - **Chains, not lines.** A skill takes the offset of the nearest anchor in the prerequisite graph: its ancestors
   first (every prerequisite, so Ring Dip reaches Parallel Bar Dip), then its descendants (Bench Dip reaches
-  Parallel Bar Dip, Freestanding Handstand reaches Handstand Push-up through Wall HSPU). The tree's "Push" line
+  Parallel Bar Dip), then any skill that shares a descendant with it (Freestanding Handstand and Wall HSPU are both
+  prerequisites of Handstand Push-up, so Freestanding Handstand takes Wall HSPU's offset). The tree's "Push" line
   holds two chains, push-ups and dips. Their anchors disagree by a whole level (+0.07 against −0.89), so a
   line-wide average would misprice both; the chain rule gives each its own.
 - **Unanchored chains** (levers, planche, the L-sit chain, Nordic curls, mobility) take the mean anchor offset
   of their group for men. For women their target is scaled by the group's female/male rep ratio, Intermediate to
-  Elite, across that group's tables. The group comes from the skill's `MuscleGroup`:
+  Elite, across that group's tables. For a tree skill the group comes from its line (Legs → legs; Core and
+  Mobility → core; every other line, Rings and Handstand included → upper). A catalogue movement with no tree
+  entry uses its `MuscleGroup` (PUSH and PULL → upper, LEGS → legs, the rest → core):
 
   | Group | Tables | Male offset | Female target ratio |
   |---|---|---:|---:|
-  | Upper (PUSH, PULL) | push-up, pull-up, dip, inverted row, HSPU, muscle-up | −0.48 | 0.64 |
-  | Legs | bodyweight squat, pistol, lunge, glute bridge | +0.37 | 0.77 |
+  | Upper | push-up, pull-up, dip, inverted row, HSPU, muscle-up | −0.48 | 0.64 |
+  | Legs | bodyweight squat, pistol, lunge, glute bridge | +0.36 | 0.77 |
   | Core and the rest | sit-up, crunch, hanging leg raise, plank | +0.30 | 0.83 |
+
+- **The ceiling never passes `LEVEL_CAP`.** A tier-V skill whose chain sits above its tier (a woman's One-Arm
+  Pull-up reads 5.49 at its standard) would otherwise reach 6.5.
 
   The first draft's single 0.54 came from three upper-body tables. For legs and core it set women's targets about
   30% too low, over-crediting them.
@@ -198,8 +204,18 @@ A loaded movement with no table of its own uses its `MuscleMap` pattern's refere
 | VERTICAL_PUSH | Overhead press | Dumbbell shoulder press |
 | HORIZONTAL_PULL | Bent-over row | Dumbbell row |
 | VERTICAL_PULL | Lat pulldown | Lat pulldown |
-| ISOLATION | By muscle: biceps → curl, triceps → pushdown, shoulders → lateral raise, legs → leg extension | Same, per dumbbell |
+| ISOLATION | By the dominant muscle, below | Same, per dumbbell where the table is |
 | CORE | Section 3 rule (bodyweight) | — |
+
+Isolation work reads the table of its dominant `MuscleMap` muscle: biceps, brachialis and forearms → barbell curl
+(dumbbell curl per dumbbell); triceps → pushdown; delts, rotator cuff, neck, rhomboids and serratus → lateral raise;
+chest → bench press (dumbbell bench per dumbbell); lats → lat pulldown; leg muscles → leg extension. **Traps read
+the deadlift table**: a shrug moves deadlift loads, and on the lateral-raise table every set would sit at the cap.
+Abs, obliques and lower back have no load table and take the section 3 rule.
+
+**Hands.** When the movement's logged load and the table disagree about per dumbbell, the load converts: a
+per-dumbbell figure counts both hands (×2) against a total-load table, and a total-load figure counts half (×0.5)
+against a per-dumbbell table. That is what "compared to 2× floors" means for a barbell lunge.
 
 The implement converts through the existing transmission ratio:
 `performance = marked × loadFactor(movement) / loadFactor(reference)`. A hack squat (sled, 0.70) is compared to the
@@ -263,7 +279,11 @@ and Advanced and Elite rise (1,342 → 1,667 at Elite).
    function through the argument's default.
 2. **Client.** Bump `SCORING_VERSION` to 4. The existing `repairStrengthScores` restates every completed session
    once. Rescored sessions re-push by themselves, because `strengthScore` is part of `CloudSync.pushFingerprint`.
-   Send `p_scoring_version` only when `Cloud.schemaVersion` shows the new function exists.
+   Send `p_scoring_version` only when `Cloud.schemaVersion` shows the new function exists (schema 40), and only
+   once the local restatement has finished (`Repository.settledScoringVersion`): while a session waits for a
+   weigh-in the lifetime total mixes two formulas and must not claim the new one. The strength board (phone and
+   web viewer) ranks only the rows on the newest version present and says that older ones are left out
+   (`acct_strength_older_scoring`); the other boards rank everyone.
 3. **Titles.** Unlocks are stored (`TitleUnlockEntity`), so nobody loses a title. Thresholds stay where they are,
    because the calibration keeps an Intermediate session at about 1,000.
 4. **XP is untouched.** It keeps the tier (`MovementDifficulty.intensity`). `strengthWeight` loses its only caller
@@ -299,6 +319,11 @@ and Advanced and Elite rise (1,342 → 1,667 at Elite).
   low.
 - **Unanchored chains** (levers, planche, the L-sit chain) rely on their group's average offset. Each one becomes
   exact once its own table exists.
+- **A sex change cannot lower the board total.** The rescore restates history on the phone, but it pushes the same
+  `scoring_version`, and the server keeps `greatest()` within a version. A lower restated total stays local until
+  the next formula bump. Fixing it needs a separate server rule (for example a per-profile restatement counter).
+- **A loaded movement with no pattern table** (core work, or a name `MuscleMap` does not profile) scores on the
+  section 3 rule by reps, whatever its load.
 
 ## Tests
 

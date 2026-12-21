@@ -145,11 +145,12 @@ class WebSnapshotGoldenTest {
             // The boards' ranking rules (BoardRanking), pinned for the web port: each training metric's order and the lift boards' shared ranks.
             put("boardCases", buildJsonObject {
                 val rows = listOf(
-                    LeaderboardRow("a", "Mara", 31, 9000, 5, 12, 14000, 4, null, workoutXpLast7d = 100),
-                    LeaderboardRow("b", "Jonah", 31, 9000, 9, 8, 15000, 2, null, workoutXpLast7d = 200),
-                    LeaderboardRow("c", "Ines", 18, 4000, 9, 8, 15000, 6, null, workoutXpLast7d = 300),
-                    LeaderboardRow("d", "odin", 18, 4000, 2, 20, 9000, 0, null, workoutXpLast7d = 200),
-                    LeaderboardRow("e", "Odin", 40, 12000, 0, 3, 100, 1, null, workoutXpLast7d = 200),
+                    LeaderboardRow("a", "Mara", 31, 9000, 5, 12, 14000, 4, null, workoutXpLast7d = 100, scoringVersion = 4),
+                    LeaderboardRow("b", "Jonah", 31, 9000, 9, 8, 15000, 2, null, workoutXpLast7d = 200, scoringVersion = 4),
+                    LeaderboardRow("c", "Ines", 18, 4000, 9, 8, 15000, 6, null, workoutXpLast7d = 300, scoringVersion = 4),
+                    // An app on the older formula: left off the strength board, ranked on every other one.
+                    LeaderboardRow("d", "odin", 18, 4000, 2, 20, 99000, 0, null, workoutXpLast7d = 200, scoringVersion = 3),
+                    LeaderboardRow("e", "Odin", 40, 12000, 0, 3, 100, 1, null, workoutXpLast7d = 200, scoringVersion = 4),
                 )
                 put("training", buildJsonObject {
                     put("rows", buildJsonArray {
@@ -157,7 +158,7 @@ class WebSnapshotGoldenTest {
                             add(buildJsonObject {
                                 put("id", r.userId); put("name", r.displayName); put("level", r.level); put("totalXp", r.totalXp); put("streakDays", r.streakDays)
                                 put("titlesCount", r.titlesCount); put("lifetimeStrength", r.lifetimeStrength); put("sessionsLast7d", r.sessionsLast7d)
-                                put("workoutXpLast7d", r.workoutXpLast7d)
+                                put("workoutXpLast7d", r.workoutXpLast7d); put("scoringVersion", r.scoringVersion)
                             })
                         }
                     })

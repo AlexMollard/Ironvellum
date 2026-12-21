@@ -326,6 +326,8 @@ data class LeaderboardDto(
     // The worn title id (null when bare); resolved to a name locally.
     @SerialName("current_title_id") val currentTitleId: String? = null,
     @SerialName("current_crest_id") val currentCrestId: String? = null,
+    // A pre-40 server has no column: every total on it is the v3 formula.
+    @SerialName("scoring_version") val scoringVersion: Int = 3,
 )
 
 /** Separate wire shape: a missing recent award must fail decoding, not become a ranked zero. */
@@ -537,6 +539,8 @@ data class LeaderboardRow(
     val crestId: String? = null,
     /** Null on the lifetime board; never replace [totalXp] with a different time window. */
     val workoutXpLast7d: Long? = null,
+    /** The formula [lifetimeStrength] is on: totals on different formulas are never ranked together. */
+    val scoringVersion: Int = 3,
 )
 
 data class FriendRow(
@@ -992,6 +996,11 @@ data class PushAggregatesArgs(
     @SerialName("p_shadow_essence") val shadowEssence: Long,
     @SerialName("p_shadow_count") val shadowCount: Int,
     @SerialName("p_shadow_rate") val shadowRate: Double,
+    /**
+     * The formula [lifetimeStrength] is on. Only a schema 40 server takes it (a default, so the default Json
+     * leaves it out when null): older ones would not find the function. A higher version replaces the total.
+     */
+    @SerialName("p_scoring_version") val scoringVersion: Int? = null,
 )
 
 /** Arguments of `find_hunter` (supabase/migrations/0001_baseline.sql). */

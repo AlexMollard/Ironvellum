@@ -99,6 +99,8 @@ class SetKindTest {
         val records = SetRecords.records(
             history = listOf(history to listOf(s(0, 5, SetKind.WARMUP), s(1, 5, SetKind.WARMUP), s(2, 8), s(3, 6))),
             bodyweightAt = { 80.0 },
+            sex = Sex.MALE,
+            exerciseOf = CatalogueFixture.ofSet,
         )
         assertEquals(setOf("squat" to 0, "squat" to 1), records.keys)
     }

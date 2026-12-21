@@ -22,14 +22,22 @@ object BoardRanking {
         Metric.Last7 -> row.sessionsLast7d.toLong()
     }
 
-    /** Recent workout XP ties use name and ID; the other metrics retain lifetime XP ties. */
+    /**
+     * Recent workout XP ties use name and ID; the other metrics retain lifetime XP ties. The strength board ranks only
+     * the rows on the newest scoring formula present: totals on two formulas are not comparable, and an app that has
+     * not updated yet would otherwise sit above or below everyone for no reason of strength.
+     */
     fun sort(rows: List<LeaderboardRow>, metric: Metric): List<LeaderboardRow> =
         if (metric == Metric.WorkoutXp) {
             rows.sortedWith(compareByDescending<LeaderboardRow> { value(metric, it) }
                 .thenBy { it.displayName.lowercase() }
                 .thenBy { it.userId })
         } else {
-            rows.sortedWith(compareByDescending<LeaderboardRow> { value(metric, it) }
+            val ranked = if (metric == Metric.Strength) {
+                val newest = rows.maxOfOrNull { it.scoringVersion }
+                rows.filter { it.scoringVersion == newest }
+            } else rows
+            ranked.sortedWith(compareByDescending<LeaderboardRow> { value(metric, it) }
                 .thenByDescending { it.totalXp }
                 .thenBy { it.displayName })
         }

@@ -651,6 +651,16 @@ private fun Board(
         )
     }
 
+    // The strength board leaves out totals on an older formula; say so rather than let them vanish silently.
+    if (metric == BoardMetric.Strength && sorted.size < ui.rows.size) {
+        Text(
+            stringResource(R.string.acct_strength_older_scoring),
+            style = MaterialTheme.typography.bodySmall,
+            color = IronvellumColors.InkMuted,
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
+    }
+
     visible.forEachIndexed { index, row ->
         TrainingRow(index + 1, row, metric, row.userId == ui.myUserId, equippedFrame, onOpenFriend)
         InkDivider()

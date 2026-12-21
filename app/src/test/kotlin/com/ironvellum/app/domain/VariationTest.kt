@@ -224,7 +224,10 @@ class VariationTest {
     // ------------------------------------------------------------ strength records
 
     private fun records(vararg trials: List<SessionSet>) =
-        SetRecords.records(trials.mapIndexed { i, sets -> session(i + 1L, (i + 1) * 10_000L) to sets }, { 80.0 }) { catalogue[it.exerciseId]?.metric }
+        SetRecords.records(trials.mapIndexed { i, sets -> session(i + 1L, (i + 1) * 10_000L) to sets }, { 80.0 }, Sex.MALE) { catalogue[it.exerciseId] }
+
+    private fun delta(found: Map<Pair<String, Int>, SetRecords.Record>, position: Int, reps: Int, weightKg: Double?, modifiers: String = "") =
+        SetRecords.delta(found, pullUp, "Pull-up", position, reps, weightKg, 80.0, Sex.MALE, modifiers = modifiers)
 
     @Test
     fun `records are kept per variation and set position`() {
@@ -240,14 +243,11 @@ class VariationTest {
     @Test
     fun `an assisted pull-up never beats the plain pull-up record`() {
         val found = records(listOf(set(1, "Pull-up", 5, kg = 10.0), set(2, "Pull-up", 20, modifiers = "assisted", index = 1)))
-        val flat = SetRecords.delta(found, "Pull-up", 0, reps = 6, weightKg = 10.0, bodyweightKg = 80.0)
+        val flat = delta(found, 0, reps = 6, weightKg = 10.0)
         assertTrue(flat.isRecord)
         // The assisted record at position 1 is not the plain lift's.
-        assertEquals(null, SetRecords.delta(found, "Pull-up", 1, reps = 3, weightKg = null, bodyweightKg = 80.0).record)
-        assertEquals(
-            20,
-            SetRecords.delta(found, "Pull-up", 1, reps = 3, weightKg = null, bodyweightKg = 80.0, modifiers = "assisted").record!!.reps,
-        )
+        assertEquals(null, delta(found, 1, reps = 3, weightKg = null).record)
+        assertEquals(20, delta(found, 1, reps = 3, weightKg = null, modifiers = "assisted").record!!.reps)
     }
 
     @Test

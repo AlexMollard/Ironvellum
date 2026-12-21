@@ -252,16 +252,20 @@ internal fun recordSetsOf(
     sets: List<SessionSet>,
     history: List<Pair<WorkoutSession, List<SessionSet>>>,
     bodyweightAt: (Long) -> Double,
-    metricOf: (SessionSet) -> com.ironvellum.app.domain.ExerciseMetric?,
+    sex: com.ironvellum.app.domain.Sex,
+    exerciseOf: (SessionSet) -> com.ironvellum.app.domain.Exercise?,
 ): List<SessionSet> {
-    val records = SetRecords.records(history, bodyweightAt, excludeSessionId = session.id, beforeMs = session.startedAtMs, metricOf = metricOf)
+    val records = SetRecords.records(
+        history, bodyweightAt, sex, excludeSessionId = session.id, beforeMs = session.startedAtMs, exerciseOf = exerciseOf,
+    )
     val bodyweight = bodyweightAt(session.startedAtMs)
     val best = HashMap<Long, Double>()
     return sets.sortedWith(compareBy({ it.exercisePosition }, { it.setIndex })).filter { set ->
-        val hold = MovementDifficulty.isHoldSet(metricOf(set), set.exerciseName, set.modifiers)
+        val exercise = exerciseOf(set) ?: return@filter false
+        val hold = MovementDifficulty.isHoldSet(exercise.metric, set.exerciseName, set.modifiers)
         val figure = if (hold) (set.durationSec ?: set.reps) else set.reps
         val delta = SetRecords.delta(
-            records, set.exerciseName, SetRecords.position(set, sets), figure, set.weightKg, bodyweight,
+            records, exercise, set.exerciseName, SetRecords.position(set, sets), figure, set.weightKg, bodyweight, sex,
             isHold = hold, bestEarlierThisWorkout = best[set.exerciseId], modifiers = set.modifiers,
         )
         best[set.exerciseId] = maxOf(best[set.exerciseId] ?: Double.NEGATIVE_INFINITY, delta.score)
@@ -318,5 +322,7 @@ internal suspend fun loadWidgetState(context: android.content.Context, repo: Rep
     // Only a sealed day pays for the whole history: its sets are judged against everything before the trial.
     val history = repo.observeHistory().first()
     val bodyweightAt = SetRecords.bodyweightLookup(repo.observeStats().first())
-    return build { session, work -> recordSetsOf(session, work, history, bodyweightAt) { metrics[it.exerciseId] } }
+    val sex = repo.observeSex().first()
+    val byId = catalogue.associateBy { it.id }
+    return build { session, work -> recordSetsOf(session, work, history, bodyweightAt, sex) { byId[it.exerciseId] } }
 }

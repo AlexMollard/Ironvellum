@@ -245,12 +245,14 @@ internal fun skillTrainingEvidence(
     history: List<Pair<WorkoutSession, List<SessionSet>>>,
     bodyweightAt: (Long) -> Double,
     exercises: List<Exercise>,
+    sex: Sex = Sex.MALE,
 ): Map<String, SkillTrainingEvidence> {
+    val exerciseByName = exercises.associateBy { Titles.normaliseName(it.name) }
     val metricByName = exercises.associate { Titles.normaliseName(it.name) to it.metric }
     val weightedByName = exercises.associate { Titles.normaliseName(it.name) to it.isWeighted }
     val skillByName = Skills.ALL.associateBy { Titles.normaliseName(it.name) }
     fun recordsOf(sessions: List<Pair<WorkoutSession, List<SessionSet>>>) =
-        SetRecords.records(sessions, bodyweightAt) { set -> metricByName[Titles.normaliseName(set.exerciseName)] }.values
+        SetRecords.records(sessions, bodyweightAt, sex) { set -> exerciseByName[Titles.normaliseName(set.exerciseName)] }.values
     val twinned = ExerciseTwins.twinned(
         history,
         isBodyweight = { weightedByName[Titles.normaliseName(it)] == false },
@@ -2966,11 +2968,14 @@ class Repository(
         sessionDao.observeExerciseSets(exerciseId),
         exerciseDao.observeAll(),
         statDao.observeAll(),
-    ) { rows, exercises, stats ->
+        observeSex(),
+    ) { rows, exercises, stats, sex ->
         val exercise = exercises.firstOrNull { it.id == exerciseId }?.toDomain() ?: return@combine null
         val bodyweight = stats.firstOrNull()?.weightKg
         val readings = stats.map { StatEntry(it.id, it.takenAtMs, it.weightKg, it.heightCm, it.bodyFatPct) }
-        ExerciseHistoryCalculator.build(exercise, rows, bodyweight, variation = variation, bodyweightAt = SetRecords.bodyweightLookup(readings))
+        ExerciseHistoryCalculator.build(
+            exercise, rows, bodyweight, variation = variation, bodyweightAt = SetRecords.bodyweightLookup(readings), sex = sex,
+        )
     }
 
     /**
@@ -3127,6 +3132,13 @@ class Repository(
      *
      * XP is deliberately NOT revisited: banked XP is never restated.
      */
+    /**
+     * The formula every stored strength score is on, or null while a restatement is still pending (a session
+     * waits for a weigh-in): the lifetime total is then a mix, and must not claim the new scale on the board.
+     */
+    suspend fun settledScoringVersion(): Int? =
+        profileDao.get()?.scoringVersion?.takeIf { it == StrengthIndex.SCORING_VERSION }
+
     private suspend fun repairStrengthScores(): Unit = db.withTransaction {
         val profile = profileDao.get() ?: return@withTransaction
         if (profile.scoringVersion < StrengthIndex.SCORING_VERSION) {
@@ -3161,14 +3173,9 @@ class Repository(
             val bodyweightAt = SetRecords.bodyweightLookup(
                 stats.map { StatEntry(it.id, it.takenAtMs, it.weightKg, it.heightCm, it.bodyFatPct) },
             )
-            val metrics = exerciseDao.observeAll().first().syncCustomExercises().associate { row ->
-                row.id to runCatching { ExerciseMetric.valueOf(row.metric) }
-                    .getOrDefault(ExerciseMetric.REPS)
-            }
-            val names = exerciseDao.observeAll().first().associate { it.id to it.name }
-            val groups = exerciseDao.observeAll().first().associate { row ->
-                row.id to (runCatching { MuscleGroup.valueOf(row.muscleGroup) }.getOrNull() ?: MuscleGroup.CORE)
-            }
+            // The same selection and catalogue reading as completing a session, so a rescore cannot disagree with
+            // the score a session banked (the old copy here also counted warm-up sets).
+            val scoring = SessionScoring(exerciseDao.observeAll().first())
             // The sex in force is the CURRENT one: a lifter's history is restated
             // onto the scale they are ranked on today, because a leaderboard that
             // mixed two scales for one person would be the exact incomparability
@@ -3176,18 +3183,7 @@ class Repository(
             val sex = profileSex()
             sessionDao.observeCompletedWithSets().first().forEach { row ->
                 if (onlyUnscored && row.session.strengthScore != 0) return@forEach
-                val efforts = row.sets
-                    .filter { it.done && (metrics[it.exerciseId] ?: ExerciseMetric.REPS).isStrength }
-                    .map { set ->
-                        StrengthIndex.Effort(
-                            exerciseName = names[set.exerciseId] ?: "",
-                            reps = set.reps,
-                            holdSeconds = set.durationSec
-                                .takeIf { metrics[set.exerciseId] == ExerciseMetric.HOLD },
-                            addedKg = set.weightKg,
-                            muscleGroup = groups[set.exerciseId] ?: MuscleGroup.CORE,
-                        )
-                    }
+                val efforts = scoring.strengthEfforts(row.sets)
                 if (efforts.isEmpty()) return@forEach
                 if (efforts.any { it.reps > 0 && it.holdSeconds == null &&
                         BodyShare.isAssisted(it.exerciseName) && it.addedKg == null }) {
@@ -3333,7 +3329,7 @@ class Repository(
     }
 
     /**
-     * A change of sex restates every stored strength score: [StrengthIndex.sexFactor] differs by sex, and a history
+     * A change of sex restates every stored strength score: the [Standards] differ by sex, and a history
      * left on the old one would mix two scales on one board. Resetting the version marker reuses the formula-upgrade
      * path, so a session that cannot be scored yet (no weigh-in) keeps the restatement pending.
      */
@@ -3612,8 +3608,8 @@ class Repository(
      * decide the join.
      */
     fun observeSkillTrainingEvidence(): Flow<Map<String, SkillTrainingEvidence>> =
-        combine(observeHistory(), observeStats(), observeExercises()) { history, stats, exercises ->
-            skillTrainingEvidence(history, SetRecords.bodyweightLookup(stats), exercises)
+        combine(observeHistory(), observeStats(), observeExercises(), observeSex()) { history, stats, exercises, sex ->
+            skillTrainingEvidence(history, SetRecords.bodyweightLookup(stats), exercises, sex)
         }
 
     /**

@@ -16,7 +16,10 @@ const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
  */
 export const rankRows = (metric, rows) => {
   if (metric === 'workoutxp') rows.forEach(row => metricValue(metric, row));
-  return [...rows].sort((a, b) => metricValue(metric, b) - metricValue(metric, a) || (metric === 'workoutxp' ? byName(a.name.toLowerCase(), b.name.toLowerCase()) || byName(a.id, b.id) : b.totalXp - a.totalXp || byName(a.name, b.name)));
+  // Strength ranks only the newest scoring formula present: totals on two formulas are not comparable.
+  const newest = Math.max(...rows.map(r => r.scoringVersion ?? 3));
+  const ranked = metric === 'strength' ? rows.filter(r => (r.scoringVersion ?? 3) === newest) : rows;
+  return [...ranked].sort((a, b) => metricValue(metric, b) - metricValue(metric, a) || (metric === 'workoutxp' ? byName(a.name.toLowerCase(), b.name.toLowerCase()) || byName(a.id, b.id) : b.totalXp - a.totalXp || byName(a.name, b.name)));
 };
 
 export function rankLift(rows, lift, recent) {

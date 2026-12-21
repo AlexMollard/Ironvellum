@@ -361,7 +361,7 @@ class WebSnapshotBuilderTest {
             .first { it.name == "Plank" }.variations.single()
         assertEquals("strength", plank.chartMetric)
         assertEquals("score", plank.chartUnit)
-        assertEquals(33.97, plank.points.first()[2].jsonPrimitive.double, 0.001)
+        assertEquals(51.22, plank.points.first()[2].jsonPrimitive.double, 0.001)
         assertEquals(40, plank.peak!!.durationSec!!)
     }
     @Test fun mixedVariationChartUnitsFollowEachPhoneSeries() {
@@ -430,8 +430,9 @@ class WebSnapshotBuilderTest {
     }
     @Test fun setRecordsAreBestPerPosition() {
         val input = WebSnapshotFixtures.input()
-        val expected = SetRecords.recordsOf("Pull-up", input.history, SetRecords.bodyweightLookup(input.stats)) {
-            input.exercises[it.exerciseId]?.metric
+        val sex = if (input.figure == "female") Sex.FEMALE else Sex.MALE
+        val expected = SetRecords.recordsOf("Pull-up", input.history, SetRecords.bodyweightLookup(input.stats), sex) {
+            input.exercises[it.exerciseId]
         }
         val lift = WebSnapshotBuilder.liftEntries(input).first { it.name == "Pull-up" }
         lift.variations.forEach { variation ->

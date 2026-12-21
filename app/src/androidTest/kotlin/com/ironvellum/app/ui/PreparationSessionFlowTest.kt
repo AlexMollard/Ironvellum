@@ -165,7 +165,8 @@ class PreparationSessionFlowTest {
             compose.onNodeWithContentDescription(app.getString(R.string.session_log_set_description, 1)).performClick()
             val zero = withTimeout(10000) { repo.observeSessionSets(id).first { it.single().done } }.single()
             val session = repo.observeSession(id).first()!!
-            val record = SetRecords.records(listOf(session to listOf(zero)), { 80.0 }).values.single()
+            val catalogue = repo.observeExercises().first().associateBy { it.id }
+            val record = SetRecords.records(listOf(session to listOf(zero)), { 80.0 }, Sex.MALE) { catalogue[it.exerciseId] }.values.single()
             assertEquals("Assisted Pull-up", record.exerciseName)
             assertEquals(0.0, record.weightKg!!, 0.0)
             assertEquals(5, record.reps)

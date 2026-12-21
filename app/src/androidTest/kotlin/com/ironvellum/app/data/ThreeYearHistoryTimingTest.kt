@@ -247,7 +247,7 @@ class ThreeYearHistoryTimingTest {
             val emissions = AtomicInteger()
             val job = repo.observeHistory().onEach { history ->
                 val started = System.nanoTime()
-                SetRecords.records(history, bodyweightAt, excludeSessionId = liveId) { metrics[it.exerciseId] }
+                SetRecords.records(history, bodyweightAt, com.ironvellum.app.domain.Sex.MALE, excludeSessionId = liveId) { byId[it.exerciseId] }
                 RepMax.book(history, excludeSessionId = liveId) { metrics[it.exerciseId] }
                 SessionXp(byId, history, bodyweightAt, excludeSessionId = liveId).peakBook
                 SessionClock.pace(history)

@@ -15,7 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.math.roundToInt
 
 /**
  * Static holds are measured in seconds, and those seconds live in
@@ -140,21 +139,18 @@ class StaticHoldSetsTest {
             "60s hold paid ${holdResult.xpAwarded} XP; 5 HSPU paid ${repResult.xpAwarded}",
             holdResult.xpAwarded < repResult.xpAwarded,
         )
-        // Weighting is per-movement but the same on both sides of each
-        // comparison here (same movement name): the claim is about the unit,
-        // a minute is twelve rep-equivalents, not sixty repetitions.
-        val asTwelveReps = StrengthIndex.repScore("Hollow Hold", 12, null, 80.0).roundToInt()
-        val asSixtyReps = StrengthIndex.repScore("Hollow Hold", 60, null, 80.0).roundToInt()
-        assertEquals(
-            "a minute must score as twelve rep-equivalents",
-            asTwelveReps,
-            holdResult.strengthScore,
-        )
-        // The taper narrows the old 1/5 gap (the first 10 units pay full), so
-        // the bound moves to 1/2 — still nowhere near sixty reps.
+        // The claim is about the unit: the hold is scored on its seconds, with a minute
+        // counted as twelve rep-equivalents of volume, never as sixty repetitions.
+        val row = holdExercise()
+        fun scored(reps: Int, seconds: Int?) = StrengthIndex.sessionScore(
+            listOf(StrengthIndex.Effort(row.name, reps, seconds, null, com.ironvellum.app.domain.MuscleGroup.valueOf(row.muscleGroup), row.isWeighted)),
+            80.0,
+            com.ironvellum.app.domain.Sex.MALE,
+        )!!
+        assertEquals("a minute must score on its seconds", scored(0, 60), holdResult.strengthScore)
         assertTrue(
-            "and nowhere near the $asSixtyReps the reps column used to give it",
-            holdResult.strengthScore < asSixtyReps / 2,
+            "and below the ${scored(60, null)} the reps column used to give it",
+            holdResult.strengthScore < scored(60, null),
         )
         assertTrue("a hold must still be worth something", holdResult.xpAwarded > 0)
     }

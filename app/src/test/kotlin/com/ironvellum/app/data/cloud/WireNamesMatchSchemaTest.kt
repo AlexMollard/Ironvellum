@@ -232,9 +232,13 @@ class WireNamesMatchSchemaTest {
                 shadowEssence = 4_096,
                 shadowCount = 3,
                 shadowRate = 12.5,
+                scoringVersion = 4,
             ),
         )
         assertEquals(functionParams(RPC_PUSH_AGGREGATES).sorted(), body.keys.sorted())
+        // Unsettled or pre-40: the argument is left out, so an older server still finds its six-argument function.
+        val legacy = rpcArgs(PushAggregatesArgs(1_234, 99, 7, 4_096, 3, 12.5))
+        assertEquals(body.keys - "p_scoring_version", legacy.keys)
         assertEquals("1234", body["p_total_xp"].toString())
         assertEquals("12.5", body["p_shadow_rate"].toString())
         assertEquals("""{"name":"Kaisel"}""", rpcArgs(FindHunterArgs("Kaisel")).toString())

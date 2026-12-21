@@ -44,6 +44,16 @@ class BoardRankingTest {
         BoardRanking.value(BoardRanking.Metric.WorkoutXp, rows.first())
     }
 
+    @Test fun strengthRanksOnlyTheNewestScoringFormula() {
+        val mixed = rows + row("old", "Stale", xp = 1, strength = 99_000).copy(scoringVersion = 3)
+        val current = mixed.map { if (it.userId == "old") it else it.copy(scoringVersion = 4) }
+        assertEquals(listOf("b", "c", "a"), BoardRanking.sort(current, BoardRanking.Metric.Strength).map { it.userId })
+        // Every other board still ranks the older app's lifter.
+        assertEquals(4, BoardRanking.sort(current, BoardRanking.Metric.Xp).size)
+        // With nobody on the new formula yet, the board is the old one, not empty.
+        assertEquals("old", BoardRanking.sort(mixed, BoardRanking.Metric.Strength).first().userId)
+    }
+
     @Test fun anEmptyBoardSortsToNothing() {
         assertEquals(emptyList<LeaderboardRow>(), BoardRanking.sort(emptyList(), BoardRanking.Metric.Xp))
     }

@@ -1,119 +1,52 @@
 package com.ironvellum.app.domain
 
-import kotlin.math.pow
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Body-scaled strength scoring. A rep of bodyweight work scores
- * `reps * (bodyweight + added kg) / bodyweight^0.67` — allometric exponent
- * 2/3, the standard strength-vs-mass scaling. Heavier lifters must move more
- * absolute load for the same score, so milestones compare athletes fairly.
+ * The strength score, v4 (docs/STRENGTH_SCORE_V4.md): every completed set is measured against a strength standard
+ * for the lifter's sex ([Standards]), and pays for its standing times its volume.
  *
- * A static hold contributes through the SAME conversion XP uses
- * ([MovementDifficulty.SECONDS_PER_REP_EQUIVALENT]), so a minute of L-sit is
- * worth twelve rep-equivalents rather than the sixty repetitions the old
- * reps-column encoding made it.
+ * ```
+ * standing = level(performance, standard[sex][movement])          0..6
+ * setPts   = K × min(taper(units), VOLUME_CAP) × standing
+ * movePts  = best FULL_SETS sets in full + the rest × EXTRA_SET_RATE  per movement, per session
+ * session  = round(Σ movePts)
+ * ```
  *
- * Per-movement weighting and the volume taper ARE applied: the rep-equivalents
- * pass through [MovementDifficulty.taperedVolume] — the same taper XP uses, so
- * the two currencies cannot disagree about volume — and the result is scaled
- * by [MovementDifficulty.strengthWeight], sqrt-damped so bodyweight scaling
- * stays dominant. The earlier version applied neither, and the flat score let
- * cheap volume (five sets of 100 bodyweight squats) farm a leaderboard that
- * sums lifetime scores.
+ * Sex enters only through the standard, so the same standing pays the same for everyone. Bodyweight counts only
+ * where the body is lifted ([BodyShare.addsToBody]), so an empty bar no longer pays like a push-up. Difficulty is the
+ * standard, not a tier weight on top. Easing modifiers (assisted, incline) lower performance; harder ones raise
+ * it for rep and hold work only, so a tempo or a pause cannot inflate an estimated 1RM.
  *
- * v1 assumptions (deliberate): every bodyweight rep moves ~full bodyweight;
- * height is not separately compensated (it correlates with mass).
- *
- * Sex is normalised at the SESSION boundary only - see [sessionScore] and
- * [sexFactor].
+ * A static hold counts its seconds against a seconds standard, and its volume through the same conversion XP uses
+ * ([MovementDifficulty.SECONDS_PER_REP_EQUIVALENT]).
  */
 object StrengthIndex {
 
-    const val MASS_EXPONENT = 0.67
-
     /**
-     * The formula version stamp for stored scores. Bump this whenever the
-     * scoring formula changes in a way that restates history, so the migration
-     * layer can rescore every completed session from its stored sets exactly
-     * once — scores and the lifetime sum are meaningless if old and new
-     * formulas mix in one leaderboard.
+     * The formula version stamp for stored scores. Bump this whenever the scoring formula changes in a way that
+     * restates history, so the migration layer can rescore every completed session from its stored sets exactly
+     * once, and the server lets the new total replace the old one (`push_aggregates`' p_scoring_version).
      */
-    const val SCORING_VERSION = 3
+    const val SCORING_VERSION = 4
 
-    /**
-     * Female-to-male strength normalisation, applied so the shared board ranks
-     * the FEAT rather than the physiology. At equal bodyweight the gap is not
-     * one number: women reach roughly 60-70% of men's upper-body strength
-     * relative to bodyweight but 75-80% of lower-body (Miller et al., Eur J
-     * Appl Physiol 1993, women at 52%/66% of absolute upper/lower strength;
-     * Bishop 1983 for the bodyweight-relative figures). A single coefficient
-     * would therefore under-credit every pull-up and over-credit every squat.
-     *
-     * Cross-check: these weights average to ~1.45 over a typical mixed
-     * session, against the IPF's own 2020 GL coefficients, which value a
-     * woman's powerlifting total at 1.36-1.44x a man's at equal bodyweight.
-     * The IPF total is lower-body dominated, so sitting slightly above it is
-     * the expected direction.
-     *
-     * MALE is 1.0 by construction: it is the scale every stored score was
-     * already computed on, so normalisation moves nobody's existing history.
-     */
-    fun sexFactor(sex: Sex, muscleGroup: MuscleGroup): Double = when (sex) {
-        Sex.MALE -> 1.0
-        Sex.FEMALE -> when (muscleGroup) {
-            MuscleGroup.PULL, MuscleGroup.PUSH -> UPPER_BODY_FEMALE
-            MuscleGroup.LEGS -> LOWER_BODY_FEMALE
-            // Trunk work sits between the limb figures, and no separate
-            // trunk dataset backs a third number - say so rather than
-            // implying a precision that was never measured.
-            else -> (UPPER_BODY_FEMALE + LOWER_BODY_FEMALE) / 2.0
-        }
-    }
+    /** Calibrated so the reference session (5 movements × 3 sets × 8 reps, all at Intermediate) scores 1,000. */
+    const val K = 1000.0 / 360.0
 
-    /** 1 / 0.65: upper-body strength relative to bodyweight, Bishop 1983. */
-    const val UPPER_BODY_FEMALE = 1.54
+    /** Volume units one set can pay for: the e1RM cap and the rep standards already credit high reps. */
+    const val VOLUME_CAP = 12.0
 
-    /** 1 / 0.775: lower-body, the 75-80% band from the same review. */
-    const val LOWER_BODY_FEMALE = 1.29
-
-    fun repScore(exerciseName: String, reps: Int, addedKg: Double?, bodyweightKg: Double): Double =
-        effortScore(exerciseName, reps.toDouble(), addedKg, bodyweightKg)
-
-    /** A hold's contribution: its seconds converted to rep-equivalents. */
-    fun holdScore(exerciseName: String, seconds: Int, addedKg: Double?, bodyweightKg: Double): Double =
-        effortScore(exerciseName, MovementDifficulty.holdRepEquivalents(seconds), addedKg, bodyweightKg)
-
-    private fun effortScore(
-        exerciseName: String,
-        repEquivalents: Double,
-        addedKg: Double?,
-        bodyweightKg: Double,
-    ): Double {
-        if (repEquivalents <= 0.0 || bodyweightKg <= 0.0) return 0.0
-        // The marked number becomes real load first, for the same reason XP
-        // converts it: an implement's plate count is not a claim about how
-        // much the body moved. Uncapped on purpose - a 200 kg deadlift is
-        // genuinely that heavy, and capping it would punish the exact work
-        // this score exists to reward.
-        val marked = (addedKg ?: 0.0).coerceAtLeast(0.0)
-        val load = if (BodyShare.isAssisted(exerciseName)) {
-            BodyShare.assistedLoadKg(addedKg, bodyweightKg) ?: return 0.0
-        } else {
-            bodyweightKg + marked * MovementDifficulty.loadFactor(exerciseName)
-        }
-        return MovementDifficulty.taperedVolume(repEquivalents) *
-            load / bodyweightKg.pow(MASS_EXPONENT) *
-            MovementDifficulty.strengthWeight(exerciseName)
-    }
+    /** Sets of one movement in one session that pay in full; the rest pay [EXTRA_SET_RATE]. */
+    const val FULL_SETS = 5
+    const val EXTRA_SET_RATE = 1.0 / 3.0
 
     /**
      * One completed strength set: reps, or seconds when it is a hold.
      *
-     * Carries its [muscleGroup] because the sex normalisation differs between
-     * upper and lower body, and the catalogue row the caller already holds is
-     * the only honest source for it - deriving the group from the name would
-     * be a fourth name-keyed table to drift out of step with the other three.
+     * Carries the catalogue row's [muscleGroup] and [isWeighted], because the row the caller already holds is the
+     * only honest source for whether the body is part of the load ([BodyShare.addsToBody]), and the set's
+     * [modifiers], because an assisted pull-up is not a strict one.
      */
     data class Effort(
         val exerciseName: String,
@@ -121,26 +54,111 @@ object StrengthIndex {
         val holdSeconds: Int?,
         val addedKg: Double?,
         val muscleGroup: MuscleGroup,
+        val isWeighted: Boolean,
+        val modifiers: String = "",
     )
 
-    /**
-     * Total score for a session's done sets; null when bodyweight is unknown.
-     *
-     * This is the ONE place [sexFactor] is applied. Session score feeds the
-     * lifetime sum and the shared leaderboard, which is where lifters are
-     * compared to each other. Per-set scores and personal records deliberately
-     * stay raw: those compare a lifter against their own past, where a constant
-     * factor cannot change any ordering, and scaling them would only make two
-     * numbers on the same screen disagree.
-     */
+    /** Where one set stands against its standard, 0..[Standards.LEVEL_CAP]; 0 when it cannot be measured. */
+    fun standing(effort: Effort, bodyweightKg: Double, sex: Sex): Double {
+        if (bodyweightKg <= 0.0) return 0.0
+        val name = effort.exerciseName
+        val hold = effort.holdSeconds != null
+        val figure = (effort.holdSeconds ?: effort.reps).toDouble()
+        if (figure <= 0.0) return 0.0
+        val modifier = MovementDifficulty.modifierFactor(effort.modifiers)
+        val easing = min(1.0, modifier)
+        val assisted = BodyShare.isAssisted(name)
+        val body = !assisted &&
+            BodyShare.addsToBody(Exercise(name = name, muscleGroup = effort.muscleGroup, isWeighted = effort.isWeighted))
+        val added = (effort.addedKg ?: 0.0).coerceAtLeast(0.0)
+        val share = if (body) BodyShare.of(name, "", effort.muscleGroup) else 0.0
+        // Added load on a bodyweight movement makes each rep (or second) worth more, by how much it adds to the body.
+        val bodyFigure = if (body && added > 0.0) figure * (1.0 + added / (share * bodyweightKg)) else figure
+
+        Standards.tableFor(name)?.let { table ->
+            return when (table.kind) {
+                Standards.Kind.REPS, Standards.Kind.SECONDS -> Standards.level(bodyFigure * modifier, table.floors(sex))
+                Standards.Kind.LOAD -> loadStanding(effort, table, bodyweightKg, sex, assisted, body, share, added, easing)
+            }
+        }
+        Standards.skill(name)?.let { skill ->
+            return Standards.treeLevel(bodyFigure * modifier, Standards.treeStandard(skill, sex))
+        }
+        if (body) {
+            Standards.repAnchor(name, hold)?.let { (table, anchor) ->
+                val anchorShare = BodyShare.of(anchor, "", effort.muscleGroup)
+                return Standards.level(bodyFigure * modifier * share / anchorShare, table.floors(sex))
+            }
+            return Standards.treeLevel(bodyFigure * modifier, defaultStandard(name, hold, effort.muscleGroup, sex))
+        }
+        if (assisted) return 0.0
+        val perDumbbell = GearRequirements.loadIsEach(name)
+        val table = (if (hold) null else Standards.patternTable(name, perDumbbell))
+            ?: return Standards.treeLevel(figure * modifier, defaultStandard(name, hold, effort.muscleGroup, sex))
+        if (added <= 0.0) return 0.0
+        // A per-dumbbell figure against a total-load table counts both hands, and the other way round.
+        val hands = when {
+            table.perDumbbell == perDumbbell -> 1.0
+            perDumbbell -> 2.0
+            else -> 0.5
+        }
+        val reference = if (table.reference.isEmpty()) MovementDifficulty.FREE_WEIGHT_LOAD else MovementDifficulty.loadFactor(table.reference)
+        val load = added * hands * MovementDifficulty.loadFactor(name) / reference
+        return Standards.level(ProgramRules.e1rm(load, effort.reps) / bodyweightKg * easing, table.floors(sex))
+    }
+
+    private fun loadStanding(
+        effort: Effort,
+        table: Standards.Table,
+        bodyweightKg: Double,
+        sex: Sex,
+        assisted: Boolean,
+        body: Boolean,
+        share: Double,
+        added: Double,
+        easing: Double,
+    ): Double {
+        val twin = Standards.repTwin[table]
+        val moved = when {
+            assisted -> BodyShare.assistedLoadKg(effort.addedKg, bodyweightKg) ?: return 0.0
+            twin != null || body -> (if (share > 0.0) share else 1.0) * bodyweightKg + added
+            else -> added
+        }
+        if (moved <= 0.0 || effort.reps < 1) return 0.0
+        val byLoad = Standards.level(ProgramRules.e1rm(moved, effort.reps) / bodyweightKg * easing, table.floors(sex))
+        if (twin == null || assisted || added > 0.0) return byLoad
+        return maxOf(byLoad, Standards.level(effort.reps * easing, twin.floors(sex)))
+    }
+
+    private fun defaultStandard(name: String, hold: Boolean, group: MuscleGroup, sex: Sex): Standards.TreeStandard =
+        Standards.unanchored(
+            MovementDifficulty.tier(name),
+            if (hold) Standards.DEFAULT_TARGET_SECONDS else Standards.DEFAULT_TARGET_REPS,
+            Standards.groupOf(group),
+            sex,
+        )
+
+    /** The volume one set pays for: reps, or a hold's seconds as rep-equivalents, tapered and capped. */
+    fun units(effort: Effort): Double {
+        val raw = effort.holdSeconds?.let { MovementDifficulty.holdRepEquivalents(it) } ?: effort.reps.toDouble()
+        return min(MovementDifficulty.taperedVolume(raw), VOLUME_CAP)
+    }
+
+    /** One set's points before the per-movement set taper: what records compare a set by. */
+    fun setScore(effort: Effort, bodyweightKg: Double, sex: Sex): Double =
+        K * units(effort) * standing(effort, bodyweightKg, sex)
+
+    /** One movement's sets in one session: the best [FULL_SETS] in full, the rest at [EXTRA_SET_RATE]. */
+    fun movementPoints(setPoints: List<Double>): Double {
+        val best = setPoints.sortedDescending()
+        return best.take(FULL_SETS).sum() + best.drop(FULL_SETS).sum() * EXTRA_SET_RATE
+    }
+
+    /** Total score for a session's done sets; null when bodyweight is unknown. */
     fun sessionScore(sets: List<Effort>, bodyweightKg: Double?, sex: Sex): Int? {
         if (bodyweightKg == null || bodyweightKg <= 0.0) return null
-        return sets.sumOf { effort ->
-            val units = effort.holdSeconds
-                ?.let { MovementDifficulty.holdRepEquivalents(it) }
-                ?: effort.reps.toDouble()
-            effortScore(effort.exerciseName, units, effort.addedKg, bodyweightKg) *
-                sexFactor(sex, effort.muscleGroup)
+        return sets.groupBy { it.exerciseName.trim().lowercase() }.values.sumOf { movement ->
+            movementPoints(movement.map { setScore(it, bodyweightKg, sex) })
         }.roundToInt()
     }
 }

@@ -18,6 +18,7 @@ acct_invite_button
 acct_invite_label
 acct_lift_none_ranked
 acct_lifts_note
+acct_strength_older_scoring
 acct_metric_last7
 acct_metric_last7_value
 acct_metric_level

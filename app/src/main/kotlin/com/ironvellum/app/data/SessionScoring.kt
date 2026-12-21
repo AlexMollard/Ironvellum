@@ -125,17 +125,19 @@ internal class SessionScoring(catalogue: List<ExerciseEntity>) {
      * contribute nothing.
      */
     fun strength(sets: List<SetLogEntity>, bodyweightKg: Double?, sex: Sex): Int =
-        StrengthIndex.sessionScore(
-            sets.filter { it.done && !it.isWarmup && metricOf(it.exerciseId).isStrength }.map { set ->
-                StrengthIndex.Effort(
-                    exerciseName = names[set.exerciseId] ?: "",
-                    reps = set.reps,
-                    holdSeconds = holdSecondsOf(set),
-                    addedKg = set.weightKg,
-                    muscleGroup = groups[set.exerciseId] ?: MuscleGroup.CORE,
-                )
-            },
-            bodyweightKg,
-            sex,
-        ) ?: 0
+        StrengthIndex.sessionScore(strengthEfforts(sets), bodyweightKg, sex) ?: 0
+
+    /** The ticked working strength sets as the strength score reads them; the rescore uses the same selection. */
+    fun strengthEfforts(sets: List<SetLogEntity>): List<StrengthIndex.Effort> =
+        sets.filter { it.done && !it.isWarmup && metricOf(it.exerciseId).isStrength }.map { set ->
+            StrengthIndex.Effort(
+                exerciseName = names[set.exerciseId] ?: "",
+                reps = set.reps,
+                holdSeconds = holdSecondsOf(set),
+                addedKg = set.weightKg,
+                muscleGroup = groups[set.exerciseId] ?: MuscleGroup.CORE,
+                isWeighted = exercises[set.exerciseId]?.isWeighted ?: false,
+                modifiers = set.modifiers,
+            )
+        }
 }

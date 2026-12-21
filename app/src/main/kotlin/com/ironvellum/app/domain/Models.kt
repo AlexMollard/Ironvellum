@@ -398,6 +398,8 @@ object ExerciseHistoryCalculator {
         variation: String? = null,
         bodyweightAt: ((Long) -> Double)? = null,
         bodyweightTimeForSession: ((Long) -> Long)? = null,
+        /** The lifter's, whose strength standards score each set. */
+        sex: Sex = Sex.MALE,
     ): ExerciseHistory {
         val variations = allRows.groupBy { Variation.key(it.modifiers) }.entries
             .sortedWith(compareByDescending<Map.Entry<String, List<ExerciseSetRow>>> { it.key.isEmpty() }.thenByDescending { e -> e.value.maxOf { it.atMs } })
@@ -467,13 +469,15 @@ object ExerciseHistoryCalculator {
                 kind = SetKind.fromName(r.kind),
                 e1rmKg = if (byE1rm) e1rmOf(r) else null,
                 // Same suppression as hold tonnage below: an activity metric's
-                // figure is an attempt count or a distance, and repScore would
+                // figure is an attempt count or a distance, and the set score would
                 // invent a bodyweight-rep number from it. 0.0 is the value the
                 // calculator already uses for "no honest strength score".
                 score = when {
                     invalidExternalLoad(r.weightKg) -> 0.0
-                    isHold -> StrengthIndex.holdScore(exercise.name, figure, r.weightKg, if (assisted) bodyAt(r.atMs, r.sessionId) ?: 0.0 else bodyweightKg ?: 0.0)
-                    exercise.metric.isStrength -> StrengthIndex.repScore(exercise.name, figure, r.weightKg, if (assisted) bodyAt(r.atMs, r.sessionId) ?: 0.0 else bodyweightKg ?: 0.0)
+                    isHold || exercise.metric.isStrength -> SetRecords.score(
+                        exercise, exercise.name, figure, r.weightKg,
+                        if (assisted) bodyAt(r.atMs, r.sessionId) ?: 0.0 else bodyweightKg ?: 0.0, isHold, sex, r.modifiers,
+                    )
                     else -> 0.0
                 },
             )

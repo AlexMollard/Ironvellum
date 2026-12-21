@@ -222,29 +222,6 @@ class MovementDifficultyTest {
     }
 
     /**
-     * The strength weight is sqrt of the XP intensity: bodyweight scaling must
-     * stay the dominant term of the strength index, so the hardest movement
-     * caps at 4x the easiest even though XP pays 16x.
-     */
-    @Test
-    fun `strength weight damps the tier curve to its square root`() {
-        assertEquals(1.0, MovementDifficulty.strengthWeight("Bodyweight Squat"), 0.0001)
-        assertEquals(
-            kotlin.math.sqrt(MovementDifficulty.intensity("One-Arm Pull-up")),
-            MovementDifficulty.strengthWeight("One-Arm Pull-up"),
-            0.0001,
-        )
-        assertEquals(4.0, MovementDifficulty.strengthWeight("One-Arm Pull-up"), 0.0001)
-        // An unclassified name falls back to DEFAULT_TIER, same as XP does.
-        assertEquals(
-            MovementDifficulty.strengthWeight("Bodyweight Squat") *
-                kotlin.math.sqrt(MovementDifficulty.TIER_BASE),
-            MovementDifficulty.strengthWeight("Some Custom Move"),
-            0.0001,
-        )
-    }
-
-    /**
      * Both currencies read ONE taper. If XP's alias ever diverges from the
      * shared body, the strength index and XP would price the same 100-rep
      * set with different diminishing returns — the exact disagreement this
