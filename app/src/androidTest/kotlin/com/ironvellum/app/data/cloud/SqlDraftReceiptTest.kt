@@ -152,7 +152,7 @@ class SqlDraftReceiptTest {
                 assertEquals(backend, scope.backend)
                 val originalCount = scalar(db, "SELECT COUNT(*) FROM presets").toInt()
                 val originalSessions = scalar(db, "SELECT COUNT(*) FROM sessions")
-                db.openHelper.writableDatabase.execSQL("INSERT INTO presets(name,note,scheduledDay) VALUES ('Original','keep',3)")
+                db.openHelper.writableDatabase.execSQL("INSERT INTO presets(name,note,scheduledDay,scheduledDaysMask,programId) VALUES ('Original','keep',3,4,1)")
                 initialPresets = originalCount + 1
                 val bench = scalar(db, "SELECT id FROM exercises WHERE name='Bench Press' AND custom=0 AND metric='REPS'")
                 val review = service.draft(scope, id)

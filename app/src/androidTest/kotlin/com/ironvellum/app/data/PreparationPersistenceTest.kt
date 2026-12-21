@@ -122,7 +122,7 @@ class PreparationPersistenceTest {
         context.getSharedPreferences("preparation-bulk-test", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    @Test fun bulkReplacementPreservesExistingSnapshotAndDiscardsUntouchedSession() = runTest {
+    @Test fun bulkReplacementPreservesExistingSnapshotAndKeepsTheLiveSession() = runTest {
         val p = preset()
         val session = repo.startSessionFromPreset(p)
         val before = repo.preparations.observeSession(session, PreparationKind.WARMUP).first()!!
@@ -130,8 +130,9 @@ class PreparationPersistenceTest {
         assertEquals(before, repo.preparations.observeSession(session, PreparationKind.WARMUP).first())
         val replacement = repo.observePresets().first().first().id
         val newSession = repo.startSessionFromPreset(replacement)
-        assertNotEquals(session, newSession)
-        assertNull(db.sessionDao().byId(session))
+        // A start never discards the live session, touched or not.
+        assertEquals(session, newSession)
+        assertNotNull(db.sessionDao().byId(session))
     }
 
     @Test fun repeatedLegacyEntriesRetainOrderedPrescriptionsAndSharedTickInArchive() = runTest {
@@ -273,12 +274,13 @@ class PreparationPersistenceTest {
         assertEquals(PreparationMode.AUTO, repo.observePresets().first().single().preparation[PreparationKind.WARMUP]?.mode)
     }
 
-    @Test fun sessionProgressSurvivesDatabaseReopenAndActiveSessionIsExcludedFromArchive() = runTest {
+    @Test fun sessionProgressSurvivesDatabaseReopenAndActiveSessionIsExcludedFromCloudArchive() = runTest {
         val session = repo.startSessionFromPreset(preset(routine()))
         repo.preparations.act(session, PreparationKind.WARMUP, PreparationAction.START, 1000)
         repo.preparations.act(session, PreparationKind.WARMUP, PreparationAction.PAUSE, 16000)
         val before = repo.preparations.observeSession(session, PreparationKind.WARMUP).first()!!
-        val archive = ExportReader.read(repo.exportJson()).getOrThrow()
+        // A local export carries the live workout; the cloud archive leaves it on the device.
+        val archive = ExportReader.read(repo.exportArchive(includeDeviceOnly = false).json).getOrThrow()
         assertTrue(archive.sessions.isEmpty()); assertTrue(archive.sessionPreparations.isEmpty())
         db.close(); db = IronvellumDatabase.create(context, "preparation-test"); repo = Repository(db)
         assertEquals(before, repo.preparations.observeSession(session, PreparationKind.WARMUP).first())

@@ -68,6 +68,7 @@ import com.ironvellum.app.data.Repository
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
 import com.ironvellum.app.data.db.ExerciseEntity
+import com.ironvellum.app.data.db.TrainingProgramEntity
 import com.ironvellum.app.data.localconnector.LocalConnectorRepository
 import com.ironvellum.app.domain.LoadUnit
 import com.ironvellum.app.domain.Loads
@@ -320,6 +321,8 @@ class LocalConnectorScreensTest {
                 }
             }, Executor { it.run() }).build()
         repo = LocalConnectorRepository(db) { now }
+        // The app's startup seeding creates this; a saved workout joins the active program.
+        db.trainingProgramDao().insert(TrainingProgramEntity(id = 1, name = "My program", active = true))
         db.exerciseDao().insertAll(listOf("Bench Press", "Barbell Row").map {
             ExerciseEntity(name = it, muscleGroup = "Chest", isWeighted = true)
         })

@@ -7,6 +7,7 @@ import com.ironvellum.app.data.DraftCatalogueTooLarge
 import com.ironvellum.app.data.IronvellumDatabase
 import com.ironvellum.app.data.Repository
 import com.ironvellum.app.data.db.ExerciseEntity
+import com.ironvellum.app.data.db.TrainingProgramEntity
 import io.github.jan.supabase.auth.*
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
@@ -154,8 +155,10 @@ class ProductionDraftAcceptanceTest {
             val fixture = Fixture(db, "https://x.invalid")
             try {
                 fixture.accounts.restore().getOrThrow()
+                // The app's startup seeding creates this; presets belong to the active program.
+                db.trainingProgramDao().insert(TrainingProgramEntity(id = 1, name = "My program", active = true))
                 db.exerciseDao().insertAll(listOf(ExerciseEntity(id = 17, name = "Bench Press", muscleGroup = "Chest", isWeighted = true)))
-                fixture.sql("INSERT INTO presets(name,note,scheduledDay) VALUES ('Original','keep',3)")
+                fixture.sql("INSERT INTO presets(name,note,scheduledDay,scheduledDaysMask,programId) VALUES ('Original','keep',3,4,1)")
                 fixture.block()
             } finally {
                 fixture.client.close()
@@ -376,6 +379,7 @@ class ProductionDraftAcceptanceTest {
                 val second = Fixture(secondDb, "https://x.invalid")
                 try {
                     second.accounts.restore().getOrThrow()
+                    secondDb.trainingProgramDao().insert(TrainingProgramEntity(id = 1, name = "My program", active = true))
                     secondDb.exerciseDao().insertAll(listOf(ExerciseEntity(id = 21, name = "Bench Press", muscleGroup = "Chest", isWeighted = true)))
                     val alreadyOpen = second.fetch()
                     second.status = "accepted"

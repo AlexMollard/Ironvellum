@@ -26,6 +26,7 @@ import com.ironvellum.app.data.*
 import com.ironvellum.app.data.cloud.*
 import com.ironvellum.app.data.db.ExerciseEntity
 import com.ironvellum.app.data.db.PresetEntity
+import com.ironvellum.app.data.db.TrainingProgramEntity
 import com.ironvellum.app.ui.ShotRecorder
 import com.ironvellum.app.ui.Routes
 import com.ironvellum.app.ui.connectedAiDestinations
@@ -162,6 +163,8 @@ class McpScreensTest {
         }
         accounts.restore().getOrThrow()
         repo = McpRepository(accounts, Repository(db))
+        // The app's startup seeding creates this; a saved draft joins the active program.
+        db.trainingProgramDao().insert(TrainingProgramEntity(id = 1, name = "My program", active = true))
         db.exerciseDao().insertAll(listOf("Bench press", "Barbell row").mapIndexed { index, name ->
             ExerciseEntity(id = index + 1L, name = name, muscleGroup = "Chest", isWeighted = true)
         })

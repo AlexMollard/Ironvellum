@@ -238,27 +238,27 @@ class PreparationResumeTest {
         assertEquals(rows, db.sessionDao().setsFor(id))
         // Deliberately reset progress remains empty despite the stale legacy answers.
         repo.preparations.changeSession(id, PreparationKind.WARMUP, PreparationChoice())
-        val replacement = repo.startFreeformSession("After deliberate reset")
-        assertNotEquals(id, replacement)
-        assertNull(repo.observeSession(id).first())
+        assertEquals("a start returns the live session", id, repo.startFreeformSession("After deliberate reset"))
+        assertEquals(PreparationProgress(), repo.preparations.observeSession(id, PreparationKind.WARMUP).first()!!.progress)
     }
-    @Test fun startingBeforeScreenStillDiscardsTrulyUntouchedLegacySession() = runBlocking {
+    @Test fun startingBeforeScreenKeepsAnUntouchedLegacySession() = runBlocking {
         val id = repo.startFreeformSession("Untouched")
         db.openHelper.writableDatabase.execSQL("DELETE FROM session_preparations WHERE sessionId = $id")
+        // A start never discards the live session, touched or not.
         val next = repo.startFreeformSession("Replacement")
-        assertNotEquals(id, next)
-        assertNull(repo.observeSession(id).first())
+        assertEquals(id, next)
+        assertNotNull(repo.observeSession(id).first())
         repo.preparations.ensureSession(next)
         assertEquals(PreparationProgress(), repo.preparations.observeSession(next, PreparationKind.WARMUP).first()!!.progress)
     }
-    @Test fun untouchedNoneChoiceIsStillDisposableAfterMissingRowImport() = runBlocking {
+    @Test fun untouchedNoneChoiceIsKeptAfterMissingRowImport() = runBlocking {
         val exercise = repo.observeExercises().first().first()
         val preset = repo.savePreset(null, "None", "", null, listOf(Repository.PresetDraftEntry(exercise.id, 1, 5, null)),
             PreparationKind.entries.associateWith { PreparationChoice(PreparationMode.NONE) })
         val id = repo.startSessionFromPreset(preset)
         db.openHelper.writableDatabase.execSQL("DELETE FROM session_preparations WHERE sessionId = $id")
-        assertNotEquals(id, repo.startSessionFromPreset(preset))
-        assertNull(repo.observeSession(id).first())
+        assertEquals(id, repo.startSessionFromPreset(preset))
+        assertNotNull(repo.observeSession(id).first())
     }
     companion object { private const val DB = "preparation-resume.db" }
 }
