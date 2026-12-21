@@ -3020,6 +3020,14 @@
     <string name="picker_filters_label_active">絞り込み · %1$d</string>
     <string name="picker_filters_hide_description">絞り込みを隠す</string>
     <string name="picker_filters_show_description">絞り込みを表示</string>
+    <string name="picker_filter_muscles">筋肉</string>
+    <string name="picker_muscles_choose">筋肉を選ぶ</string>
+    <string name="picker_muscles_hint">体または筋肉名をタップします。もう一度タップすると外れます。</string>
+    <string name="picker_muscles_all">すべて</string>
+    <string name="picker_muscle_chosen">選択中</string>
+    <string name="picker_muscle_not_chosen">未選択</string>
+    <string name="picker_muscle_role_main">%1$s メイン</string>
+    <string name="picker_muscle_role_assist">%1$s 補助</string>
     <string name="picker_new_title">新しい種目</string>
     <string name="picker_new_caption">自分の動作、筋肉、器具を設定</string>
     <string name="picker_new_caption__t">汝の動作、筋肉、武具庫を定める</string>

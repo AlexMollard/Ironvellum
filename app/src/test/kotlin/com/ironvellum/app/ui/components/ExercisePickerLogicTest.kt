@@ -9,6 +9,7 @@ import com.ironvellum.app.domain.FatigueLevel
 import com.ironvellum.app.domain.LastLogged
 import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.MuscleGroup
+import com.ironvellum.app.ui.program.ShareLevel
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -253,5 +254,60 @@ class ExercisePickerLogicTest {
     fun `favourites stay pinned above fatigue order`() {
         val view = buildPickerView(push, "", PickerFilters(), null, emptyList(), setOf(1L), tiredBench(FatigueLevel.VERY_HIGH))
         assertEquals(listOf(1L), view.favourites.map { it.id })
+    }
+
+    // Real catalogue profiles: a cable curl leads with the biceps, a pull-up with the lats (biceps assisting), a barbell
+    // row with the rhomboids (lats and biceps assisting), and a bench press works no biceps or lats at all.
+    private val pulls = listOf(
+        ex(1, "Cable Curl", weighted = true),
+        ex(2, "Pull-up"),
+        ex(3, "Barbell Row", weighted = true),
+        ex(4, "Bench Press", MuscleGroup.PUSH, weighted = true),
+        ex(5, "Grandma's Shed Lift", weighted = true),
+    )
+
+    private fun roles(muscles: Set<Muscle>, query: String = "") =
+        buildPickerView(pulls, query, PickerFilters(muscles = muscles), null, emptyList(), setOf(1L), emptyMap())
+            .byRole.map { (level, list) -> level to list.map { it.name } }
+
+    @Test
+    fun `a muscle keeps every movement that works it, main work first, then assisting`() {
+        assertEquals(
+            listOf(ShareLevel.MAIN to listOf("Cable Curl"), ShareLevel.ASSIST to listOf("Barbell Row", "Pull-up")),
+            roles(setOf(Muscle.BICEPS)),
+        )
+    }
+
+    @Test
+    fun `several muscles keep a movement that works any of them, main when any is main`() {
+        assertEquals(
+            listOf(ShareLevel.MAIN to listOf("Cable Curl", "Pull-up"), ShareLevel.ASSIST to listOf("Barbell Row")),
+            roles(setOf(Muscle.BICEPS, Muscle.LATS)),
+        )
+    }
+
+    @Test
+    fun `a muscle filter pins nothing, leaves the categories empty and combines with search`() {
+        val view = buildPickerView(pulls, "", PickerFilters(muscles = setOf(Muscle.BICEPS)), null, listOf(2L), setOf(1L))
+        assertTrue(view.favourites.isEmpty() && view.recents.isEmpty() && view.grouped.isEmpty())
+        assertEquals(3, view.count)
+        assertEquals(listOf(ShareLevel.ASSIST to listOf("Pull-up")), roles(setOf(Muscle.BICEPS), "pull"))
+    }
+
+    @Test
+    fun `each row names what every chosen muscle does in it, main first`() {
+        assertEquals(
+            listOf(Muscle.LATS to ShareLevel.MAIN, Muscle.BICEPS to ShareLevel.ASSIST),
+            muscleRoles(ex(2, "Pull-up"), setOf(Muscle.BICEPS, Muscle.LATS)),
+        )
+        assertTrue("unprofiled", muscleRoles(ex(5, "Grandma's Shed Lift"), setOf(Muscle.BICEPS)).isEmpty())
+        assertTrue("none chosen", muscleRoles(ex(2, "Pull-up"), emptySet()).isEmpty())
+    }
+
+    @Test
+    fun `the chooser's areas hold every muscle exactly once`() {
+        val listed = MUSCLE_AREAS.flatMap { it.second }
+        assertEquals(listed.size, listed.toSet().size)
+        assertEquals(Muscle.entries.toSet(), listed.toSet())
     }
 }

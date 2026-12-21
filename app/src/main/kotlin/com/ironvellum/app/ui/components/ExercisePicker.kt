@@ -80,6 +80,7 @@ import com.ironvellum.app.domain.FatigueAdvice
 import com.ironvellum.app.domain.FatigueLevel
 import com.ironvellum.app.domain.Muscle
 import com.ironvellum.app.domain.MuscleGroup
+import com.ironvellum.app.ui.program.ShareLevel
 import com.ironvellum.app.ui.program.FatigueSwatch
 import com.ironvellum.app.ui.program.levelWord
 import com.ironvellum.app.domain.Skills
@@ -156,6 +157,7 @@ private class PickerControls(defaultMyGear: Boolean) {
     var query by mutableStateOf("")
     var filters by mutableStateOf(PickerFilters(myGear = defaultMyGear))
     var filtersOpen by mutableStateOf(false)
+    var musclesOpen by mutableStateOf(false)
 
     /**
      * The favourites the rows were laid out with, held from a star tap until the search or filters change. Favourites
@@ -265,7 +267,7 @@ fun ExercisePickerSheet(
     ) {
         topContent?.invoke(this)
         item(key = "filters") {
-            PickerFilterBar(exercises, controls, data.equipment)
+            PickerFilterBar(exercises, controls, data.equipment, view.count)
             Spacer(Modifier.height(12.dp))
         }
         if (fatigue.isNotEmpty() && controls.query.isBlank()) {
@@ -284,6 +286,7 @@ fun ExercisePickerSheet(
             onNew = { controls.form = FormRequest(null, it) },
             onEdit = { controls.form = FormRequest(it, "") },
             fatigue = fatigue,
+            muscles = controls.filters.muscles,
         )
     }
     CustomExerciseHost(exercises, controls, vm, onCreated = onPick)
@@ -329,7 +332,7 @@ fun ExercisePickerPanel(
         Spacer(Modifier.height(4.dp))
         PickerSearchField(controls.query, { controls.query = it }, stringResource(R.string.picker_search_label))
         Spacer(Modifier.height(10.dp))
-        PickerFilterBar(exercises, controls, data.equipment)
+        PickerFilterBar(exercises, controls, data.equipment, view.count)
         Spacer(Modifier.height(12.dp))
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             exerciseRows(
@@ -337,6 +340,7 @@ fun ExercisePickerPanel(
                 { id, favourite -> controls.setFavourite(vm, data, id, favourite) },
                 onNew = { controls.form = FormRequest(null, it) },
                 onEdit = { controls.form = FormRequest(it, "") },
+                muscles = controls.filters.muscles,
             )
         }
     }
@@ -345,7 +349,7 @@ fun ExercisePickerPanel(
 
 /**
  * One line while closed: "Filters" plus the filters that are on, each tapped
- * to clear, so a narrowed list always says why. Open, the choices wrap in two
+ * to clear, so a narrowed list always says why. Open, the choices wrap in
  * labelled groups with no "All" chips (tapping an active chip turns it off); the
  * active chips are not repeated then, because the highlighted ones show the same.
  * Three stacked scrolling rails, each with its own ALL, took a third of the
@@ -355,10 +359,13 @@ fun ExercisePickerPanel(
  * and an activity never overlap, so holding both could only empty the list.
  */
 @Composable
-private fun PickerFilterBar(exercises: List<Exercise>, controls: PickerControls, equipment: Equipment?) {
+private fun PickerFilterBar(exercises: List<Exercise>, controls: PickerControls, equipment: Equipment?, count: Int) {
     val f = controls.filters
     val categories = activityCategoryOrder(exercises).filter { it.isNotBlank() }
     val active = buildList<Pair<String, () -> Unit>> {
+        f.muscles.sortedBy { it.ordinal }.forEach { m ->
+            add(m.label to { controls.filters = controls.filters.copy(muscles = controls.filters.muscles - m) })
+        }
         f.group?.let { add(sentence(it.name) to { controls.filters = controls.filters.copy(group = null) }) }
         f.category?.let { add(sentence(it) to { controls.filters = controls.filters.copy(category = null) }) }
         if (equipment != null && f.myGear) add("My ${Words.armoury.s}" to { controls.filters = controls.filters.copy(myGear = false) })
@@ -377,7 +384,26 @@ private fun PickerFilterBar(exercises: List<Exercise>, controls: PickerControls,
             }
             if (!controls.filtersOpen) active.forEach { (label, clear) -> FilterChip("$label ✕", true, clear) }
         }
+        if (controls.musclesOpen) {
+            MuscleFilterSheet(
+                chosen = f.muscles,
+                count = count,
+                onChange = { controls.filters = controls.filters.copy(muscles = it) },
+                onDismiss = { controls.musclesOpen = false },
+            )
+        }
         if (!controls.filtersOpen) return@Column
+        // Any muscle, alongside Type and Armoury rather than in place of either: "biceps, at home" is one question.
+        FilterGroup(stringResource(R.string.picker_filter_muscles)) {
+            f.muscles.sortedBy { it.ordinal }.forEach { m ->
+                FilterChip(m.label, true) { controls.filters = f.copy(muscles = f.muscles - m) }
+            }
+            InkChip(
+                label = stringResource(R.string.picker_muscles_choose),
+                icon = Icons.Outlined.Add,
+                onClick = { controls.musclesOpen = true },
+            )
+        }
         FilterGroup(stringResource(R.string.picker_filter_type)) {
             LIFTING_GROUPS.forEach { mg ->
                 FilterChip(sentence(mg.name), f.group == mg) {
@@ -441,6 +467,7 @@ private fun LazyListScope.exerciseRows(
     onNew: (String) -> Unit,
     onEdit: (Exercise) -> Unit,
     fatigue: Map<Muscle, FatigueLevel> = emptyMap(),
+    muscles: Set<Muscle> = emptySet(),
 ) {
     val now = System.currentTimeMillis()
     // One Vault card per section, its rows divided by InkDivider. Each row is its own lazy item drawing its slice of
@@ -460,6 +487,7 @@ private fun LazyListScope.exerciseRows(
                     onFavourite = { onFavourite(exercise.id, it) },
                     onEdit = { onEdit(exercise) },
                     tired = FatigueAdvice.worstIn(exercise.name, fatigue)?.takeIf { FatigueAdvice.triggers(it.second) },
+                    roles = muscleRoles(exercise, muscles),
                 )
             }
         }
@@ -484,6 +512,8 @@ private fun LazyListScope.exerciseRows(
     if (view.recents.isNotEmpty()) {
         section("recent", Words.text(UiText.res(R.string.picker_section_recent)), "recent", view.recents)
     }
+    // With muscles chosen the categories give way to what those muscles do: main work first, then assisting.
+    view.byRole.forEach { (level, list) -> section("role_${level.name}", level.label, "role", list) }
     view.grouped.forEach { (cat, list) ->
         section("cat_$cat", if (cat.isBlank()) Words.text(UiText.res(R.string.picker_section_strength)) else cat, "row", list)
     }
@@ -614,6 +644,7 @@ private fun PickerRow(
     onFavourite: (Boolean) -> Unit,
     onEdit: () -> Unit,
     tired: Pair<Muscle, FatigueLevel>? = null,
+    roles: List<Pair<Muscle, ShareLevel>> = emptyList(),
 ) {
     val skill = Skills.forName(exercise.name)
     var showInfo by remember { mutableStateOf(false) }
@@ -659,6 +690,7 @@ private fun PickerRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (roles.isNotEmpty()) MuscleRoleLine(roles, Modifier.padding(top = 2.dp))
             if (tired != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FatigueSwatch(tired.second)

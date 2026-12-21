@@ -3020,6 +3020,14 @@
     <string name="picker_filters_label_active">필터 · %1$d</string>
     <string name="picker_filters_hide_description">필터 숨기기</string>
     <string name="picker_filters_show_description">필터 표시</string>
+    <string name="picker_filter_muscles">근육</string>
+    <string name="picker_muscles_choose">근육 선택</string>
+    <string name="picker_muscles_hint">몸이나 근육 이름을 탭하세요. 다시 탭하면 해제됩니다.</string>
+    <string name="picker_muscles_all">전체</string>
+    <string name="picker_muscle_chosen">선택됨</string>
+    <string name="picker_muscle_not_chosen">선택 안 됨</string>
+    <string name="picker_muscle_role_main">%1$s 주동근</string>
+    <string name="picker_muscle_role_assist">%1$s 보조근</string>
     <string name="picker_new_title">새 운동</string>
     <string name="picker_new_caption">동작, 근육, 장비를 직접 정해요</string>
     <string name="picker_new_caption__t">동작, 근육, 무기고를 직접 정해요</string>

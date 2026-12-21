@@ -3364,6 +3364,14 @@
     <string name="picker_filters_label_active">Filtros · %1$d</string>
     <string name="picker_filters_hide_description">Ocultar filtros</string>
     <string name="picker_filters_show_description">Mostrar filtros</string>
+    <string name="picker_filter_muscles">Músculos</string>
+    <string name="picker_muscles_choose">Elegir músculos</string>
+    <string name="picker_muscles_hint">Toca el cuerpo o el nombre de un músculo. Tócalo otra vez para quitarlo.</string>
+    <string name="picker_muscles_all">Todos</string>
+    <string name="picker_muscle_chosen">elegido</string>
+    <string name="picker_muscle_not_chosen">no elegido</string>
+    <string name="picker_muscle_role_main">%1$s principal</string>
+    <string name="picker_muscle_role_assist">%1$s asistencia</string>
     <string name="picker_new_title">Nuevo ejercicio</string>
     <string name="picker_new_caption">Tu movimiento, músculos y equipo</string>
     <string name="picker_new_caption__t">Tu propio movimiento, músculos y armería</string>

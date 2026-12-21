@@ -3020,6 +3020,14 @@
     <string name="picker_filters_label_active">筛选 · %1$d</string>
     <string name="picker_filters_hide_description">隐藏筛选条件</string>
     <string name="picker_filters_show_description">显示筛选条件</string>
+    <string name="picker_filter_muscles">肌肉</string>
+    <string name="picker_muscles_choose">选择肌肉</string>
+    <string name="picker_muscles_hint">点按身体或肌肉名称。再次点按即可取消。</string>
+    <string name="picker_muscles_all">全部</string>
+    <string name="picker_muscle_chosen">已选</string>
+    <string name="picker_muscle_not_chosen">未选</string>
+    <string name="picker_muscle_role_main">%1$s 主要</string>
+    <string name="picker_muscle_role_assist">%1$s 辅助</string>
     <string name="picker_new_title">新建动作</string>
     <string name="picker_new_caption">自定义动作、肌肉和器械</string>
     <string name="picker_new_caption__t">铭定你的动作、肌肉与军械库</string>
