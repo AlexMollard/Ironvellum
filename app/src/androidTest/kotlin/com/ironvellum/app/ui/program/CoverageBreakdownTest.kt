@@ -98,13 +98,13 @@ class CoverageBreakdownTest {
     fun aLitMuscleOpensTheSameSheetWithDoneAndPlannedSets() {
         val lit = show()
         light(lit, Muscle.MID_CHEST)
-        driver.awaitText("What trains it")
+        driver.awaitText("WHAT TRAINS IT")
         val text = driver.allText()
         assertTrue(text.toString(), text.contains("Mid chest"))
         assertTrue("the week's numbers", text.any { it.contains("4") && it.contains("done") && it.contains("planned") })
         assertTrue("an exercise that trains it", text.contains("Bench Press"))
         assertTrue("planned work is named by its rite", text.contains("Push B"))
-        assertTrue("done work is named too", text.contains("Done this week"))
+        assertTrue("done work is named too", text.any { it.equals("Done this week", ignoreCase = true) })
         assertFalse("the older filter is gone", text.any { it.startsWith("Trains ") })
     }
 
@@ -112,11 +112,11 @@ class CoverageBreakdownTest {
     fun aSourceOpensTheExerciseSheet() {
         val lit = show()
         light(lit, Muscle.MID_CHEST)
-        driver.awaitText("What trains it")
+        driver.awaitText("WHAT TRAINS IT")
         driver.click("Dip")
-        driver.awaitText("Form")
+        driver.awaitText("FORM")
         val text = driver.allText()
-        assertTrue(text.toString(), text.contains("About") && text.contains("Fatigue"))
+        assertTrue(text.toString(), text.contains("ABOUT") && text.contains("FATIGUE"))
     }
 
     @Test
@@ -127,7 +127,7 @@ class CoverageBreakdownTest {
         }
         val before = tops()
         light(lit, Muscle.MID_CHEST)
-        driver.awaitText("What trains it")
+        driver.awaitText("WHAT TRAINS IT")
         assertEquals(before, tops())
     }
 

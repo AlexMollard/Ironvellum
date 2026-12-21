@@ -51,7 +51,7 @@ class ExerciseInfoFatigueTest {
     }
 
     private fun openFatigue() {
-        compose.onNodeWithText("Fatigue").performClick()
+        compose.onNodeWithText("Fatigue", ignoreCase = true).performClick()
         compose.waitForIdle()
     }
 
@@ -63,7 +63,7 @@ class ExerciseInfoFatigueTest {
         show(bench)
         // The tab row lists them in order: About, Form, History, Fatigue.
         // History reads Chronicle in themed words.
-        val tabs = listOf(hasText("About"), hasText("Form"), hasText("History").or(hasText("Chronicle")), hasText("Fatigue"))
+        val tabs = listOf(hasText("About", ignoreCase = true), hasText("Form", ignoreCase = true), hasText("History", ignoreCase = true).or(hasText("Chronicle", ignoreCase = true)), hasText("Fatigue", ignoreCase = true))
         val xs = tabs.map { tab -> compose.onNode(tab).fetchSemanticsNode().boundsInRoot.left }
         assertEquals(xs.sorted(), xs)
     }

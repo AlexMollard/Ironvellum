@@ -168,7 +168,8 @@ fun InfoSheet(
                     Spacer(Modifier.height(6.dp))
                 }
                 InkTabbedPager(
-                    labels = built.map { it.label },
+                    // Small caps like every other tab strip; a caller passes plain words.
+                    labels = built.map { it.label.uppercase() },
                     state = pagerState,
                     modifier = Modifier.weight(1f),
                     tabsModifier = Modifier.padding(horizontal = LedgerSpace.Gutter),
@@ -553,7 +554,7 @@ private abstract class SheetSection(val label: String?) {
         var expanded by rememberSaveable(index, label) { mutableStateOf(false) }
         Column(Modifier.fillMaxWidth()) {
             if (label != null) {
-                PanelLabel(label)
+                PanelLabel(label.uppercase())
                 Spacer(Modifier.height(labelGap))
             }
             Body(collapsible, expanded) { expanded = !expanded }

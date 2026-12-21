@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.heightIn
@@ -281,7 +280,9 @@ fun SkillDetailSheet(
             add(InfoChip(UiText.res(R.string.skilldetail_chip_tier, Skills.tierLabel(skill.tier)).asString(), IronvellumColors.SystemGreen))
             add(InfoChip(skill.line))
             // A mastered technique shows what the claim paid, which is what giving it back removes.
-            if (hasEvidence || mastered || passed) add(InfoChip(UiText.res(R.string.skilldetail_chip_xp, if (mastered) refundXp else skill.xp).asString(), IronvellumColors.SovereignGold))
+            // A claim a harder one implies paid nothing of its own; "+0 XP" would read as a fault.
+            val xp = if (mastered) refundXp else skill.xp
+            if ((hasEvidence || mastered || passed) && xp > 0) add(InfoChip(UiText.res(R.string.skilldetail_chip_xp, xp).asString(), IronvellumColors.SovereignGold))
             if (mastered) add(InfoChip(UiText.res(R.string.skilldetail_chip_mastered).asString(), IronvellumColors.SovereignGold))
             else if (passed) add(InfoChip(UiText.res(R.string.skilldetail_chip_passed).asString()))
             else if (!unlocked) add(InfoChip(UiText.res(R.string.skilldetail_chip_locked).asString(), IronvellumColors.DangerRed))
@@ -385,6 +386,7 @@ fun SkillDetailSheet(
                             skill = skill,
                             attempt = attempt,
                             touched = touched,
+                            logged = hasEvidence,
                             load = load,
                             showLoad = showLoad,
                             barLoad = barLoad,
@@ -415,6 +417,8 @@ private fun AttemptLogger(
     skill: Skills.SkillDef,
     attempt: Int,
     touched: Boolean,
+    /** Attempts are listed below, so "No attempt yet" would contradict them. */
+    logged: Boolean,
     load: Double,
     showLoad: Boolean,
     barLoad: Boolean,
@@ -432,7 +436,7 @@ private fun AttemptLogger(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(IronvellumColors.Wells.readout, readoutShape)
+            .background(IronvellumColors.Vault, readoutShape)
             .inkBorder(IronvellumColors.Rune, readoutShape, 1.dp)
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -468,7 +472,7 @@ private fun AttemptLogger(
     // progress against the claim standard
     InkRail(fraction = pct)
     Text(
-        SkillGuidance.attemptReadout(skill, attempt, touched),
+        SkillGuidance.attemptReadout(skill, attempt, touched || logged),
         style = MaterialTheme.typography.labelSmall,
         color = IronvellumColors.InkMuted,
         modifier = Modifier.padding(top = 4.dp),
@@ -586,15 +590,9 @@ private fun QuickChip(
     val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier
-            .background(
-                if (selected) {
-                    Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(IronvellumColors.Emerald, IronvellumColors.Vault, 0.6f), androidx.compose.ui.graphics.lerp(IronvellumColors.Emerald, IronvellumColors.Vault, 0.8f)))
-                } else {
-                    Brush.verticalGradient(listOf(IronvellumColors.Wells.top, IronvellumColors.Wells.bottom))
-                },
-                shape,
-            )
-            .inkBorder(if (selected) IronvellumColors.SystemGreen else IronvellumColors.Rune, shape, 1.dp)
+            // The app's button fill; green marks only the chosen value, as a selected chip does elsewhere.
+            .background(IronvellumColors.Raised, shape)
+            .then(if (selected) Modifier.inkBorder(IronvellumColors.SystemGreen, shape, 1.dp) else Modifier)
             .clickable(role = Role.Button, onClickLabel = UiText.res(R.string.skilldetail_quick_set_description, label).asString()) { onClick() }
             .heightIn(min = 48.dp),
         contentAlignment = Alignment.Center,
@@ -646,8 +644,7 @@ private fun StepGlyph(symbol: String, label: String, step: () -> Unit) {
     Box(
         Modifier
             .size(48.dp)
-            .background(IronvellumColors.Wells.flat, MaterialTheme.shapes.small)
-            .inkBorder(IronvellumColors.Rune, MaterialTheme.shapes.small, 1.dp)
+            .background(IronvellumColors.Raised, MaterialTheme.shapes.small)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -682,7 +679,7 @@ private fun StepGlyph(symbol: String, label: String, step: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             fontFamily = ChakraPetch,
             fontWeight = FontWeight.Bold,
-            color = IronvellumColors.SystemGreen,
+            color = IronvellumColors.Ink,
         )
     }
 }

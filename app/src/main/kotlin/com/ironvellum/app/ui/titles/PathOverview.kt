@@ -165,16 +165,17 @@ private fun pathSubline(done: Int, total: Int, status: String, blocker: CrossNee
     if (done < total && blocker == null && nextUp) Words.text(UiText.res(R.string.path_subline_next, done, total, status))
     else Words.text(UiText.res(R.string.path_mastered_of_total, done, total))
 
-/** The header over an opened path: back to the list, the path's name, and its progress once as a subline. */
+/** The header over an opened path: the path's name, its progress beside it, and back to the list, on one row. */
 @Composable
 internal fun PathHeader(line: String, mastered: Set<String>, onBack: () -> Unit) {
     val (done, total) = remember(line, mastered) { SkillGuidance.lineProgress(line, mastered) }
-    Column {
-        PushedHeader(line, onBack)
+    PushedHeader(line, onBack) {
         Text(
             UiText.res(R.string.path_mastered_of_total, done, total).asString(),
             style = MaterialTheme.typography.bodySmall,
             color = IronvellumColors.InkMuted,
+            maxLines = 1,
+            modifier = Modifier.padding(end = 12.dp),
         )
     }
 }

@@ -50,7 +50,7 @@ class ProgressDetailsTest {
         compose.onNodeWithText("Novice, from Bench Press 5 × 60 kg").assertIsDisplayed()
         ShotRecorder.take(compose, "rank-overview")
         compose.mainClock.autoAdvance = true
-        compose.onNode(hasText(Pattern.PUSH.label) and hasClickAction()).performClick()
+        compose.onNode(hasText(Pattern.PUSH.label, ignoreCase = true) and hasClickAction()).performClick()
         compose.onNodeWithText("Next lift: +2.5 kg on Bench Press for 5 reps").assertIsDisplayed()
         compose.onNodeWithText("Next technique: Push-up: 20 reps").assertIsDisplayed()
         ShotRecorder.take(compose, "rank-next-targets")

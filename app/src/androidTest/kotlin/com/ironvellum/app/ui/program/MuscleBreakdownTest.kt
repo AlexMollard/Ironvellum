@@ -102,10 +102,10 @@ class MuscleBreakdownTest {
         show(session(1, 40, "Romanian Deadlift", "", 4), session(2, 20, "Back Squat", "", 5))
         driver.awaitText("MOST WORKED")
         driver.click("Hamstrings")
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         val text = driver.allText()
         assertTrue(text.toString(), text.any { it.startsWith("about ") && it.endsWith("%") })
-        assertTrue(text.any { it.startsWith("Soreness likely") || it == "Soreness likely" })
+        assertTrue(text.any { it.startsWith("SORENESS LIKELY", ignoreCase = true) })
         assertTrue(text.any { it.contains("was new to you") })
         assertTrue(text.any { it.contains("How this is estimated") })
         assertTrue(text.any { it.startsWith("Back to light") })
@@ -115,12 +115,12 @@ class MuscleBreakdownTest {
     fun aCauseRowOpensTheExerciseSheetWithItsOwnHistory() {
         val selection = show(session(1, 20, "Bench Press", "incline, deficit", 4))
         light(selection, Muscle.UPPER_CHEST)
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         driver.click("Bench Press · deficit, incline")
         // The exercise sheet the rest of the app opens: its pages are About, Form, History (Chronicle) and Fatigue.
-        driver.awaitText("Form")
+        driver.awaitText("FORM")
         val text = driver.allText()
-        assertTrue(text.toString(), text.any { it == "About" } && text.any { it == "History" || it == "Chronicle" } && text.any { it == "Fatigue" })
+        assertTrue(text.toString(), text.any { it == "ABOUT" } && text.any { it == "HISTORY" || it == "CHRONICLE" } && text.any { it == "FATIGUE" })
     }
 
     @Test
@@ -132,7 +132,7 @@ class MuscleBreakdownTest {
         }
         val before = tops()
         light(selection, Muscle.QUADS)
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         assertEquals(before, tops())
     }
 
@@ -146,10 +146,10 @@ class MuscleBreakdownTest {
         driver.awaitText("MOST WORKED")
         driver.click("Hamstrings")
         assertEquals(Muscle.HAMSTRINGS, selection.value)
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         val caption = compose.onAllNodesWithText("Estimated from your last 7 days").onFirst()
             .fetchSemanticsNode().boundsInRoot
-        val breakdown = compose.onAllNodesWithText("What it came from").onFirst()
+        val breakdown = compose.onAllNodesWithText("WHAT IT CAME FROM").onFirst()
             .fetchSemanticsNode().boundsInRoot
         assertTrue("Map=$caption breakdown=$breakdown", breakdown.left >= caption.right)
         assertEquals(0, compose.onAllNodes(isDialog()).fetchSemanticsNodes().size)
@@ -167,20 +167,20 @@ class MuscleBreakdownTest {
         val selection = show(session(1, 20, "Back Squat", "", 5), controlledWidth = true)
         driver.awaitText("MOST WORKED")
         driver.click("Quads")
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         assertEquals(Muscle.QUADS, selection.value)
         assertTrue(compose.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty())
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         driver.settle()
         assertEquals(null, selection.value)
-        assertTrue(driver.allText().none { it == "What it came from" })
+        assertTrue(driver.allText().none { it == "WHAT IT CAME FROM" })
     }
 
     @Test
     fun theExplainerStatesSorenessIsNoQualitySignal() {
         val selection = show(session(1, 20, "Back Squat", "", 5))
         light(selection, Muscle.QUADS)
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         driver.click("How this is estimated ›")
         driver.awaitText("How fatigue is estimated")
         assertTrue(driver.allText().any { it.contains("isn't proof") })
@@ -193,7 +193,7 @@ class MuscleBreakdownTest {
             session(3, 30, "Overhead Press", "", 4), session(4, 20, "Dip", "", 4),
         )
         light(selection, Muscle.TRICEPS)
-        driver.awaitText("What it came from")
+        driver.awaitText("WHAT IT CAME FROM")
         assertTrue(driver.allText().contains("Other sources"))
     }
 }

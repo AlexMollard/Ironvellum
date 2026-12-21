@@ -6312,7 +6312,6 @@
     <string name="exercise_unit_lb_hint">Für diese Übung immer Pfund verwenden</string>
     <string name="exercise_unit_scope">Gilt für diese Übung in jedem Training. Deine aufgezeichneten Gewichte bleiben unverändert.</string>
     <string name="exercise_unit_choose_description">Gewichtseinheit für %1$s</string>
-    <string name="skill_tree_tiers_caption">Römische Zahlen markieren die Schwierigkeitsstufen. Je höher die Zahl, desto schwieriger.</string>
     <string name="rest_defaults_title">Standard-Pausenzeiten</string>
     <string name="rest_compound_label">Eigene Pause für Verbundübungen</string>
     <string name="rest_isolation_label">Eigene Pause für Isolationsübungen</string>

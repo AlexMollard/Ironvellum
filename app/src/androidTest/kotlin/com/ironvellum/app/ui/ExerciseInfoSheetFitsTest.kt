@@ -218,7 +218,7 @@ class ExerciseInfoSheetFitsTest {
 
     private fun openTab(label: String) {
         // The third tab reads History in plain words and Chronicle in themed ones.
-        val tab = if (label == "History") hasText("History") or hasText("Chronicle") else hasText(label)
+        val tab = if (label == "History") hasText("History", ignoreCase = true) or hasText("Chronicle", ignoreCase = true) else hasText(label, ignoreCase = true)
         if (label != "About") compose.onNode(tab).performClick()
         compose.waitForIdle()
         if (label == "History") {
@@ -368,7 +368,7 @@ class ExerciseInfoSheetFitsTest {
             }
         }
         compose.waitForIdle()
-        compose.onNode(hasText("FORM") or hasText("Form")).performClick()
+        compose.onNode(hasText("FORM") or hasText("Form", ignoreCase = true)).performClick()
         compose.waitForIdle()
         ShotRecorder.take(compose, "skilldetail-dark-form")
         assertTrue(compose.onAllNodesWithText("CUES").fetchSemanticsNodes().isNotEmpty())

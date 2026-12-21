@@ -114,7 +114,7 @@ class ExerciseHistoryTabTest {
     fun aMovementNeverLoggedSaysSo() {
         show(neverDone)
         // The tab reads History in plain words and Chronicle in themed ones; either is the third tab.
-        compose.onNode(hasText("History") or hasText("Chronicle")).performClick()
+        compose.onNode(hasText("History", ignoreCase = true) or hasText("Chronicle", ignoreCase = true)).performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Not logged yet")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Not logged yet").assertExists()
     }

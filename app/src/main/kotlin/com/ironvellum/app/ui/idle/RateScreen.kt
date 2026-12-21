@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -294,7 +294,7 @@ private fun HouseBonusRow(house: HouseProgress, term: Double, onOpenCollection: 
         if (inForce) {
             Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.idle_rate_in_force_description), tint = IronvellumColors.SystemGreen, modifier = Modifier.size(14.dp))
         } else {
-            Text("·", style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.InkMuted, textAlign = TextAlign.Center, modifier = Modifier.size(14.dp))
+            PendingMark()
         }
         Column(Modifier.weight(1f)) {
             Text(house.house.title, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink)
@@ -328,7 +328,8 @@ private fun HouseBonusRow(house: HouseProgress, term: Double, onOpenCollection: 
     }
 }
 
-private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.heightIn(min = 48.dp))
+// Centred in the 48dp target, so the link lines up with the house name beside it rather than its top.
+private fun Modifier.wrapCenter(): Modifier = this.then(Modifier.heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
 
 /**
  * The curve a time away is paid on: full pace for [fullHours], then a straight fall to [floor] over the taper,

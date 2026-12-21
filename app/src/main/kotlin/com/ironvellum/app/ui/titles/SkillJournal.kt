@@ -79,12 +79,13 @@ fun SkillJournal(
     }
 
     // ---- figures: unboxed, one row ----------------------------------------
-    Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 16.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Figure(UiText.res(R.string.skilljournal_figure_attempts).asString(), attempts.size.toString(), Modifier.weight(1f))
         Figure(UiText.res(R.string.skilljournal_figure_days_kept).asString(), "${practiceStreak(byDay, today)}", Modifier.weight(1f))
         Figure(
             UiText.res(R.string.skilljournal_figure_last).asString(),
-            attempts.firstOrNull()?.let { formatDate(it.practicedAtMs, DAY_PATTERN) } ?: "—",
+            // Day and month only: a weekday made this figure outweigh the two counts beside it.
+            attempts.firstOrNull()?.let { formatDate(it.practicedAtMs, "d MMM") } ?: "—",
             Modifier.weight(1f),
         )
     }
@@ -92,7 +93,7 @@ fun SkillJournal(
     // ---- heat strip --------------------------------------------------------
     val practised = byDay.count { (date, n) -> n > 0 && !date.isBefore(start) && !date.isAfter(today) }
     Row(
-        Modifier.fillMaxWidth().padding(top = 24.dp, start = 2.dp, end = 2.dp),
+        Modifier.fillMaxWidth().padding(top = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -182,7 +183,7 @@ fun SkillJournal(
                 formatDate(entries.first().practicedAtMs, DAY_PATTERN),
                 style = MaterialTheme.typography.labelSmall,
                 color = IronvellumColors.InkMuted,
-                modifier = Modifier.padding(start = 2.dp, top = 12.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
             entries.forEachIndexed { i, entry ->
                 if (i > 0) InkDivider()

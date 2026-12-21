@@ -2,6 +2,8 @@ package com.ironvellum.app.ui.idle
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -256,7 +258,7 @@ private fun HouseBlock(house: HouseProgress, animate: Boolean) {
             if (bonus.reached) {
                 Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.idle_collection_reached_description), tint = IronvellumColors.SystemGreen, modifier = Modifier.size(14.dp))
             } else {
-                Text("·", style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, textAlign = TextAlign.Center, modifier = Modifier.size(14.dp))
+                PendingMark()
             }
             Text(
                 UiText.plural(R.plurals.idle_collection_bonus_row, bonus.needed, bonus.needed, bonus.summary).asString(),
@@ -319,5 +321,13 @@ private fun RelicTile(slot: VaultSlot, animate: Boolean, modifier: Modifier = Mo
                 modifier = Modifier.background(IronvellumColors.Emerald).padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
+    }
+}
+
+/** A house bonus not yet reached: an empty ring in the slot the reached check fills. */
+@Composable
+internal fun PendingMark() {
+    Box(Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(10.dp).border(1.dp, IronvellumColors.InkMuted, CircleShape))
     }
 }

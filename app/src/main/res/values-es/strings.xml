@@ -6676,7 +6676,6 @@
     <string name="exercise_unit_lb_hint">Usar siempre libras para este ejercicio</string>
     <string name="exercise_unit_scope">Se usa para este ejercicio en todos los entrenamientos. Tus pesos registrados no cambian.</string>
     <string name="exercise_unit_choose_description">Unidad de peso para %1$s</string>
-    <string name="skill_tree_tiers_caption">Los números romanos indican niveles de dificultad. Cuanto mayor es el número, más difícil.</string>
     <string name="rest_defaults_title">Descansos predeterminados</string>
     <string name="rest_compound_label">Descanso personalizado: compuestos</string>
     <string name="rest_isolation_label">Descanso personalizado: aislamiento</string>

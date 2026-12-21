@@ -3303,7 +3303,6 @@
     <string name="repmax_kind_less_assistance">less assistance</string>
     <string name="repmax_kind_more_reps">more reps</string>
 
-    <string name="skill_tree_tiers_caption">Roman numerals mark difficulty tiers. Higher means harder.</string>
     <!-- A skill's tier shown as a numeral (I to V); the last is shown when the tier is unknown. -->
     <string name="skill_tier_1">I</string>
     <string name="skill_tier_2">II</string>
