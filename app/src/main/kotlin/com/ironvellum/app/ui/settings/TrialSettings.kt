@@ -93,7 +93,8 @@ internal fun TrialSettings(onBack: () -> Unit, onOpenLockScreen: () -> Unit) {
                     }
                 }
                 SettingsValueRow(stringResource(R.string.settings_trial_rest_sound_label), null) {
-                    context.startActivity(Notifications.channelSettingsIntent(context, Notifications.restChannel(context, alert)))
+                    // Some Android builds have no per-channel settings page; a tap must not crash the app.
+                    runCatching { context.startActivity(Notifications.channelSettingsIntent(context, Notifications.restChannel(context, alert))) }
                 }
             }
         }
