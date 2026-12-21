@@ -406,7 +406,8 @@ private fun PickerFilterBar(exercises: List<Exercise>, controls: PickerControls,
 
 @Composable
 internal fun FilterGroup(label: String, chips: @Composable () -> Unit) {
-    Spacer(Modifier.height(8.dp))
+    // Wider than the 16dp between one group's chip rows, so each label reads as starting a group, not ending the last.
+    Spacer(Modifier.height(16.dp))
     Text(
         label,
         style = MaterialTheme.typography.bodySmall,
@@ -498,7 +499,8 @@ private fun LazyListScope.exerciseRows(
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = IronvellumColors.InkMuted,
-                modifier = Modifier.padding(vertical = 12.dp),
+                // Clear of New exercise above, close to the Create row it introduces below.
+                modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
             )
         }
         // A search that found nothing is the moment to make it; the gear filter emptying the list is not that.
