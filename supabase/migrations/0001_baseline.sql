@@ -79,6 +79,11 @@ create table if not exists profiles (
     updated_at         timestamptz not null default now()
 );
 
+-- The strength formula lifetime_strength was computed under: push_aggregates lets a higher version
+-- restate the total, and the leaderboard ranks strength only among totals on one scale.
+alter table profiles add column if not exists scoring_version int not null default 3
+    check (scoring_version between 1 and 1000);
+
 -- Display names are how friends find each other, so they must be unique, but
 -- case-insensitively: "Monarch" and "monarch" are the same handle.
 create unique index if not exists profiles_display_name_key on profiles (lower(display_name));
@@ -1773,7 +1778,8 @@ select
       where s.user_id = p.id
         and s.completed_at > now() - interval '7 days') as sessions_last_7d,
     -- Appended last: create or replace view can only add columns at the end.
-    p.current_crest_id
+    p.current_crest_id,
+    p.scoring_version
 from profiles p;
 
 -- A separate population from lifetime XP: inactivity must not reserve the top
@@ -2061,15 +2067,21 @@ revoke execute on function public.monarch_level(bigint) from public, anon, authe
 --   * titles_count is DERIVED from earned_titles rows;
 --   * level is DERIVED from total_xp, never a separate claim;
 --   * total_xp, lifetime_strength and the shadow figures remain CLAIMS, but
---     monotonic (a reinstall cannot walk them back) and bounded by ceilings.
+--     monotonic (a reinstall cannot walk them back) and bounded by ceilings;
+--   * lifetime_strength is monotonic per scoring_version: a higher version
+--     restates it, a lower one (an older build) cannot touch it.
 -- Residual: a determined cheat can still claim up to those ceilings.
+-- The six-argument signature predates p_scoring_version; dropping it keeps an
+-- older build's six-argument call resolving to this one through the default.
+drop function if exists public.push_aggregates(bigint, bigint, int, bigint, int, double precision);
 create or replace function push_aggregates(
     p_total_xp bigint,
     p_lifetime_strength bigint,
     p_streak_days int,
     p_shadow_essence bigint,
     p_shadow_count int,
-    p_shadow_rate double precision
+    p_shadow_rate double precision,
+    p_scoring_version int default 3
 )
 returns void
 language plpgsql
@@ -2081,6 +2093,7 @@ declare
     derived_titles int;
     claimed_xp bigint;
     claimed_strength bigint;
+    claimed_version int;
 begin
     if uid is null then
         raise exception 'push_aggregates requires a signed-in hunter';
@@ -2092,6 +2105,7 @@ begin
     -- a forgery wants.
     claimed_xp := least(greatest(coalesce(p_total_xp, 0), 0), 100000000);
     claimed_strength := least(greatest(coalesce(p_lifetime_strength, 0), 0), 100000000);
+    claimed_version := least(greatest(coalesce(p_scoring_version, 3), 1), 1000);
 
     -- greatest(), not assignment: a fresh install or a local database reset
     -- reports LV 1 / 0 XP, and blindly writing that would destroy the only
@@ -2100,7 +2114,12 @@ begin
         total_xp          = greatest(p.total_xp, claimed_xp),
         level             = monarch_level(greatest(p.total_xp, claimed_xp)),
         titles_count      = derived_titles,
-        lifetime_strength = greatest(p.lifetime_strength, claimed_strength),
+        lifetime_strength = case
+            when claimed_version > p.scoring_version then claimed_strength
+            when claimed_version = p.scoring_version then greatest(p.lifetime_strength, claimed_strength)
+            else p.lifetime_strength
+        end,
+        scoring_version   = greatest(p.scoring_version, claimed_version),
         -- streak legitimately falls to zero after missed days, so it is bounded
         -- rather than monotonic.
         streak_days       = least(greatest(coalesce(p_streak_days, 0), 0), 3650),
@@ -2113,8 +2132,8 @@ begin
     where p.id = uid;
 end;
 $$;
-revoke execute on function public.push_aggregates(bigint, bigint, int, bigint, int, double precision) from public, anon;
-grant execute on function public.push_aggregates(bigint, bigint, int, bigint, int, double precision) to authenticated;
+revoke execute on function public.push_aggregates(bigint, bigint, int, bigint, int, double precision, int) from public, anon;
+grant execute on function public.push_aggregates(bigint, bigint, int, bigint, int, double precision, int) to authenticated;
 
 -- Cloud wipe deletes the whole cloud account, not just the training rows.
 -- Deleting the auth.users row takes profiles (and everything keyed on it) and
@@ -3873,7 +3892,7 @@ $$;
 revoke execute on function public.my_comment_reactions() from public, anon;
 grant execute on function public.my_comment_reactions() to authenticated;
 
-create or replace function public.schema_version() returns int language sql stable as $$ select 39 $$;
+create or replace function public.schema_version() returns int language sql stable as $$ select 40 $$;
 revoke execute on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon,authenticated;
 commit;

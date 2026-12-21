@@ -54,7 +54,7 @@ universal upgrade migration for older installations**.
 Verify in the SQL editor:
 
 ```sql
-select public.schema_version();  -- 38
+select public.schema_version();  -- 40
 ```
 
 **Never run [`test/reset.sql`](test/reset.sql) on a project holding real data.** It is a test-only fixture that deletes every account and every app table. The self-host deploy command and automated gate never use it against an installed project.
@@ -82,6 +82,8 @@ not every historical patch on top of a current baseline.
 - For schema 37, apply [the activity-feed patch](hosted/2026-12-04-activity-feed.sql) to reach 38. It preserves workout rows while adding truthful duration, distance, attempts and grade metrics to the feed contract.
 
 - For schema 38, apply [the comment-reactions patch](hosted/2026-12-18-comment-reactions.sql) to reach 39. It adds one reaction per lifter per comment and the inbox read for them. Builds without it keep working; the thread shows no comment reactions.
+
+- For schema 39, apply [the scoring-version patch](hosted/2026-12-22-scoring-version.sql) to reach 40. A new strength formula can then restate a lifter's lifetime strength, including downwards, and the board ranks strength only among totals on one formula. Older builds keep working and cannot overwrite a newer total. Apply it before releasing a build with a new strength formula.
 
 - **Earlier schemas:** review the earlier patches and their prerequisites
   before proceeding. Do not assume that re-running the baseline upgrades an

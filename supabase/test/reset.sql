@@ -130,6 +130,7 @@ drop function if exists public.my_inbox();
 drop function if exists public.mark_inbox_seen();
 drop function if exists public.delete_my_account();
 drop function if exists public.push_aggregates(bigint, bigint, int, bigint, int, double precision);
+drop function if exists public.push_aggregates(bigint, bigint, int, bigint, int, double precision, int);
 drop function if exists public.push_lift_marks(uuid, jsonb);
 drop function if exists public.push_lift_marks(jsonb);
 drop function if exists public.clear_rolling_lift_marks();

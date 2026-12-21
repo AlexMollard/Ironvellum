@@ -1318,6 +1318,34 @@ begin
     select total_xp into xp from profiles where id = ayla;
     perform assert_true(xp > 0, 'a fresh install reporting zero walked a real total backwards');
 
+    -- 2026-12-22: lifetime strength is monotonic per scoring version. A newer formula restates it
+    -- (even downwards), an older build cannot touch it, and the version itself is not writable.
+    perform set_config('probe.uid', ayla::text, true);
+    set local role authenticated;
+    perform push_aggregates(0, 500, 0, 0, 0, 0, 4);
+    reset role;
+    select lifetime_strength, scoring_version into xp, n from profiles where id = ayla;
+    perform assert_true(xp = 500 and n = 4, format('a newer scoring version did not restate the total (got %s at v%s)', xp, n));
+    perform set_config('probe.uid', ayla::text, true);
+    set local role authenticated;
+    perform push_aggregates(0, 9999, 0, 0, 0, 0, 3);
+    perform push_aggregates(0, 9999, 0, 0, 0, 0);
+    perform push_aggregates(0, 100, 0, 0, 0, 0, 4);
+    reset role;
+    select lifetime_strength, scoring_version into xp, n from profiles where id = ayla;
+    perform assert_true(xp = 500 and n = 4, format('an older build or a lower same-version claim moved the total (got %s at v%s)', xp, n));
+    perform set_config('probe.uid', ayla::text, true);
+    set local role authenticated;
+    perform push_aggregates(0, 700, 0, 0, 0, 0, 4);
+    reset role;
+    select lifetime_strength into xp from profiles where id = ayla;
+    perform assert_true(xp = 700, format('the same version no longer raises the total (got %s)', xp));
+    perform assert_true(
+        refused_as(ayla, format('update profiles set scoring_version = 999 where id = %L', ayla), array['42501']),
+        'scoring_version is directly writable: one PATCH freezes a total'
+    );
+    select total_xp into xp from profiles where id = ayla;
+
     -- 0011: level always follows the XP that justifies it.
     select level into n from profiles where id = ayla;
     perform assert_true(n = monarch_level(xp), 'level and total_xp disagree');
@@ -1427,12 +1455,12 @@ begin
     -- it as anon (Settings → CLOUD, TEST) before pointing a lifter's training
     -- at a custom backend, so both the number and the grant are load-bearing.
     perform assert_true(
-        (select public.schema_version()) = 39,
-        format('schema_version() reports %s, expected 39 for comment reactions', public.schema_version())
+        (select public.schema_version()) = 40,
+        format('schema_version() reports %s, expected 40 for the scoring version', public.schema_version())
     );
     set local role anon;
     perform assert_true(
-        (select public.schema_version()) = 39,
+        (select public.schema_version()) = 40,
         'anon cannot execute schema_version() — the app probe would read 401'
     );
     reset role;
@@ -1453,7 +1481,8 @@ begin
         'anon can execute find_hunter(): names resolve to ids without an account'
     );
     perform assert_true(
-        not has_function_privilege('anon', 'public.push_aggregates(bigint, bigint, int, bigint, int, double precision)', 'execute')
+        not has_function_privilege('anon', 'public.push_aggregates(bigint, bigint, int, bigint, int, double precision, int)', 'execute')
+            and to_regprocedure('public.push_aggregates(bigint, bigint, int, bigint, int, double precision)') is null
             and not has_function_privilege('anon', 'public.monarch_level(bigint)', 'execute')
             and not has_function_privilege('authenticated', 'public.monarch_level(bigint)', 'execute'),
         '0011 functions are callable beyond their intended callers'
