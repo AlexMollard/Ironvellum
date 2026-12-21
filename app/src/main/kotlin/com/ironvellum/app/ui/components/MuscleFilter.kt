@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -106,10 +107,14 @@ internal fun MuscleFilterSheet(
             if (shown.isEmpty()) return@forEach
             item(key = "area_$labelRes") {
                 val all = chosen.containsAll(muscles)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SectionHeader(stringResource(labelRes), Modifier.weight(1f), topPadding = 20.dp)
-                    FilterChip(stringResource(R.string.picker_muscles_all), all) {
-                        onChange(if (all) chosen - muscles.toSet() else chosen + muscles)
+                // On the header's baseline: centred, the chip's 48dp target lifted "All" above the area name.
+                Row(Modifier.fillMaxWidth()) {
+                    SectionHeader(stringResource(labelRes), Modifier.weight(1f).alignByBaseline(), topPadding = 20.dp)
+                    // The chip's trailing 8dp gap would stop its fill short of the right margin.
+                    Box(Modifier.alignByBaseline().offset(x = 8.dp)) {
+                        FilterChip(stringResource(R.string.picker_muscles_all), all) {
+                            onChange(if (all) chosen - muscles.toSet() else chosen + muscles)
+                        }
                     }
                 }
                 FlowRow(Modifier.fillMaxWidth()) {

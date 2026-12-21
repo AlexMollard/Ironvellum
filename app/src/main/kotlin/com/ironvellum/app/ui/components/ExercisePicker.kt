@@ -20,6 +20,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.ironvellum.app.ui.theme.InkPressIndication
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Path
@@ -373,16 +378,12 @@ private fun PickerFilterBar(exercises: List<Exercise>, controls: PickerControls,
     }
     Column {
         // The chips are 48dp targets around 32dp of ink, so the rows butt up with no gap of their own.
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            // A gap of its own: the Filters box touched the first active chip's tab.
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Each chip carries its own 8dp gap, so the row adds none.
+        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
             FiltersButton(open = controls.filtersOpen, activeCount = active.size) {
                 controls.filtersOpen = !controls.filtersOpen
             }
-            if (!controls.filtersOpen) active.forEach { (label, clear) -> FilterChip("$label ✕", true, clear) }
+            if (!controls.filtersOpen) active.forEach { (label, clear) -> FilterChip("$label ✕", true, onClick = clear) }
         }
         if (controls.musclesOpen) {
             MuscleFilterSheet(
@@ -398,11 +399,9 @@ private fun PickerFilterBar(exercises: List<Exercise>, controls: PickerControls,
             f.muscles.sortedBy { it.ordinal }.forEach { m ->
                 FilterChip(m.label, true) { controls.filters = f.copy(muscles = f.muscles - m) }
             }
-            InkChip(
-                label = stringResource(R.string.picker_muscles_choose),
-                icon = Icons.Outlined.Add,
-                onClick = { controls.musclesOpen = true },
-            )
+            FilterChip(stringResource(R.string.picker_muscles_choose), selected = null, icon = Icons.Outlined.Add) {
+                controls.musclesOpen = true
+            }
         }
         FilterGroup(stringResource(R.string.picker_filter_type)) {
             LIFTING_GROUPS.forEach { mg ->
@@ -448,10 +447,11 @@ private fun sentence(word: String): String = word.lowercase().replaceFirstChar {
 /** The one control that opens the filter groups: the app's outlined chip, with the count when some are on. */
 @Composable
 private fun FiltersButton(open: Boolean, activeCount: Int, onClick: () -> Unit) {
-    InkChip(
+    FilterChip(
         label = if (activeCount > 0) stringResource(R.string.picker_filters_label_active, activeCount) else stringResource(R.string.picker_filters_label),
-        clickLabel = stringResource(if (open) R.string.picker_filters_hide_description else R.string.picker_filters_show_description),
+        selected = null,
         icon = Icons.Outlined.Tune,
+        clickLabel = stringResource(if (open) R.string.picker_filters_hide_description else R.string.picker_filters_show_description),
         onClick = onClick,
     )
 }
@@ -498,7 +498,14 @@ private fun LazyListScope.exerciseRows(
             ListRow(
                 label = stringResource(R.string.picker_new_title),
                 subline = UiText.themed(R.string.picker_new_caption, R.string.picker_new_caption__t).asString(),
-                icon = Icons.Outlined.Add,
+                // In the art column the exercise rows below use, so the + and the name line up with theirs; the
+                // panel's zero padding had left the + almost on the card's edge.
+                leading = {
+                    Box(Modifier.size(PickerArtSize), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, tint = IronvellumColors.InkMuted, modifier = Modifier.size(22.dp))
+                    }
+                },
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 onClick = { onNew("") },
             )
         }
@@ -591,32 +598,51 @@ private val LIFTING_GROUPS = listOf(
 )
 
 @Composable
-internal fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    // A 48dp target around 32dp of ink (InkChip's pattern); the underline marks the ink, not the margin.
+internal fun FilterChip(
+    label: String,
+    selected: Boolean?,
+    icon: ImageVector? = null,
+    clickLabel: String? = null,
+    onClick: () -> Unit,
+) {
+    // InkChip's raised fill, so a choice reads as a button and not as a label; the gap sits after the chip, so the
+    // first chip of a row starts on the margin its group label does. [selected] null is an action, not a choice.
+    val press = remember { MutableInteractionSource() }
+    val on = selected == true
     Box(
         Modifier
+            .padding(end = 8.dp)
             .heightIn(min = 48.dp)
-            .clickable { onClick() }
+            .clickable(interactionSource = press, indication = null, onClickLabel = clickLabel) { onClick() }
             // Same as the deeds filters: a chip that narrows the list still has
             // to tell a screen reader whether it is on.
             .semantics {
-                role = Role.Checkbox
-                this.selected = selected
+                if (selected == null) {
+                    role = Role.Button
+                } else {
+                    role = Role.Checkbox
+                    this.selected = selected
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        Row(
             Modifier
-                .selectedUnderline(selected)
-                .heightIn(min = 32.dp)
-                .padding(horizontal = 9.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center,
+                .height(36.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .background(if (on) IronvellumColors.Emerald.copy(alpha = 0.28f).compositeOver(IronvellumColors.Raised) else IronvellumColors.Raised)
+                .indication(press, InkPressIndication)
+                .selectedUnderline(on)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            icon?.let { Icon(it, contentDescription = null, tint = IronvellumColors.SystemGreen, modifier = Modifier.size(18.dp)) }
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
                 fontFamily = ChakraPetch,
-                color = if (selected) IronvellumColors.Ink else IronvellumColors.InkMuted,
+                color = IronvellumColors.Ink,
                 letterSpacing = 0.5.sp,
                 // A chip label must never wrap: "Climbing" broke into one letter
                 // per line when the row ran out of width.
