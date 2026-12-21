@@ -115,6 +115,14 @@ class LockScreenSettingsTest {
         val soundRow = compose.onNode(hasText("Change rest timer sound") and hasClickAction())
         soundRow.performScrollTo().assertIsDisplayed()
         ShotRecorder.take(compose, "rest-chime-settings")
+        val page = Notifications.channelSettingsIntent(context, Notifications.restChannel(context, RestAlert.SOUND_VIBRATE))
+        // Slim system images (the gate's AVD) ship no Settings app: the tap must then leave the user on this page.
+        if (page.resolveActivity(context.packageManager) == null) {
+            soundRow.performClick()
+            advance()
+            soundRow.assertIsDisplayed()
+            return
+        }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val automation = instrumentation.uiAutomation
         try {
