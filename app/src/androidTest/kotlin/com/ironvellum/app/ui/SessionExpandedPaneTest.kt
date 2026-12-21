@@ -241,6 +241,36 @@ class SessionExpandedPaneTest {
     }
 
     @Test
+    fun anOpenCardHeldByItsHeaderStaysUnderTheFinger() {
+        // Enough sets that the open card runs past the bottom of the screen, as a real workout's does.
+        runBlocking {
+            val dip = requireNotNull(repo.exerciseIdByName("Dip"))
+            repeat(10) { repo.addExtraSet(sessionId, dip, 0, 0.0, "") }
+        }
+        showSession(400f)
+        // Dip is open; holding its header folds the card to that header, which must not slide away from the finger.
+        val header = compose.onNodeWithText("Dip")
+        val startY = header.fetchSemanticsNode().boundsInRoot.center.y
+        val dy = 30f
+        // A held block runs an edge-scroll loop every frame, so the screen is never idle until it is let go: step the clock.
+        compose.mainClock.autoAdvance = false
+        header.performTouchInput {
+            down(center)
+            advanceEventTime(700)
+            // The first move after the timeout is what picks the card up; the second carries it.
+            moveBy(Offset.Zero)
+            moveBy(Offset(0f, dy))
+        }
+        compose.mainClock.advanceTimeBy(500)
+        val heldY = header.fetchSemanticsNode().boundsInRoot.center.y
+        header.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.autoAdvance = true
+        // The card scales up 2% while held, so allow a few pixels.
+        assertEquals(startY + dy, heldY, 6f)
+    }
+
+    @Test
     fun weightedDurationUnitCanBePinnedWithoutChangingItsLoad() {
         val name = "Weighted Skipping"
         val previous = Units.overrideFor(name)

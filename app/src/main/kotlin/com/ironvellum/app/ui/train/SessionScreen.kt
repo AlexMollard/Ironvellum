@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.zIndex
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.layout.onSizeChanged
@@ -1096,6 +1097,8 @@ fun SessionScreen(
     // Each block's centre and height where layout put it, before any drag shift, in root pixels.
     val blockCenters = remember { mutableStateMapOf<Int, Float>() }
     val blockHeights = remember { mutableStateMapOf<Int, Float>() }
+    // Each block's top: the finger holds the header at the top, so the held block is kept under it by its top, not its centre.
+    val blockTops = remember { mutableStateMapOf<Int, Float>() }
     // Where the list's viewport sits on screen, for scrolling at its edges.
     var listTop by remember { mutableFloatStateOf(0f) }
     var listBottom by remember { mutableFloatStateOf(0f) }
@@ -1750,21 +1753,25 @@ fun SessionScreen(
                         (if (rail != null) Modifier.supersetRail(rail, if (block.key == openBlock?.key) OPEN_TITLE_CENTER else FOLDED_TITLE_CENTER) else Modifier)
                             // Before the layer, so these are layout positions without the drag shift.
                             .onGloballyPositioned {
-                                val center = it.boundsInRoot().center.y
-                                val before = blockCenters[block.position]
+                                // Unclipped, so a block partly scrolled out of the list still reports where it is.
+                                val top = it.positionInRoot().y
+                                val center = top + it.size.height / 2f
+                                val before = blockTops[block.position]
                                 // Folding at pick-up and scrolling move the held block's layout; the offset absorbs
                                 // that move so the block stays under the finger. The fold itself is also scrolled
-                                // back, so the rows around the finger stay where the lifter last saw them.
-                                if (held && before != null && center != before) {
-                                    dragOffset -= center - before
+                                // back, so the rows around the finger stay where the lifter last saw them. An open
+                                // card shrinks to its header at pick-up, so its top, not its centre, is what stays put.
+                                if (held && before != null && top != before) {
+                                    dragOffset -= top - before
                                     if (!dragSettled) {
                                         dragSettled = true
                                         // At the top of the list there is nothing to scroll back: a pad above the
                                         // first block takes up what the scroll could not.
-                                        val delta = center - before
+                                        val delta = top - before
                                         dragPad = (-(delta - scroll.dispatchRawDelta(delta))).coerceAtLeast(0f)
                                     }
                                 }
+                                blockTops[block.position] = top
                                 blockCenters[block.position] = center
                                 blockHeights[block.position] = it.size.height.toFloat()
                                 if (held) retarget()
@@ -1963,7 +1970,9 @@ fun SessionScreen(
                             }
                             previousFolded = false
                         } else {
-                            if (previousFolded) FolderRule()
+                            // The rule belongs to the gap above, not the row: a held row swaps it for a same-height gap, so
+                            // nothing shifts and the rule doesn't ride over the row's highlighted edge.
+                            if (previousFolded) if (held) Spacer(Modifier.height(1.dp)) else FolderRule()
                             FoldedExerciseRow(
                                 name = first.exerciseName,
                                 subline = foldedSubline(block, metric, weighted).let { progress ->
