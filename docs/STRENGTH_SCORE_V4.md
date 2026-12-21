@@ -279,12 +279,10 @@ and Advanced and Elite rise (1,342 → 1,667 at Elite).
 - **Women at the bottom of the pull-up table** score higher for one rep than men do (2.4 against 1.4), because
   Strength Level puts the female Novice floor below one rep. That is the source's definition of equal standing, and
   it replaces the first draft's unexplained +20% at Novice.
-- **Changing sex rescores history.** `Repository.setSex` only writes the column today (`ProfileDao.setSex`), so a
-  change leaves every stored score on the old standards. That is already wrong under v3, whose `sexFactor` also
-  depends on sex. `setSex` will, in one transaction, write the sex only when it differs, reset
-  `profile.scoringVersion` to 0, and call `repairStrengthScores()`. Reusing the version path means a session that
-  cannot be scored yet (no weigh-in) keeps the rescore pending, exactly as a formula bump does. Both callers
-  (onboarding and profile settings) go through `setSex`, so nothing else changes.
+- **Changing sex rescores history** (done ahead of v4, because v3's `sexFactor` had the same gap). When the sex
+  really changes, `Repository.setSex` resets `profile.scoringVersion` to 0 and calls `repairStrengthScores()` in one
+  transaction. Reusing the version path means a session that cannot be scored yet (no weigh-in) keeps the rescore
+  pending, exactly as a formula bump does. Both callers (onboarding and profile settings) go through `setSex`.
 - **Every sex ratio has a source.** The group ratios in section 3 come from 15 rep tables covering upper body, legs
   and core, plank seconds included.
 - **Anchors follow prerequisite chains**, not tree lines (section 3).
@@ -311,7 +309,8 @@ and Advanced and Elite rise (1,342 → 1,667 at Elite).
 - Anchor offsets match the table above, and the chain rule resolves Ring Dip, Bench Dip and Freestanding Handstand
   to the anchors section 3 names; an unanchored skill takes its group's offset and ratio.
 - Every tree skill and seeded catalogue movement resolves to a standard, without falling through to a default.
-- Changing sex rescores history once, and a missing weigh-in keeps that rescore pending.
+- Changing sex rescores history once, and a missing weigh-in keeps that rescore pending (already covered in
+  `UnweighedSessionRescoreTest`).
 - Migration: v3 data rescores once to v4, the version stamp moves, a missing weigh-in keeps the upgrade pending.
 - Server assertions (`tools/gate.py --backend`): a higher version restates the total, a lower one is ignored, and
   the same version keeps `greatest()`.

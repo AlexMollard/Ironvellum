@@ -368,6 +368,53 @@ class UnweighedSessionRescoreTest {
         assertEquals(StrengthIndex.SCORING_VERSION, db.profileDao().get()!!.scoringVersion)
     }
 
+    private suspend fun scoreAs(sex: Sex, bodyweightKg: Double): Int {
+        val exercise = db.exerciseDao().observeAll().first().first { it.metric == "REPS" }
+        return StrengthIndex.sessionScore(
+            listOf(StrengthIndex.Effort(exercise.name, 8, null, 60.0, MuscleGroup.valueOf(exercise.muscleGroup))),
+            bodyweightKg,
+            sex,
+        )!!
+    }
+
+    @Test
+    fun changingSexRestatesHistoryOnTheNewScaleOnce() = runBlocking {
+        repo.addStat(weightKg = 82.5, bodyFatPct = 14.0)
+        val id = seedSessionWithOneDoneSet()
+        repo.completeSession(id)
+        assertEquals(scoreAs(Sex.MALE, 82.5), db.sessionDao().byId(id)!!.strengthScore)
+        val xp = db.profileDao().get()!!.totalXp
+
+        repo.setSex(Sex.FEMALE)
+
+        val female = scoreAs(Sex.FEMALE, 82.5)
+        assertTrue("the fixture must score differently by sex", female != scoreAs(Sex.MALE, 82.5))
+        assertEquals(female, db.sessionDao().byId(id)!!.strengthScore)
+        assertEquals(lifetimeStrengthSum(), db.profileDao().get()!!.lifetimeStrength)
+        assertEquals(StrengthIndex.SCORING_VERSION, db.profileDao().get()!!.scoringVersion)
+        assertEquals(xp, db.profileDao().get()!!.totalXp)
+
+        // Saving the same sex again is not a change: nothing may be rewritten.
+        db.sessionDao().updateSession(db.sessionDao().byId(id)!!.copy(strengthScore = 555))
+        repo.setSex(Sex.FEMALE)
+        assertEquals(555, db.sessionDao().byId(id)!!.strengthScore)
+    }
+
+    @Test
+    fun aSexChangeWithoutAWeighInStaysPendingUntilOneArrives() = runBlocking {
+        val id = seedSessionWithOneDoneSet()
+        repo.completeSession(id)
+        db.sessionDao().updateSession(db.sessionDao().byId(id)!!.copy(strengthScore = 999))
+
+        repo.setSex(Sex.FEMALE)
+
+        assertEquals(999, db.sessionDao().byId(id)!!.strengthScore)
+        assertEquals(0, db.profileDao().get()!!.scoringVersion)
+        repo.addStat(weightKg = 82.5, bodyFatPct = 14.0)
+        assertEquals(scoreAs(Sex.FEMALE, 82.5), db.sessionDao().byId(id)!!.strengthScore)
+        assertEquals(StrengthIndex.SCORING_VERSION, db.profileDao().get()!!.scoringVersion)
+    }
+
     private companion object {
         const val TEST_DB = "unweighed_rescore_test.db"
     }

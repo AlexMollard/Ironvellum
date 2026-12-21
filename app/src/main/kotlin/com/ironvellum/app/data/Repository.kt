@@ -3332,7 +3332,19 @@ class Repository(
         profileDao.setHeight(heightCm)
     }
 
-    suspend fun setSex(sex: Sex) = profileDao.setSex(sex.name)
+    /**
+     * A change of sex restates every stored strength score: [StrengthIndex.sexFactor] differs by sex, and a history
+     * left on the old one would mix two scales on one board. Resetting the version marker reuses the formula-upgrade
+     * path, so a session that cannot be scored yet (no weigh-in) keeps the restatement pending.
+     */
+    suspend fun setSex(sex: Sex) = db.withTransaction {
+        val changed = profileSex() != sex
+        profileDao.setSex(sex.name)
+        if (changed) {
+            profileDao.get()?.let { profileDao.upsert(it.copy(scoringVersion = 0)) }
+            repairStrengthScores()
+        }
+    }
 
     /**
      * Movements this lifter has actually logged, newest first, for the picker
