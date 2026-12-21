@@ -186,6 +186,9 @@ def tune(serial: str) -> None:
     adb("shell", "svc", "power", "stayon", "true", serial=serial)
     adb("shell", "input", "keyevent", "KEYCODE_WAKEUP", serial=serial)
     adb("shell", "wm", "dismiss-keyguard", serial=serial)
+    # The test image boots with HWUI drawing off: apps render no frames, so every screenshot and pixel test is black.
+    # Apps read it at process start, so it must be set before the app under test launches.
+    adb("shell", "setprop", "debug.hwui.drawing_enabled", "1", serial=serial)
 
 
 def kill(serial: str) -> None:
