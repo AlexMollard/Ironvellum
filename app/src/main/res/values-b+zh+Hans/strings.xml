@@ -2014,22 +2014,14 @@
     <string name="forge_replace_keep">保留现有计划</string>
     <string name="forge_replace_link">替换我的周计划</string>
     <string name="forge_replace_link__t">替换我的循环</string>
-    <string name="forge_next_kit">下一步：器械</string>
-    <string name="forge_next_focus">下一步：重点</string>
-    <string name="forge_step_of">第 %1$d 步，共 %2$d 步</string>
-    <string name="forge_step_of_done">第 %1$d 步，共 %2$d 步，已完成</string>
     <string name="forge_change_numbers_note">你可以在下一个界面修改所有数值。</string>
     <string name="forge_goal_strength_caption">主要动作采用更大负重。高强度组数决定训练剂量；次数仅用于指导负重选择。</string>
     <string name="forge_goal_muscle_caption">更高容量、中等负重。高强度组数决定训练剂量；次数仅用于指导负重选择。</string>
     <string name="forge_goal_skill_caption">倒立、水平杠杆、俄式挺身。注重练习，而非泵感。</string>
     <string name="forge_goal_general_caption">均衡搭配：力量和肌肉都有所增长，不忽略任何方面。</string>
-    <string name="forge_goal_heading">你的追求</string>
     <string name="forge_goal_label">目标</string>
-    <string name="forge_split_heading">如何安排一周</string>
     <string name="forge_split_label">周训练分配</string>
     <string name="forge_days_label">每周天数</string>
-    <string name="forge_armoury_heading">你的器械</string>
-    <string name="forge_armoury_heading__t">你的军械库</string>
     <string name="forge_armoury_choose">选择器械</string>
     <string name="forge_armoury_choose__t">选择军械库</string>
     <string name="forge_rite_length_label">计划长度</string>
@@ -2040,7 +2032,6 @@
     <string name="forge_more_value_compound__t">复合动作 · %1$s 组 · 每个仪轨 %2$d 个动作</string>
     <string name="forge_more_description">更多选项：起始组数、仅复合动作、每个计划的动作数</string>
     <string name="forge_more_description__t">更多选项：起始组数、仅复合动作、每个仪轨的动作数</string>
-    <string name="forge_priorities_label">优先训练 · 最多 3 项 · 已选 %1$d 项</string>
     <string name="forge_priorities_caption">每项优先训练的肌肉每周会额外增加一到两组高强度训练。不选择则所有肌肉一视同仁。</string>
     <string name="forge_starting_sets_label">起始组数</string>
     <string name="forge_compound_label">仅复合动作 &amp; 技能</string>
@@ -2282,12 +2273,6 @@
     <plurals name="riteday_note_taken">
         <item quantity="other">%1$s 已安排在 %2$s，两者将共用这一天。</item>
     </plurals>
-    <string name="riteday_title">%1$s 安排在哪一天？</string>
-    <string name="riteday_title_blank">这项计划安排在哪一天？</string>
-    <string name="riteday_title_blank__t">这项仪轨定在哪一天？</string>
-    <string name="riteday_free_description">%1$s，空闲</string>
-    <string name="riteday_taken_description">%1$s，已由 %2$s 占用</string>
-    <string name="riteday_already_on">已安排在：%1$s</string>
     <string name="ritemuscles_title_empty">此计划训练的肌肉</string>
     <string name="ritemuscles_title_empty__t">此仪轨锻炼的肌肉</string>
     <plurals name="ritemuscles_summary">
@@ -3148,6 +3133,10 @@
     <string name="program_gear_barbell">杠铃 &amp; 杠铃架</string>
     <string name="program_gear_bench">训练凳</string>
     <string name="program_gear_ab_wheel">健腹轮</string>
+    <string name="program_gear_door">结实的门</string>
+    <string name="builder_day_label">星期</string>
+    <string name="builder_priorities_row">优先项</string>
+    <string name="builder_priorities_none">无</string>
     <string name="program_volume_low">低</string>
     <string name="program_volume_standard">标准</string>
     <string name="program_volume_high">高</string>
@@ -4063,9 +4052,6 @@
     <string name="titles_train_new__t">新仪轨 · %1$s</string>
     <string name="sex_male">男性</string>
     <string name="sex_female">女性</string>
-    <string name="forge_step_goal">目标</string>
-    <string name="forge_step_kit">器械</string>
-    <string name="forge_step_focus">重点</string>
     <string name="forge_status_failed">失败</string>
     <string name="forge_status_saving">保存中</string>
     <string name="forge_minutes_option">%1$d 分钟</string>
@@ -4813,6 +4799,7 @@
     <string name="acct_window_all_time">历史</string>
     <string name="acct_lifts_note">仅显示段位，体重保留在各自的手机上。</string>
     <string name="acct_lifts_note__t">仅显示阶，体重保留在各自的手机上。</string>
+    <string name="acct_strength_older_scoring">仍使用旧力量评分的档案在应用更新前不会出现在此排行榜中。</string>
     <string name="acct_board_choose">选择排行榜</string>
     <string name="acct_board_choose__t">选择清算</string>
     <string name="acct_board_search">搜索排行榜</string>

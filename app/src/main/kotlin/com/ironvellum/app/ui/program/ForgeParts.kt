@@ -118,51 +118,6 @@ internal fun ForgeHeader(
     }
 }
 
-/**
- * The three steps as tabs. A step already walked reads "✓ Goal", the rest "2 Kit"; the tab says in words which
- * step it is and whether it is done, so the mark and the colour are only a second channel.
- */
-@Composable
-internal fun ForgeStepTabs(step: Int, labels: List<String>, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .drawBehind { drawRect(IronvellumColors.Rune, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx())) }
-            .selectableGroup(),
-    ) {
-        labels.forEachIndexed { index, label ->
-            val on = index == step
-            val done = index < step
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .selectedUnderline(on)
-                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) })
-                    .semantics {
-                        contentDescription = label
-                        stateDescription = Words.text(UiText.res(if (done) R.string.forge_step_of_done else R.string.forge_step_of, index + 1, labels.size))
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = IronvellumColors.SystemGreen)) { append(if (done) "✓ " else "${index + 1} ") }
-                        append(label)
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontFamily = ChakraPetch,
-                    fontSize = 14.sp,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) IronvellumColors.Ink else IronvellumColors.InkMuted,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
-        }
-    }
-}
-
 /** A small muted question label above its control. */
 @Composable
 internal fun ForgeLabel(text: String, modifier: Modifier = Modifier) {

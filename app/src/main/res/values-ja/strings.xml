@@ -2014,22 +2014,14 @@
     <string name="forge_replace_keep">今のままにする</string>
     <string name="forge_replace_link">ウィークリープランを置き換え</string>
     <string name="forge_replace_link__t">周期を置き換え</string>
-    <string name="forge_next_kit">次へ: 器具</string>
-    <string name="forge_next_focus">次へ: 重点</string>
-    <string name="forge_step_of">ステップ%1$d / %2$d</string>
-    <string name="forge_step_of_done">ステップ%1$d / %2$d、完了</string>
     <string name="forge_change_numbers_note">次の画面ですべての数値を変更できます。</string>
     <string name="forge_goal_strength_caption">主要種目でより重い重量を扱います。ハードセットが刺激の量で、レップ数は重量の目安です。</string>
     <string name="forge_goal_muscle_caption">総負荷量を増やし、重量は中程度に。ハードセットが刺激の量で、レップ数は重量の目安です。</string>
     <string name="forge_goal_skill_caption">倒立、レバー、プランシェ。パンプより練習を重視します。</string>
     <string name="forge_goal_general_caption">筋力も筋肉も少しずつ、偏りなく鍛えるバランス重視のプランです。</string>
-    <string name="forge_goal_heading">目指すもの</string>
     <string name="forge_goal_label">目標</string>
-    <string name="forge_split_heading">1週間の分け方</string>
     <string name="forge_split_label">週間分割</string>
     <string name="forge_days_label">週のトレーニング日数</string>
-    <string name="forge_armoury_heading">使用する器具</string>
-    <string name="forge_armoury_heading__t">あなたの武具庫</string>
     <string name="forge_armoury_choose">器具を選択</string>
     <string name="forge_armoury_choose__t">武具庫を選ぶ</string>
     <string name="forge_rite_length_label">ルーチンの長さ</string>
@@ -2040,7 +2032,6 @@
     <string name="forge_more_value_compound__t">複合種目 · %1$sセット · 儀礼ごとに%2$d</string>
     <string name="forge_more_description">その他の設定: 初期セット数、複合種目のみ、ルーチンごとの種目数</string>
     <string name="forge_more_description__t">その他の設定: 初期セット数、複合種目のみ、儀礼ごとの種目数</string>
-    <string name="forge_priorities_label">優先部位 · 最大3つ · %1$dつ選択</string>
     <string name="forge_priorities_caption">優先部位には毎週ハードセットが1〜2セット追加されます。選ばなければすべての筋肉が同等に扱われます。</string>
     <string name="forge_starting_sets_label">初期セット数</string>
     <string name="forge_compound_label">複合種目 &amp; スキルのみ</string>
@@ -2282,12 +2273,6 @@
     <plurals name="riteday_note_taken">
         <item quantity="other">%1$sはすでに%2$sにあります。同じ曜日に配置されます。</item>
     </plurals>
-    <string name="riteday_title">%1$sは何曜日ですか？</string>
-    <string name="riteday_title_blank">このルーチンは何曜日ですか？</string>
-    <string name="riteday_title_blank__t">この儀礼は何曜日ですか？</string>
-    <string name="riteday_free_description">%1$s、空き</string>
-    <string name="riteday_taken_description">%1$s、%2$sが使用中</string>
-    <string name="riteday_already_on">設定済み: %1$s</string>
     <string name="ritemuscles_title_empty">このルーチンで鍛える筋肉</string>
     <string name="ritemuscles_title_empty__t">この儀礼で鍛える筋肉</string>
     <plurals name="ritemuscles_summary">
@@ -3148,6 +3133,10 @@
     <string name="program_gear_barbell">バーベル &amp; ラック</string>
     <string name="program_gear_bench">ベンチ</string>
     <string name="program_gear_ab_wheel">腹筋ローラー</string>
+    <string name="program_gear_door">頑丈なドア</string>
+    <string name="builder_day_label">曜日</string>
+    <string name="builder_priorities_row">優先順位</string>
+    <string name="builder_priorities_none">なし</string>
     <string name="program_volume_low">低</string>
     <string name="program_volume_standard">標準</string>
     <string name="program_volume_high">高</string>
@@ -4063,9 +4052,6 @@
     <string name="titles_train_new__t">新しい儀礼 · %1$s</string>
     <string name="sex_male">男性</string>
     <string name="sex_female">女性</string>
-    <string name="forge_step_goal">目標</string>
-    <string name="forge_step_kit">キット</string>
-    <string name="forge_step_focus">フォーカス</string>
     <string name="forge_status_failed">失敗しました</string>
     <string name="forge_status_saving">保存</string>
     <string name="forge_minutes_option">%1$d 分</string>
@@ -4813,6 +4799,7 @@
     <string name="acct_window_all_time">全期間</string>
     <string name="acct_lifts_note">階級のみ表示 — 体重は各端末に保存されます。</string>
     <string name="acct_lifts_note__t">位階のみ表示 — 体重は各端末に保存されます。</string>
+    <string name="acct_strength_older_scoring">旧筋力スコアのプロフィールは、アプリが更新されるまでこのランキングに表示されません。</string>
     <string name="acct_board_choose">ランキングを選択</string>
     <string name="acct_board_choose__t">審判を選択</string>
     <string name="acct_board_search">ランキングを検索</string>

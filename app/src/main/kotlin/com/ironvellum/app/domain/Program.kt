@@ -26,6 +26,8 @@ enum class Gear(@StringRes private val labelRes: Int) {
     BARBELL(R.string.program_gear_barbell),
     BENCH(R.string.program_gear_bench),
     AB_WHEEL(R.string.program_gear_ab_wheel),
+    /** A door that closes and holds a body's weight, for the sheet and towel rows: "no equipment" away from home has none. */
+    DOOR(R.string.program_gear_door),
     ;
 
     /** The gear's name as shown. */

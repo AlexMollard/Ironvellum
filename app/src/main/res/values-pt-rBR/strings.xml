@@ -2200,22 +2200,14 @@
     <string name="forge_replace_keep">Manter o meu</string>
     <string name="forge_replace_link">Substituir meu plano semanal</string>
     <string name="forge_replace_link__t">Substituir meu ciclo</string>
-    <string name="forge_next_kit">Próximo: equipamento</string>
-    <string name="forge_next_focus">Próximo: foco</string>
-    <string name="forge_step_of">Etapa %1$d de %2$d</string>
-    <string name="forge_step_of_done">Etapa %1$d de %2$d, concluída</string>
     <string name="forge_change_numbers_note">Você pode alterar todos os números na próxima tela.</string>
     <string name="forge_goal_strength_caption">Cargas maiores nos exercícios principais. Séries difíceis são a dose; reps apenas orientam a carga.</string>
     <string name="forge_goal_muscle_caption">Mais volume, carga moderada. Séries difíceis são a dose; reps apenas orientam a carga.</string>
     <string name="forge_goal_skill_caption">Paradas de mão, alavancas, planche. Prática acima de pump.</string>
     <string name="forge_goal_general_caption">Uma mistura equilibrada: um pouco mais de força e massa, sem deixar nada de lado.</string>
-    <string name="forge_goal_heading">O que você busca</string>
     <string name="forge_goal_label">Objetivo</string>
-    <string name="forge_split_heading">Como você divide a semana</string>
     <string name="forge_split_label">Divisão semanal</string>
     <string name="forge_days_label">Dias por semana</string>
-    <string name="forge_armoury_heading">Seu equipamento</string>
-    <string name="forge_armoury_heading__t">Teu arsenal</string>
     <string name="forge_armoury_choose">Escolha seu equipamento</string>
     <string name="forge_armoury_choose__t">Escolha teu arsenal</string>
     <string name="forge_rite_length_label">Duração da rotina</string>
@@ -2226,7 +2218,6 @@
     <string name="forge_more_value_compound__t">Compostos · %1$s séries · %2$d por rito</string>
     <string name="forge_more_description">Mais opções: séries iniciais, apenas compostos, exercícios por rotina</string>
     <string name="forge_more_description__t">Mais opções: séries iniciais, apenas compostos, exercícios por rito</string>
-    <string name="forge_priorities_label">Prioridades · até 3 · %1$d escolhidas</string>
     <string name="forge_priorities_caption">Prioridades recebem uma ou duas séries difíceis extras por semana. Pule esta etapa para tratar todos os músculos igualmente.</string>
     <string name="forge_starting_sets_label">Séries iniciais</string>
     <string name="forge_compound_label">Apenas compostos &amp; habilidades</string>
@@ -2518,12 +2509,6 @@
         <item quantity="many">%1$s já estão em %2$s. Os dois dividiriam esse dia.</item>
         <item quantity="other">%1$s já estão em %2$s. Os dois dividiriam esse dia.</item>
     </plurals>
-    <string name="riteday_title">Em que dia fica %1$s?</string>
-    <string name="riteday_title_blank">Em que dia fica esta rotina?</string>
-    <string name="riteday_title_blank__t">Em que dia fica este rito?</string>
-    <string name="riteday_free_description">%1$s, livre</string>
-    <string name="riteday_taken_description">%1$s, ocupado por %2$s</string>
-    <string name="riteday_already_on">Já em: %1$s</string>
     <string name="ritemuscles_title_empty">Músculos trabalhados nesta rotina</string>
     <string name="ritemuscles_title_empty__t">Músculos trabalhados neste rito</string>
     <plurals name="ritemuscles_summary">
@@ -3502,6 +3487,10 @@
     <string name="program_gear_barbell">Barra &amp; suporte</string>
     <string name="program_gear_bench">Banco</string>
     <string name="program_gear_ab_wheel">Roda abdominal</string>
+    <string name="program_gear_door">Porta firme</string>
+    <string name="builder_day_label">Dia</string>
+    <string name="builder_priorities_row">Prioridades</string>
+    <string name="builder_priorities_none">Nenhuma</string>
     <string name="program_volume_low">Baixo</string>
     <string name="program_volume_standard">Padrão</string>
     <string name="program_volume_high">Alto</string>
@@ -4581,9 +4570,6 @@
     <string name="titles_train_new__t">Novo rito · %1$s</string>
     <string name="sex_male">Masculino</string>
     <string name="sex_female">Feminino</string>
-    <string name="forge_step_goal">Objetivo</string>
-    <string name="forge_step_kit">Equipamento</string>
-    <string name="forge_step_focus">Foco</string>
     <string name="forge_status_failed">Falhou</string>
     <string name="forge_status_saving">Salvando</string>
     <string name="forge_minutes_option">%1$d min</string>
@@ -5421,6 +5407,7 @@
     <string name="acct_window_all_time">Todo o período</string>
     <string name="acct_lifts_note">Só níveis — o peso corporal fica em cada telefone.</string>
     <string name="acct_lifts_note__t">Só degraus — o peso corporal permanece em cada telefone.</string>
+    <string name="acct_strength_older_scoring">Perfis ainda na pontuação de força antiga ficam fora deste ranking até o app ser atualizado.</string>
     <string name="acct_board_choose">Escolher ranking</string>
     <string name="acct_board_choose__t">Escolher Acerto</string>
     <string name="acct_board_search">Buscar rankings</string>

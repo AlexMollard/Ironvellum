@@ -76,6 +76,29 @@ class ProgramGeneratorTest {
     }
 
     @Test
+    fun `no equipment never prescribes a door-anchored row, and a door brings it back`() {
+        // Regression: "nothing" built a workout with Door Sheet Row in it, for a lifter with no door to row from.
+        val doorRows = setOf("Door Sheet Row", "Towel Row")
+        val nothing = TrainingFocus.entries.flatMap { focus ->
+            TrainingSplit.OPTIONS.map { (split, days) ->
+                ProgramGenerator.week(ProgramRequest(focus, VolumeLevel.STANDARD, Equipment.NOTHING, days, split = split), catalogue, strength)
+            }.flatMap(::entriesOf) + SessionKind.entries.mapNotNull { kind ->
+                ProgramGenerator.session(
+                    ProgramRequest(focus, VolumeLevel.STANDARD, Equipment.NOTHING, 3, compoundOnly = true),
+                    kind, null, emptyList(), catalogue, strength,
+                )
+            }.flatMap { it.entries }
+        }
+        assertTrue(nothing.isNotEmpty())
+        assertTrue(nothing.map { it.exerciseName }.filter { it in doorRows }.toString(), nothing.none { it.exerciseName in doorRows })
+        assertFalse(GearRequirements.allows("Towel Row", isWeighted = false, Equipment.NOTHING))
+
+        val door = Equipment(fullGym = false, gear = setOf(Gear.DOOR))
+        assertTrue(ProgramGenerator.eligible(catalogue, door, TrainingFocus.GENERAL).any { it.name == "Door Sheet Row" })
+        assertTrue(GearRequirements.allows("Towel Row", isWeighted = false, door))
+    }
+
+    @Test
     fun `no generated week adds volume for the neck`() {
         // The neck is on the figure but has no weekly target, so nothing may chase it.
         allPlans().forEach { plan ->
@@ -723,7 +746,8 @@ class ProgramGeneratorTest {
         )
         val names = entriesOf(plan).map { it.exerciseName }
         assertFalse("machine slipped into a BODYWEIGHT plan", "Machine Chest Press" in names)
-        assertTrue("plan shrank to nothing", "Door Sheet Row" in names)
+        assertFalse("door row with no door", "Door Sheet Row" in names)
+        assertTrue("plan shrank to nothing", "Glute Bridge" in names)
     }
 
     @Test
@@ -1026,6 +1050,9 @@ class ProgramGeneratorTest {
         dumbbellPair = false,
     )
 
+    /** Bodyweight at home: no gear but a door to row from. */
+    private val doorOnly = Equipment(fullGym = false, gear = setOf(Gear.DOOR))
+
     private val benchRequiring =
         setOf("Bench Press", "Incline Bench Press", "Close-Grip Bench Press",
             "Dumbbell Bench Press", "Incline Dumbbell Press", "Dumbbell Fly")
@@ -1079,22 +1106,26 @@ class ProgramGeneratorTest {
 
     @Test
     fun `every kit has a movement that trains each helper muscle`() {
-        // Reachability, not dose: with no gear at all a lifter can still
+        // Reachability, not dose: with only a door a lifter can still
         // train the tibialis, rotator cuff, serratus and abductors.
-        for (kit in listOf(Equipment.NOTHING, ownerKit, Equipment.FULL_GYM)) {
+        fun unreachable(kit: Equipment): List<Muscle> {
             val pool = ProgramGenerator.eligible(catalogue, kit, TrainingFocus.STRENGTH)
-            val unreachable = ProgramRules.HELPERS.filter { helper ->
+            return ProgramRules.HELPERS.filter { helper ->
                 pool.none { (MuscleMap.profile(it.name)!!.muscles[helper] ?: 0.0) >= 0.5 }
             }
-            assertEquals("helpers with no movement on $kit", emptyList<Muscle>(), unreachable)
         }
+        for (kit in listOf(doorOnly, ownerKit, Equipment.FULL_GYM)) {
+            assertEquals("helpers with no movement on $kit", emptyList<Muscle>(), unreachable(kit))
+        }
+        // With nothing at all there is no row: the grip and elbow flexors go untrained rather than faked.
+        assertEquals(listOf(Muscle.FOREARMS, Muscle.BRACHIALIS).sorted(), unreachable(Equipment.NOTHING).sorted())
     }
 
     @Test
     fun `a six-day week lifts every helper to four hard sets on every kit`() {
         // Six sessions leave the time the helper floors need: none may be
-        // left short, whatever the gear.
-        for (kit in listOf(Equipment.NOTHING, ownerKit, Equipment.FULL_GYM)) for (focus in TrainingFocus.entries) {
+        // left short, whatever the gear (a door at least: with nothing there is no row, see above).
+        for (kit in listOf(doorOnly, ownerKit, Equipment.FULL_GYM)) for (focus in TrainingFocus.entries) {
             // Volume reach, not the cap: the roomiest movement cap a lifter can pick.
             val plan = ProgramGenerator.week(
                 ProgramRequest(
@@ -1578,7 +1609,8 @@ class ProgramGeneratorTest {
     // ------------------------------------------------- movements per workout
 
     /** The owner's kit with the ab wheel he also owns. */
-    private val ownerKitWithWheel = ownerKit.copy(gear = ownerKit.gear + Gear.AB_WHEEL)
+    // At home, so a door for the sheet row as well.
+    private val ownerKitWithWheel = ownerKit.copy(gear = ownerKit.gear + Gear.AB_WHEEL + Gear.DOOR)
 
     /** The owner's own answers: a calisthenics push/pull/legs week built around the pull-up. */
     private val ownerRequest = ProgramRequest(

@@ -40,7 +40,7 @@ internal fun ChoiceRow(title: String, caption: String, selected: Boolean, onSele
                 if (selected) drawRect(IronvellumColors.Emerald, Offset.Zero, Size(2.dp.toPx(), size.height))
             }
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .semantics(mergeDescendants = true) { contentDescription = "$title. $caption" }
+            .semantics(mergeDescendants = true) { contentDescription = if (caption.isBlank()) title else "$title. $caption" }
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -48,7 +48,7 @@ internal fun ChoiceRow(title: String, caption: String, selected: Boolean, onSele
         RadioMark(selected)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = IronvellumColors.Ink)
-            Text(caption, style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted)
+            if (caption.isNotBlank()) Text(caption, style = MaterialTheme.typography.labelSmall, color = IronvellumColors.InkMuted)
         }
     }
 }

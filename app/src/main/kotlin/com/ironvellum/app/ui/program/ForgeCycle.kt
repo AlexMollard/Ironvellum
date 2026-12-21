@@ -55,9 +55,9 @@ import com.ironvellum.app.ui.theme.ChakraPetch
 import com.ironvellum.app.ui.theme.IronvellumColors
 
 /*
- * Forge a cycle, v2: three steps (Goal, Kit, Focus) in one tabbed form, then the proposed cycle, then a day
- * opened for editing. The answers live in the view model, so the form keeps them across Back and rotation;
- * the step and page are saved with the screen. A hint on coverage never blocks Apply.
+ * Forge a cycle: one page of answers (a settings row each), then the proposed cycle, then a day opened for
+ * editing. The answers live in the view model, so the form keeps them across Back and rotation; the page is
+ * saved with the screen. A hint on coverage never blocks Apply.
  */
 
 internal enum class ForgePhase { FORM, PLAN, DAY }
@@ -68,8 +68,6 @@ private const val PICK_ADD = 2
 
 internal val ARMOURY_REQUIRED: String
     @Composable get() = UiText.themed(R.string.forge_armoury_required, R.string.forge_armoury_required__t).asString()
-
-private val STEP_LABEL_RES = listOf(R.string.forge_step_goal, R.string.forge_step_kit, R.string.forge_step_focus)
 
 @Composable
 internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, onOpenFatigue: () -> Unit = {}) {
@@ -92,7 +90,6 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
     val maxExercises by vm.maxExercises.collectAsStateWithLifecycle()
     val sessionMinutes by vm.sessionMinutes.collectAsStateWithLifecycle()
 
-    var step by rememberSaveable { mutableIntStateOf(0) }
     var phase by rememberSaveable { mutableStateOf(ForgePhase.FORM) }
     var dayIndex by rememberSaveable { mutableIntStateOf(0) }
     var openEntry by rememberSaveable { mutableStateOf<String?>(null) }
@@ -104,7 +101,7 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
     var daySheet by rememberSaveable { mutableStateOf(false) }
-    val stepScrolls = List(STEP_LABEL_RES.size) { rememberScrollState() }
+    val formScroll = rememberScrollState()
     val planScroll = rememberScrollState()
     val dayScroll = rememberScrollState()
 
@@ -122,7 +119,6 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
                 phase = ForgePhase.PLAN
             }
             phase == ForgePhase.PLAN -> phase = ForgePhase.FORM
-            step > 0 -> step -= 1
             dirty -> confirmDiscard = true
             else -> onDone()
         }
@@ -149,9 +145,7 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
 
     when (phase) {
         ForgePhase.FORM -> ForgeFormPage(
-            step = step,
-            onStep = { step = it },
-            scroll = stepScrolls[step],
+            scroll = formScroll,
             onBack = goBack,
             focus = focus,
             onFocus = vm::setFocus,
@@ -169,7 +163,7 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
             onMore = { moreOpen = true },
             priorities = priorities,
             onPriority = vm::togglePriority,
-            onNext = { if (step < STEP_LABEL_RES.lastIndex) step += 1 else phase = ForgePhase.PLAN },
+            onNext = { phase = ForgePhase.PLAN },
         )
         ForgePhase.PLAN -> ForgePlanPage(
             plan = plan,
@@ -325,8 +319,6 @@ internal fun ForgeCycleScreen(vm: ProgramBuilderViewModel, onDone: () -> Unit, o
 
 @Composable
 private fun ForgeFormPage(
-    step: Int,
-    onStep: (Int) -> Unit,
     scroll: androidx.compose.foundation.ScrollState,
     onBack: () -> Unit,
     focus: TrainingFocus,
@@ -351,152 +343,90 @@ private fun ForgeFormPage(
         Column(Modifier.padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(20.dp))
             ForgeHeader(UiText.themed(R.string.builder_header_week, R.string.builder_header_week__t).asString(), onBack)
-            ForgeStepTabs(step, STEP_LABEL_RES.map { stringResource(it) }, onStep)
         }
+        // One page of answers, a row each like Settings; every row opens a sheet of its choices.
         Column(
             Modifier
                 .weight(1f)
                 .verticalScroll(scroll)
                 .padding(horizontal = 16.dp),
         ) {
-            when (step) {
-                0 -> ForgeGoalStep(focus, onFocus, split, days, onSplit, onDays)
-                1 -> ForgeKitStep(equipment, onArmoury, sessionMinutes, onSessionMinutes, tier, compoundOnly, maxExercises, onMore)
-                else -> ForgeFocusStep(priorities, onPriority)
-            }
+            Spacer(Modifier.height(8.dp))
+            InkDivider()
+            PickListRow(
+                label = stringResource(R.string.forge_goal_label),
+                options = listOf(TrainingFocus.STRENGTH, TrainingFocus.MUSCLE, TrainingFocus.SKILL, TrainingFocus.GENERAL).map { it to it.label },
+                selected = focus,
+                onPick = onFocus,
+                caption = ::goalCaption,
+            )
+            InkDivider()
+            PickListRow(
+                label = stringResource(R.string.forge_split_label),
+                options = FORGE_SPLITS.map { it to it.pickerLabel },
+                selected = split,
+                onPick = onSplit,
+                caption = { splitCaption(it, daysAfterSplit(it, days)) },
+            )
+            InkDivider()
+            PickListRow(
+                label = stringResource(R.string.forge_days_label),
+                options = FORGE_DAYS.map { it to it.toString() },
+                selected = days,
+                onPick = onDays,
+            )
+            InkDivider()
+            ListRow(
+                label = Words.armoury.c,
+                value = SettingsSummaries.armoury(equipment),
+                onClickLabel = UiText.themed(R.string.forge_armoury_choose, R.string.forge_armoury_choose__t).asString(),
+                onClick = onArmoury,
+            )
+            InkDivider()
+            PickListRow(
+                label = UiText.themed(R.string.forge_rite_length_label, R.string.forge_rite_length_label__t).asString(),
+                options = ProgramRules.SESSION_MINUTES_OPTIONS.map { it to UiText.res(R.string.forge_minutes_option, it).asString() },
+                selected = sessionMinutes,
+                onPick = onSessionMinutes,
+                note = Lines.forgeFits,
+            )
+            InkDivider()
+            PrioritiesRow(priorities, onPriority, stringResource(R.string.forge_priorities_caption))
+            InkDivider()
+            ListRow(
+                label = stringResource(R.string.forge_more_options),
+                value = if (compoundOnly) {
+                    UiText.themed(R.string.forge_more_value_compound, R.string.forge_more_value_compound__t, tier.label, maxExercises).asString()
+                } else {
+                    UiText.themed(R.string.forge_more_value, R.string.forge_more_value__t, tier.label, maxExercises).asString()
+                },
+                onClickLabel = UiText.themed(R.string.forge_more_description, R.string.forge_more_description__t).asString(),
+                onClick = onMore,
+            )
+            InkDivider()
             Spacer(Modifier.height(16.dp))
         }
-        val ready = step == 0 || equipment != null
+        val ready = equipment != null
         ForgeDock(
-            primary = when (step) {
-                0 -> stringResource(R.string.forge_next_kit)
-                1 -> stringResource(R.string.forge_next_focus)
-                else -> UiText.themed(R.string.forge_form_primary, R.string.forge_form_primary__t).asString()
-            },
+            primary = UiText.themed(R.string.forge_form_primary, R.string.forge_form_primary__t).asString(),
             onPrimary = onNext,
             enabled = ready,
-            note = when {
-                !ready -> ARMOURY_REQUIRED
-                step == 0 -> UiText.res(R.string.forge_step_of, 1, STEP_LABEL_RES.size).asString()
-                step == 1 -> UiText.res(R.string.forge_step_of, 2, STEP_LABEL_RES.size).asString()
-                else -> stringResource(R.string.forge_change_numbers_note)
-            },
+            note = if (ready) stringResource(R.string.forge_change_numbers_note) else ARMOURY_REQUIRED,
         )
     }
 }
 
-@Composable
-private fun goalCaption(focus: TrainingFocus): String = stringResource(
-    when (focus) {
-        TrainingFocus.STRENGTH -> R.string.forge_goal_strength_caption
-        TrainingFocus.MUSCLE -> R.string.forge_goal_muscle_caption
-        TrainingFocus.SKILL -> R.string.forge_goal_skill_caption
-        TrainingFocus.GENERAL -> R.string.forge_goal_general_caption
-    },
-)
-
-@Composable
-private fun ForgeGoalStep(
-    focus: TrainingFocus,
-    onFocus: (TrainingFocus) -> Unit,
-    split: TrainingSplit,
-    days: Int,
-    onSplit: (TrainingSplit) -> Unit,
-    onDays: (Int) -> Unit,
-) {
-    ForgeLabel(stringResource(R.string.forge_goal_heading))
-    ForgeRadioRow(
-        label = stringResource(R.string.forge_goal_label),
-        options = listOf(
-            TrainingFocus.STRENGTH to TrainingFocus.STRENGTH.label,
-            TrainingFocus.MUSCLE to TrainingFocus.MUSCLE.label,
-            TrainingFocus.SKILL to TrainingFocus.SKILL.label,
-            TrainingFocus.GENERAL to TrainingFocus.GENERAL.label,
-        ),
-        selected = focus,
-        onPick = onFocus,
-    )
-    ForgeCaption(goalCaption(focus))
-    ForgeLabel(stringResource(R.string.forge_split_heading))
-    ForgeRadioRow(
-        label = stringResource(R.string.forge_split_label),
-        options = FORGE_SPLITS.map { it to it.pickerLabel },
-        selected = split,
-        onPick = onSplit,
-    )
-    ForgeCaption(splitCaption(split, days))
-    ForgeLabel(stringResource(R.string.forge_days_label))
-    ForgeRadioRow(
-        label = stringResource(R.string.forge_days_label),
-        options = FORGE_DAYS.map { it to it.toString() },
-        selected = days,
-        onPick = onDays,
-    )
-}
-
-@Composable
-private fun ForgeKitStep(
-    equipment: Equipment?,
-    onArmoury: () -> Unit,
-    sessionMinutes: Int,
-    onSessionMinutes: (Int) -> Unit,
-    tier: VolumeLevel,
-    compoundOnly: Boolean,
-    maxExercises: Int,
-    onMore: () -> Unit,
-) {
-    ForgeLabel(UiText.themed(R.string.forge_armoury_heading, R.string.forge_armoury_heading__t).asString())
-    InkDivider()
-    ListRow(
-        label = Words.armoury.c,
-        value = SettingsSummaries.armoury(equipment),
-        onClickLabel = UiText.themed(R.string.forge_armoury_choose, R.string.forge_armoury_choose__t).asString(),
-        onClick = onArmoury,
-    )
-    InkDivider()
-    ForgeLabel(UiText.themed(R.string.forge_rite_length_label, R.string.forge_rite_length_label__t).asString())
-    ForgeRadioRow(
-        label = UiText.themed(R.string.forge_rite_length_label, R.string.forge_rite_length_label__t).asString(),
-        options = ProgramRules.SESSION_MINUTES_OPTIONS.map { it to UiText.res(R.string.forge_minutes_option, it).asString() },
-        selected = sessionMinutes,
-        onPick = onSessionMinutes,
-    )
-    ForgeCaption(Lines.forgeFits)
-    Spacer(Modifier.height(10.dp))
-    InkDivider()
-    ListRow(
-        label = stringResource(R.string.forge_more_options),
-        value = if (compoundOnly) {
-            UiText.themed(R.string.forge_more_value_compound, R.string.forge_more_value_compound__t, tier.label, maxExercises).asString()
-        } else {
-            UiText.themed(R.string.forge_more_value, R.string.forge_more_value__t, tier.label, maxExercises).asString()
+/** What each goal means, under its choice in the Goal sheet. */
+private fun goalCaption(focus: TrainingFocus): String = Words.text(
+    UiText.res(
+        when (focus) {
+            TrainingFocus.STRENGTH -> R.string.forge_goal_strength_caption
+            TrainingFocus.MUSCLE -> R.string.forge_goal_muscle_caption
+            TrainingFocus.SKILL -> R.string.forge_goal_skill_caption
+            TrainingFocus.GENERAL -> R.string.forge_goal_general_caption
         },
-        onClickLabel = UiText.themed(R.string.forge_more_description, R.string.forge_more_description__t).asString(),
-        onClick = onMore,
-    )
-    InkDivider()
-}
-
-@Composable
-private fun ForgeFocusStep(priorities: Set<MuscleArea>, onPriority: (MuscleArea) -> Unit) {
-    ForgeLabel(UiText.res(R.string.forge_priorities_label, priorities.size).asString())
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        MuscleArea.entries.forEach { area ->
-            // Checkbox role: the check alone is invisible to a screen reader.
-            PickCell(
-                label = area.label,
-                selected = area in priorities,
-                role = Role.Checkbox,
-                onClick = { onPriority(area) },
-            )
-        }
-    }
-    ForgeCaption(stringResource(R.string.forge_priorities_caption))
-}
+    ),
+)
 
 /**
  * The options most lifters leave alone. [showTier] is the Forge's starting-sets answer (the classic pages keep

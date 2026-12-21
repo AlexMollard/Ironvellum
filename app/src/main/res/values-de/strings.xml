@@ -2107,22 +2107,14 @@
     <string name="forge_replace_keep">Meinen behalten</string>
     <string name="forge_replace_link">Meinen Wochenplan ersetzen</string>
     <string name="forge_replace_link__t">Meinen Zyklus ersetzen</string>
-    <string name="forge_next_kit">Weiter: Ausrüstung</string>
-    <string name="forge_next_focus">Weiter: Fokus</string>
-    <string name="forge_step_of">Schritt %1$d von %2$d</string>
-    <string name="forge_step_of_done">Schritt %1$d von %2$d, erledigt</string>
     <string name="forge_change_numbers_note">Du kannst auf der nächsten Seite alle Zahlen ändern.</string>
     <string name="forge_goal_strength_caption">Höhere Gewichte bei den Hauptübungen. Harte Sätze bestimmen den Umfang; Wiederholungen helfen bei der Gewichtswahl.</string>
     <string name="forge_goal_muscle_caption">Mehr Volumen, moderates Gewicht. Harte Sätze bestimmen den Umfang; Wiederholungen helfen bei der Gewichtswahl.</string>
     <string name="forge_goal_skill_caption">Handstand, Hebel, Planche. Üben statt Pump.</string>
     <string name="forge_goal_general_caption">Eine ausgewogene Mischung: etwas stärker, etwas muskulöser, nichts vernachlässigt.</string>
-    <string name="forge_goal_heading">Was du erreichen willst</string>
     <string name="forge_goal_label">Ziel</string>
-    <string name="forge_split_heading">Wie du die Woche aufteilst</string>
     <string name="forge_split_label">Wochenaufteilung</string>
     <string name="forge_days_label">Tage pro Woche</string>
-    <string name="forge_armoury_heading">Deine Ausrüstung</string>
-    <string name="forge_armoury_heading__t">Deine Waffenkammer</string>
     <string name="forge_armoury_choose">Wähle deine Ausrüstung</string>
     <string name="forge_armoury_choose__t">Wähle deine Waffenkammer</string>
     <string name="forge_rite_length_label">Routinenlänge</string>
@@ -2133,7 +2125,6 @@
     <string name="forge_more_value_compound__t">Verbundübungen · %1$s Sätze · %2$d pro Ritus</string>
     <string name="forge_more_description">Weitere Optionen: Anfangssätze, nur Verbundübungen, Übungen pro Routine</string>
     <string name="forge_more_description__t">Weitere Optionen: Anfangssätze, nur Verbundübungen, Übungen pro Ritus</string>
-    <string name="forge_priorities_label">Prioritäten · bis zu 3 · %1$d gewählt</string>
     <string name="forge_priorities_caption">Prioritäten erhalten jede Woche ein bis zwei zusätzliche harte Sätze. Ohne Auswahl werden alle Muskeln gleich behandelt.</string>
     <string name="forge_starting_sets_label">Anfangssätze</string>
     <string name="forge_compound_label">Nur Verbundübungen &amp; Fähigkeiten</string>
@@ -2400,12 +2391,6 @@
         <item quantity="one">%1$s liegt bereits auf %2$s. Beide teilen sich den Tag.</item>
         <item quantity="other">%1$s liegen bereits auf %2$s. Beide teilen sich den Tag.</item>
     </plurals>
-    <string name="riteday_title">An welchem Tag liegt %1$s?</string>
-    <string name="riteday_title_blank">An welchem Tag liegt diese Routine?</string>
-    <string name="riteday_title_blank__t">An welchem Tag liegt dieser Ritus?</string>
-    <string name="riteday_free_description">%1$s, frei</string>
-    <string name="riteday_taken_description">%1$s, belegt durch %2$s</string>
-    <string name="riteday_already_on">Bereits am: %1$s</string>
     <string name="ritemuscles_title_empty">Muskeln dieser Routine</string>
     <string name="ritemuscles_title_empty__t">Muskeln dieses Ritus</string>
     <plurals name="ritemuscles_summary">
@@ -3325,6 +3310,10 @@
     <string name="program_gear_barbell">Langhantel &amp; Rack</string>
     <string name="program_gear_bench">Bank</string>
     <string name="program_gear_ab_wheel">Bauchroller</string>
+    <string name="program_gear_door">Stabile Tür</string>
+    <string name="builder_day_label">Tag</string>
+    <string name="builder_priorities_row">Prioritäten</string>
+    <string name="builder_priorities_none">Keine</string>
     <string name="program_volume_low">Niedrig</string>
     <string name="program_volume_standard">Standard</string>
     <string name="program_volume_high">Hoch</string>
@@ -4322,9 +4311,6 @@
     <string name="titles_train_new__t">Neuer Ritus · %1$s</string>
     <string name="sex_male">Männlich</string>
     <string name="sex_female">Weiblich</string>
-    <string name="forge_step_goal">Ziel</string>
-    <string name="forge_step_kit">Ausrüstung</string>
-    <string name="forge_step_focus">Fokus</string>
     <string name="forge_status_failed">Fehlgeschlagen</string>
     <string name="forge_status_saving">Speichern</string>
     <string name="forge_minutes_option">%1$d min</string>
@@ -5117,6 +5103,7 @@
     <string name="acct_window_all_time">Gesamt</string>
     <string name="acct_lifts_note">Nur Stufen — Körpergewicht bleibt auf jedem Handy.</string>
     <string name="acct_lifts_note__t">Nur Rangstufen — Körpergewicht bleibt auf jedem Gerät.</string>
+    <string name="acct_strength_older_scoring">Profile mit der alten Kraftwertung erscheinen erst nach ihrem App-Update auf dieser Rangliste.</string>
     <string name="acct_board_choose">Rangliste wählen</string>
     <string name="acct_board_choose__t">Abrechnung wählen</string>
     <string name="acct_board_search">Ranglisten suchen</string>

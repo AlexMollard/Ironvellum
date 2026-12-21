@@ -115,6 +115,7 @@ class ProgramBuilderViewModel(
     val mode: String,
     private val presetId: Long?,
     private val appContext: Context,
+    private val scheduleFirstFreeDay: Boolean = false,
 ) : ViewModel() {
 
     val catalogue: StateFlow<List<Exercise>> =
@@ -174,8 +175,11 @@ class ProgramBuilderViewModel(
     /** Minutes one rite may take: 45, 60, 75 or 90. Every generator call reads it. */
     val sessionMinutes = MutableStateFlow(ProgramRules.DEFAULT_SESSION_MINUTES)
     val sessionKind = MutableStateFlow(SessionKind.AUTO)
-    /** The day the proposed rite is drawn on (and counted on) until the save sheet asks for the real one. */
-    val sessionDay = MutableStateFlow<Int?>(1)
+    /**
+     * The day the one workout is drawn on, counted on and saved on: the Day answer. No day unless the page was
+     * opened to fill the week ([scheduleFirstFreeDay]), so a workout for a trip away is never put on the plan.
+     */
+    val sessionDay = MutableStateFlow<Int?>(null)
     val selectedTemplateId = MutableStateFlow<String?>(null)
     val selectedPresetId = MutableStateFlow<Long?>(presetId)
 
@@ -278,9 +282,9 @@ class ProgramBuilderViewModel(
                 )
             }
         }
-        // One workout lands on the first weekday her routine leaves free,
-        // not always Monday (unscheduled when every day is taken).
-        if (mode == "session") {
+        // Opened from Weekly coverage to fill a gap, one workout lands on the first weekday her routine leaves
+        // free (unscheduled when every day is taken); otherwise it starts with no day.
+        if (mode == "session" && scheduleFirstFreeDay) {
             viewModelScope.launch {
                 runCatching { repo.observePresets().first() }.onSuccess { existing ->
                     sessionDay.value = firstFreeWeekday(existing.flatMap { it.weekdays }.toSet())
@@ -665,12 +669,14 @@ fun ProgramBuilderScreen(
     presetId: Long?,
     onDone: () -> Unit,
     onOpenFatigue: () -> Unit = {},
+    /** Opened to fill the week (Weekly coverage): one workout starts on the first free day instead of no day. */
+    scheduleFirstFreeDay: Boolean = false,
     viewModel: ProgramBuilderViewModel =
         viewModel(
             key = "program_builder_${mode}_$presetId",
             factory = viewModelFactory {
                 val appContext = LocalContext.current.applicationContext
-                initializer { ProgramBuilderViewModel(ironvellumRepository(), mode, presetId, appContext) }
+                initializer { ProgramBuilderViewModel(ironvellumRepository(), mode, presetId, appContext, scheduleFirstFreeDay) }
             },
         ),
 ) {
@@ -721,8 +727,6 @@ fun ProgramBuilderScreen(
     var confirmReplace by remember { mutableStateOf(false) }
     var armouryOpen by remember { mutableStateOf(false) }
     var moreOpen by remember { mutableStateOf(false) }
-    var daySheetOpen by rememberSaveable { mutableStateOf(false) }
-    var pickedDay by rememberSaveable { mutableStateOf<Int?>(null) }
     var coverageOpen by rememberSaveable { mutableStateOf(false) }
     // Hoisted so the form keeps its place while the coverage page is up.
     val formScroll = rememberScrollState()
@@ -758,6 +762,77 @@ fun ProgramBuilderScreen(
         return
     }
 
+    // The answers, one row each, every row opening a sheet of its choices: no tab rows, no grids of buttons.
+    val answerRows: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            InkDivider()
+            PickListRow(
+                label = stringResource(R.string.forge_goal_label),
+                // Templates are hand-authored for strength and hypertrophy only; Skills / Mixed would match none.
+                options = (
+                    if (mode == "template") listOf(TrainingFocus.STRENGTH, TrainingFocus.MUSCLE)
+                    else listOf(TrainingFocus.STRENGTH, TrainingFocus.MUSCLE, TrainingFocus.SKILL, TrainingFocus.GENERAL)
+                    ).map { it to it.label },
+                selected = focus,
+                onPick = viewModel::setFocus,
+                caption = ::builderGoalCaption,
+            )
+            InkDivider()
+            PickListRow(
+                label = stringResource(R.string.forge_starting_sets_label),
+                options = VolumeLevel.entries.map { it to it.label },
+                selected = tier,
+                onPick = viewModel::setTier,
+                caption = ::startingSetsCaption,
+                note = volumeSuggestion(hasHistory, historyYears),
+            )
+            InkDivider()
+            if (mode == "session") {
+                val autoCaption = Words.text(UiText.themed(R.string.builder_kind_caption, R.string.builder_kind_caption__t))
+                PickListRow(
+                    label = UiText.themed(R.string.builder_kind_label, R.string.builder_kind_label__t).asString(),
+                    options = SessionKind.entries.map { it to it.label },
+                    selected = sessionKind,
+                    onPick = { viewModel.sessionKind.value = it },
+                    caption = { if (it == SessionKind.AUTO) autoCaption else "" },
+                )
+                InkDivider()
+            }
+            if (mode != "template") {
+                PrioritiesRow(priorities, viewModel::togglePriority, stringResource(R.string.forge_priorities_caption))
+                InkDivider()
+            }
+            ListRow(
+                label = Words.armoury.c,
+                value = SettingsSummaries.armoury(equipment),
+                onClickLabel = UiText.themed(R.string.forge_armoury_choose, R.string.forge_armoury_choose__t).asString(),
+                onClick = { armouryOpen = true },
+            )
+            InkDivider()
+            if (mode == "session") {
+                PickListRow(
+                    label = stringResource(R.string.builder_day_label),
+                    options = SAVE_DAYS,
+                    selected = sessionDay,
+                    onPick = { viewModel.sessionDay.value = it },
+                    caption = { daySheetNote(it, presets) },
+                )
+                InkDivider()
+            }
+            ListRow(
+                label = stringResource(R.string.forge_more_options),
+                value = if (compoundOnly) {
+                    UiText.themed(R.string.builder_more_value_compound, R.string.builder_more_value_compound__t, sessionMinutes, maxExercises).asString()
+                } else {
+                    UiText.themed(R.string.builder_more_value, R.string.builder_more_value__t, sessionMinutes, maxExercises).asString()
+                },
+                onClickLabel = UiText.themed(R.string.builder_more_description, R.string.builder_more_description__t).asString(),
+                onClick = { moreOpen = true },
+            )
+            InkDivider()
+        }
+    }
+
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -777,105 +852,8 @@ fun ProgramBuilderScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            Question(stringResource(R.string.forge_goal_label)) {
-                InkSegmented(
-                    // Templates are hand-authored for strength and hypertrophy
-                    // only; offering Skills / Mixed here composed questions
-                    // that matched no template.
-                    options = if (mode == "template") {
-                        listOf(
-                            TrainingFocus.STRENGTH to TrainingFocus.STRENGTH.label,
-                            TrainingFocus.MUSCLE to TrainingFocus.MUSCLE.label,
-                        )
-                    } else {
-                        listOf(
-                            TrainingFocus.STRENGTH to TrainingFocus.STRENGTH.label,
-                            TrainingFocus.MUSCLE to TrainingFocus.MUSCLE.label,
-                            TrainingFocus.SKILL to TrainingFocus.SKILL.label,
-                            TrainingFocus.GENERAL to TrainingFocus.GENERAL.label,
-                        )
-                    },
-                    selected = focus,
-                    onPick = viewModel::setFocus,
-                )
-                Spacer(Modifier.height(6.dp))
-                Caption(
-                    stringResource(
-                        when (focus) {
-                            TrainingFocus.STRENGTH -> R.string.builder_goal_strength_caption
-                            TrainingFocus.MUSCLE -> R.string.builder_goal_muscle_caption
-                            TrainingFocus.SKILL -> R.string.forge_goal_skill_caption
-                            TrainingFocus.GENERAL -> R.string.forge_goal_general_caption
-                        },
-                    ),
-                )
-            }
-
-            Question(stringResource(R.string.forge_starting_sets_label)) {
-                InkSegmented(
-                    options = VolumeLevel.entries.map { it to it.label },
-                    selected = tier,
-                    onPick = viewModel::setTier,
-                )
-                Spacer(Modifier.height(6.dp))
-                Caption(startingSetsCaption(tier))
-                Spacer(Modifier.height(4.dp))
-                Caption(volumeSuggestion(hasHistory, historyYears))
-            }
-
-            // Two answers most lifters never change, each a row that opens a sheet.
-            Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                InkDivider()
-                ListRow(
-                    label = Words.armoury.c,
-                    value = SettingsSummaries.armoury(equipment),
-                    onClickLabel = UiText.themed(R.string.forge_armoury_choose, R.string.forge_armoury_choose__t).asString(),
-                    onClick = { armouryOpen = true },
-                )
-                InkDivider()
-                ListRow(
-                    label = stringResource(R.string.forge_more_options),
-                    value = if (compoundOnly) {
-                        UiText.themed(R.string.builder_more_value_compound, R.string.builder_more_value_compound__t, sessionMinutes, maxExercises).asString()
-                    } else {
-                        UiText.themed(R.string.builder_more_value, R.string.builder_more_value__t, sessionMinutes, maxExercises).asString()
-                    },
-                    onClickLabel = UiText.themed(R.string.builder_more_description, R.string.builder_more_description__t).asString(),
-                    onClick = { moreOpen = true },
-                )
-                InkDivider()
-            }
-
-            if (mode != "template") {
-                Question(stringResource(R.string.builder_priorities_label)) {
-                    MuscleAreaChips(
-                        selectedAreas = priorities,
-                        onToggle = viewModel::togglePriority,
-                    )
-                }
-            }
-
-            if (mode == "session") {
-                Question(UiText.themed(R.string.builder_kind_label, R.string.builder_kind_label__t).asString()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SessionKind.entries.chunked(2).forEach { chunk ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                chunk.forEach { kind ->
-                                    PickCell(
-                                        label = kind.label,
-                                        selected = sessionKind == kind,
-                                        modifier = Modifier.weight(1f),
-                                        onClick = { viewModel.sessionKind.value = kind },
-                                    )
-                                }
-                                if (chunk.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Caption(UiText.themed(R.string.builder_kind_caption, R.string.builder_kind_caption__t).asString())
-                }
-            }
+            // One workout is about the workout: what it will add comes first, the answers that shape it under it.
+            if (mode != "session") answerRows()
 
             if (mode == "template") {
                 SectionHeader(Words.pattern.cpl)
@@ -910,8 +888,10 @@ fun ProgramBuilderScreen(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            Caption(Evidence.split(ProgramRules.SEX_NOTE).first)
+            if (mode != "session") {
+                Spacer(Modifier.height(8.dp))
+                Caption(Evidence.split(ProgramRules.SEX_NOTE).first)
+            }
 
             error?.let {
                 Spacer(Modifier.height(8.dp))
@@ -928,6 +908,7 @@ fun ProgramBuilderScreen(
                     "improve" -> UiText.res(R.string.builder_section_preview)
                     else -> UiText.themed(R.string.builder_section_proposed_week, R.string.builder_section_proposed_week__t)
                 }.asString(),
+                topPadding = if (mode == "session") 8.dp else 24.dp,
             )
 
             if (mode == "improve") {
@@ -977,7 +958,8 @@ fun ProgramBuilderScreen(
                             preset = preset,
                             editable = true,
                             equipment = equipment,
-                            folded = true,
+                            // One workout is shown open: its exercises are the point of the page.
+                            folded = mode != "session",
                             onSets = { entryIndex, delta ->
                                 viewModel.editEntry(presetIndex, entryIndex) { it.withSetsDelta(delta) }
                             },
@@ -1013,6 +995,12 @@ fun ProgramBuilderScreen(
                 }
             }
 
+            if (mode == "session") {
+                answerRows()
+                Spacer(Modifier.height(8.dp))
+                Caption(Evidence.split(ProgramRules.SEX_NOTE).first)
+            }
+
             // Every paper the screen leans on, once, below the proposal.
             SourcesPanel(
                 listOf(ProgramRules.SEX_NOTE) + when (mode) {
@@ -1039,14 +1027,11 @@ fun ProgramBuilderScreen(
                     onLink = { confirmReplace = true },
                 )
             }
+            // The day is an answer on the page, so saving needs no second question.
             "session" -> if (plan != null) {
                 DockedActionBar(
                     primary = UiText.themed(R.string.builder_add_rite, R.string.builder_add_rite__t).asString(),
-                    onPrimary = {
-                        // The first free day is ticked, unless the cycle has none.
-                        pickedDay = defaultRiteDay(sessionDay, presets.flatMap { it.weekdays }.toSet())
-                        daySheetOpen = true
-                    },
+                    onPrimary = { viewModel.addSession(sessionDay, onDone) },
                     primaryEnabled = !saving,
                 )
             }
@@ -1066,21 +1051,6 @@ fun ProgramBuilderScreen(
                 }
             }
         }
-    }
-
-    if (daySheetOpen) {
-        RiteDaySheet(
-            riteName = plan?.presets?.firstOrNull()?.name.orEmpty(),
-            saved = presets,
-            picked = pickedDay,
-            onPick = { pickedDay = it },
-            saving = saving,
-            onConfirm = {
-                daySheetOpen = false
-                viewModel.addSession(pickedDay, onDone)
-            },
-            onDismiss = { daySheetOpen = false },
-        )
     }
 
     if (armouryOpen) {
@@ -1179,19 +1149,21 @@ private fun trimYears(value: Double): String {
 private val ARMOURY_PICK_CAPTION: String
     @Composable get() = UiText.themed(R.string.builder_armoury_preview, R.string.builder_armoury_preview__t).asString()
 
-/** A question on the page surface: a small muted label, then its control. */
-@Composable
-private fun Question(label: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = IronvellumColors.InkMuted,
-            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
-        )
-        content()
-    }
-}
+/** What each goal means, under its choice in the Goal sheet. */
+private fun builderGoalCaption(focus: TrainingFocus): String = Words.text(
+    UiText.res(
+        when (focus) {
+            TrainingFocus.STRENGTH -> R.string.builder_goal_strength_caption
+            TrainingFocus.MUSCLE -> R.string.builder_goal_muscle_caption
+            TrainingFocus.SKILL -> R.string.forge_goal_skill_caption
+            TrainingFocus.GENERAL -> R.string.forge_goal_general_caption
+        },
+    ),
+)
+
+/** The Day sheet's choices: no day first, the default for a workout that is not on the weekly plan, then the week. */
+private val SAVE_DAYS: List<Pair<Int?, String>>
+    get() = listOf<Pair<Int?, String>>(null to Words.text(UiText.res(R.string.riteday_no_day))) + (1..7).map { it to dayLabel(it) }
 
 /**
  * One choice in a list of pattern or rite options: the title over its detail, an optional trailing
@@ -1241,27 +1213,4 @@ private fun Caption(text: String) {
         style = MaterialTheme.typography.labelSmall,
         color = IronvellumColors.InkMuted,
     )
-}
-
-/** Multi-select muscle-area chips: the chosen ones carry a check. */
-@Composable
-private fun MuscleAreaChips(
-    selectedAreas: Set<MuscleArea>,
-    onToggle: (MuscleArea) -> Unit,
-) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        MuscleArea.entries.forEach { area ->
-            // Checkbox role: the check alone is invisible to a screen reader.
-            PickCell(
-                label = area.label,
-                selected = area in selectedAreas,
-                role = Role.Checkbox,
-                onClick = { onToggle(area) },
-            )
-        }
-    }
 }

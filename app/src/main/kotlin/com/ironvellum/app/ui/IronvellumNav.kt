@@ -186,10 +186,11 @@ object Routes {
         PREPARATION_SELECTOR.replace("{kind}", kind.name).replace("{presetId}", (presetId ?: -1).toString()).replace("{sessionId}", (sessionId ?: -1).toString())
     const val RITE_DETAIL = "rite/{presetId}"
     const val SESSION = "session/{sessionId}"
-    const val PROGRAM_BUILDER = "program_builder?mode={mode}&presetId={presetId}"
+    const val PROGRAM_BUILDER = "program_builder?mode={mode}&presetId={presetId}&fillWeek={fillWeek}"
 
-    fun programBuilder(mode: String, presetId: Long? = null): String =
-        if (presetId == null) "program_builder?mode=$mode" else "program_builder?mode=$mode&presetId=$presetId"
+    /** [fillWeek]: opened to fill a gap in the week, so one workout starts on the first free day. */
+    fun programBuilder(mode: String, presetId: Long? = null, fillWeek: Boolean = false): String =
+        "program_builder?mode=$mode" + (presetId?.let { "&presetId=$it" } ?: "") + (if (fillWeek) "&fillWeek=true" else "")
 
     fun muscles(view: MusclesView = MusclesView.FATIGUE): String = "muscles?view=${view.arg}"
 
@@ -509,7 +510,7 @@ internal fun IronvellumRoot(
                     MusclesScreen(
                         initialView = MusclesView.of(entry.arguments?.getString("view")),
                         onBack = { navController.popBackStack() },
-                        onGenerateSession = { navController.navigate(Routes.programBuilder("session")) },
+                        onGenerateSession = { navController.navigate(Routes.programBuilder("session", fillWeek = true)) },
                         onOpenRite = { id -> navController.navigate(Routes.riteDetail(id)) },
                         // The saved rites live on Train, which is underneath.
                         onOpenRites = { if (!navController.popBackStack(Routes.PRESETS, inclusive = false)) navController.navigate(Routes.PRESETS) },
@@ -547,11 +548,13 @@ internal fun IronvellumRoot(
                     arguments = listOf(
                         navArgument("mode") { type = NavType.StringType },
                         navArgument("presetId") { type = NavType.LongType; defaultValue = -1L },
+                        navArgument("fillWeek") { type = NavType.BoolType; defaultValue = false },
                     ),
                 ) { entry ->
                     ProgramBuilderScreen(
                         mode = entry.arguments?.getString("mode") ?: "week",
                         presetId = entry.arguments?.getLong("presetId")?.takeIf { it > 0 },
+                        scheduleFirstFreeDay = entry.arguments?.getBoolean("fillWeek") == true,
                         onDone = { navController.popBackStack() },
                         onOpenFatigue = { navController.navigate(Routes.muscles(MusclesView.FATIGUE)) },
                     )

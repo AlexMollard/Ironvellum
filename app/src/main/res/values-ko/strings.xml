@@ -2014,22 +2014,14 @@
     <string name="forge_replace_keep">내 것 유지</string>
     <string name="forge_replace_link">내 주간 계획 바꾸기</string>
     <string name="forge_replace_link__t">내 주기 바꾸기</string>
-    <string name="forge_next_kit">다음: 장비</string>
-    <string name="forge_next_focus">다음: 목표</string>
-    <string name="forge_step_of">%2$d단계 중 %1$d단계</string>
-    <string name="forge_step_of_done">%2$d단계 중 %1$d단계, 완료</string>
     <string name="forge_change_numbers_note">다음 화면에서 모든 숫자를 바꿀 수 있어요.</string>
     <string name="forge_goal_strength_caption">메인 리프트는 더 무겁게. 힘든 세트 수가 핵심이고, 횟수는 중량을 고르는 기준일 뿐이에요.</string>
     <string name="forge_goal_muscle_caption">볼륨은 높게, 중량은 중간으로. 힘든 세트 수가 핵심이고, 횟수는 중량을 고르는 기준일 뿐이에요.</string>
     <string name="forge_goal_skill_caption">물구나무서기, 레버, 플란체. 펌프보다 연습이 먼저예요.</string>
     <string name="forge_goal_general_caption">균형 잡힌 구성: 조금 더 강하게, 조금 더 크게, 빠짐없이 골고루.</string>
-    <string name="forge_goal_heading">무엇을 목표로 하나요</string>
     <string name="forge_goal_label">목표</string>
-    <string name="forge_split_heading">일주일을 어떻게 나눌까요</string>
     <string name="forge_split_label">주간 분할</string>
     <string name="forge_days_label">주당 운동일</string>
-    <string name="forge_armoury_heading">내 장비</string>
-    <string name="forge_armoury_heading__t">나의 무기고</string>
     <string name="forge_armoury_choose">장비를 선택하세요</string>
     <string name="forge_armoury_choose__t">무기고를 선택하세요</string>
     <string name="forge_rite_length_label">루틴 길이</string>
@@ -2040,7 +2032,6 @@
     <string name="forge_more_value_compound__t">복합 · %1$s 세트 · 의식당 %2$d개</string>
     <string name="forge_more_description">추가 옵션: 시작 세트, 복합 운동만, 루틴당 운동 수</string>
     <string name="forge_more_description__t">추가 옵션: 시작 세트, 복합 운동만, 의식당 운동 수</string>
-    <string name="forge_priorities_label">우선순위 · 최대 3개 · %1$d개 선택</string>
     <string name="forge_priorities_caption">우선순위 부위는 매주 고강도 세트를 한두 개 더 받아요. 건너뛰면 모든 근육을 똑같이 다뤄요.</string>
     <string name="forge_starting_sets_label">시작 세트</string>
     <string name="forge_compound_label">복합 &amp; 숙련 기술만</string>
@@ -2282,12 +2273,6 @@
     <plurals name="riteday_note_taken">
         <item quantity="other">%2$s에 이미 있는 루틴: %1$s. 같은 날을 함께 쓰게 돼요.</item>
     </plurals>
-    <string name="riteday_title">%1$s, 무슨 요일에 할까요?</string>
-    <string name="riteday_title_blank">이 루틴은 무슨 요일에 할까요?</string>
-    <string name="riteday_title_blank__t">이 의식은 무슨 요일에 치를까요?</string>
-    <string name="riteday_free_description">%1$s, 비어 있음</string>
-    <string name="riteday_taken_description">%1$s, 사용 중: %2$s</string>
-    <string name="riteday_already_on">이미 사용 중: %1$s</string>
     <string name="ritemuscles_title_empty">이 루틴이 단련하는 근육</string>
     <string name="ritemuscles_title_empty__t">이 의식이 단련하는 근육</string>
     <plurals name="ritemuscles_summary">
@@ -3148,6 +3133,10 @@
     <string name="program_gear_barbell">바벨 &amp; 랙</string>
     <string name="program_gear_bench">벤치</string>
     <string name="program_gear_ab_wheel">AB 롤러</string>
+    <string name="program_gear_door">튼튼한 문</string>
+    <string name="builder_day_label">요일</string>
+    <string name="builder_priorities_row">우선순위</string>
+    <string name="builder_priorities_none">없음</string>
     <string name="program_volume_low">낮음</string>
     <string name="program_volume_standard">표준</string>
     <string name="program_volume_high">높음</string>
@@ -4063,9 +4052,6 @@
     <string name="titles_train_new__t">새 의식 · %1$s</string>
     <string name="sex_male">남성</string>
     <string name="sex_female">여성</string>
-    <string name="forge_step_goal">목표</string>
-    <string name="forge_step_kit">장비</string>
-    <string name="forge_step_focus">집중</string>
     <string name="forge_status_failed">실패</string>
     <string name="forge_status_saving">저장 중</string>
     <string name="forge_minutes_option">%1$d분</string>
@@ -4813,6 +4799,7 @@
     <string name="acct_window_all_time">전체 기간</string>
     <string name="acct_lifts_note">급만 공유돼요. 체중은 각자 휴대전화에만 남아요.</string>
     <string name="acct_lifts_note__t">품계만 공유돼요. 체중은 각자 휴대전화에만 남아요.</string>
+    <string name="acct_strength_older_scoring">이전 근력 점수를 쓰는 프로필은 앱을 업데이트할 때까지 이 순위에 나오지 않아요.</string>
     <string name="acct_board_choose">랭킹 선택</string>
     <string name="acct_board_choose__t">심판 선택</string>
     <string name="acct_board_search">랭킹 검색</string>

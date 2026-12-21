@@ -2398,23 +2398,14 @@
     <string name="forge_replace_keep">Keep mine</string>
     <string name="forge_replace_link">Replace my weekly plan</string>
     <string name="forge_replace_link__t">Replace my cycle</string>
-    <string name="forge_next_kit">Next: kit</string>
-    <string name="forge_next_focus">Next: focus</string>
-    <!-- Dock note and tab description: %1$d is the step, %2$d the number of steps. -->
-    <string name="forge_step_of">Step %1$d of %2$d</string>
-    <string name="forge_step_of_done">Step %1$d of %2$d, done</string>
     <string name="forge_change_numbers_note">You can change every number on the next screen.</string>
     <string name="forge_goal_strength_caption">Heavier loads on the main lifts. Hard sets are the dose; reps just guide the weight.</string>
     <string name="forge_goal_muscle_caption">Higher volume, moderate load. Hard sets are the dose; reps just guide the weight.</string>
     <string name="forge_goal_skill_caption">Handstands, levers, the planche. Practice over pump.</string>
     <string name="forge_goal_general_caption">A balanced mix: a bit stronger, a bit bigger, nothing neglected.</string>
-    <string name="forge_goal_heading">What you are chasing</string>
     <string name="forge_goal_label">Goal</string>
-    <string name="forge_split_heading">How you divide the week</string>
     <string name="forge_split_label">Week split</string>
     <string name="forge_days_label">Days per week</string>
-    <string name="forge_armoury_heading">Your equipment</string>
-    <string name="forge_armoury_heading__t">Your armoury</string>
     <string name="forge_armoury_choose">Choose your equipment</string>
     <string name="forge_armoury_choose__t">Choose your armoury</string>
     <string name="forge_rite_length_label">Routine length</string>
@@ -2428,8 +2419,6 @@
     <string tools:ignore="PluralsCandidate" name="forge_more_value_compound__t">Compound · %1$s sets · %2$d per rite</string>
     <string name="forge_more_description">More options: starting sets, compound only, exercises per routine</string>
     <string name="forge_more_description__t">More options: starting sets, compound only, exercises per rite</string>
-    <!-- Focus step. %d is how many muscle areas are picked. -->
-    <string tools:ignore="PluralsCandidate" name="forge_priorities_label">Priorities · up to 3 · %1$d picked</string>
     <string name="forge_priorities_caption">Priorities get an extra hard set or two each week. Skip this and every muscle is treated the same.</string>
     <string name="forge_starting_sets_label">Starting sets</string>
     <string name="forge_compound_label">Compound &amp; skill only</string>
@@ -2740,15 +2729,6 @@
         <item quantity="one">%1$s is already on %2$s. The two would share it.</item>
         <item quantity="other">%1$s are already on %2$s. The two would share it.</item>
     </plurals>
-    <!-- %1$s is the routine name. -->
-    <string name="riteday_title">Which day is %1$s on?</string>
-    <string name="riteday_title_blank">Which day is this routine on?</string>
-    <string name="riteday_title_blank__t">Which day is this rite on?</string>
-    <!-- Day cell description. %1$s is the weekday, %2$s the routines on it. -->
-    <string name="riteday_free_description">%1$s, free</string>
-    <string name="riteday_taken_description">%1$s, taken by %2$s</string>
-    <!-- %1$s is the list of taken days with their routines. -->
-    <string name="riteday_already_on">Already on: %1$s</string>
 
     <!-- The muscles a single routine works. -->
     <string name="ritemuscles_title_empty">Muscles this routine works</string>
@@ -3934,6 +3914,11 @@
     <string name="program_gear_barbell">Barbell &amp; rack</string>
     <string name="program_gear_bench">Bench</string>
     <string name="program_gear_ab_wheel">Ab wheel</string>
+    <string name="program_gear_door">Sturdy door</string>
+    <!-- Routine builder rows: the weekday a single routine is saved on, and the muscles it leans toward. -->
+    <string name="builder_day_label">Day</string>
+    <string name="builder_priorities_row">Priorities</string>
+    <string name="builder_priorities_none">None</string>
     <!-- Weekly volume level picker: how much work a week holds. One short word each (segmented control). -->
     <string name="program_volume_low">Low</string>
     <string name="program_volume_standard">Standard</string>
@@ -5145,10 +5130,6 @@
     <!-- Profile and onboarding: the sex picker. Keep each to one short word, they sit side by side. -->
     <string name="sex_male">Male</string>
     <string name="sex_female">Female</string>
-    <!-- Forge: the three tabs of the form. Keep each to one short word; the tab strip shows all three. -->
-    <string name="forge_step_goal">Goal</string>
-    <string name="forge_step_kit">Kit</string>
-    <string name="forge_step_focus">Focus</string>
     <!-- Forge: the small outlined status word beside the proposal title. -->
     <string name="forge_status_failed">Failed</string>
     <string name="forge_status_saving">Saving</string>
@@ -6137,6 +6118,7 @@
     <string name="acct_window_all_time">All time</string>
     <string name="acct_lifts_note">Tiers only — bodyweight stays on each phone.</string>
     <string name="acct_lifts_note__t">Rungs only — bodyweight stays on each phone.</string>
+    <string name="acct_strength_older_scoring">Profiles still on the old strength scoring are left off this board until their app updates.</string>
     <!-- Lift board picker. -->
     <string name="acct_board_choose">Choose a leaderboard</string>
     <string name="acct_board_choose__t">Choose a reckoning</string>

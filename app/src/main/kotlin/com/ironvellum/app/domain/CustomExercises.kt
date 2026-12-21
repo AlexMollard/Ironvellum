@@ -60,6 +60,7 @@ enum class CustomNeed(@StringRes private val labelRes: Int, val gear: Gear?) {
     RINGS(R.string.program_gear_rings, Gear.RINGS),
     PARALLETTES(R.string.program_gear_parallettes, Gear.PARALLETTES),
     AB_WHEEL(R.string.program_gear_ab_wheel, Gear.AB_WHEEL),
+    DOOR(R.string.program_gear_door, Gear.DOOR),
     NOTHING(R.string.customex_need_nothing, null),
     ;
 

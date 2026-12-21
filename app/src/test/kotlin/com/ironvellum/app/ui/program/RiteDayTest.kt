@@ -5,24 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Saving one rite asks for a day; the first free one is ticked, and Weekly coverage says what it leaves out. */
+/** One rite's Day answer: the first free day when filling the week, and Weekly coverage says what it leaves out. */
 class RiteDayTest {
 
     @Test
-    fun `the first free day is ticked when the proposal's own day is taken`() {
-        assertEquals(2, defaultRiteDay(preferred = 1, taken = setOf(1)))
-        assertEquals(4, defaultRiteDay(preferred = 1, taken = setOf(1, 2, 3, 5)))
-        assertEquals(7, defaultRiteDay(preferred = null, taken = setOf(1, 2, 3, 4, 5, 6)))
-    }
-
-    @Test
-    fun `a free preferred day is kept`() {
-        assertEquals(3, defaultRiteDay(preferred = 3, taken = setOf(1, 2)))
-    }
-
-    @Test
-    fun `a full week ticks no day`() {
-        assertNull(defaultRiteDay(preferred = 1, taken = (1..7).toSet()))
+    fun `filling the week starts on the first free day, and a full week on no day`() {
+        assertEquals(2, firstFreeWeekday(setOf(1)))
+        assertEquals(4, firstFreeWeekday(setOf(1, 2, 3, 5)))
+        assertNull(firstFreeWeekday((1..7).toSet()))
     }
 
     @Test

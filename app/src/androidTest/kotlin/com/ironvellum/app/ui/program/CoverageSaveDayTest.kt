@@ -120,7 +120,7 @@ class CoverageSaveDayTest {
     }
 
     @Test
-    fun savingFromCoverageAsksForADayAndTheGapsMove() {
+    fun savingFromCoverageStartsOnTheFirstFreeDayAndTheGapsMove() {
         fixture("Fixture Push", day = 1)
         val gapsBefore = gaps()
         assertTrue("one bench-press rite leaves gaps", gapsBefore > 0)
@@ -130,23 +130,19 @@ class CoverageSaveDayTest {
             if (page == "coverage") {
                 MuscleCoverageScreen(onBack = {}, onGenerateSession = { page = "builder" }, viewModel = remember { mondayVm() })
             } else {
-                ProgramBuilderScreen("session", null, onDone = { page = "coverage" })
+                ProgramBuilderScreen("session", null, onDone = { page = "coverage" }, scheduleFirstFreeDay = true)
             }
         }
         driver.awaitText("Forge a rite")
         shot("day-01-coverage-dock")
         driver.click("Forge a rite")
         driver.awaitText("PROPOSED RITE")
-        // The proposal waits for the catalogue; the dock appears with it.
+        // The proposal waits for the catalogue; the dock appears with it. Monday holds the fixture, so the Day
+        // answer starts on Tuesday, the first free day.
         driver.awaitText("Add this rite")
-        shot("day-02-builder-add-this-rite")
+        driver.awaitText("Tuesday")
+        shot("day-02-builder-first-free-day")
         driver.click("Add this rite")
-
-        driver.awaitText("Which day is")
-        // Monday holds the fixture, so Tuesday is the first free day and it is ticked.
-        driver.awaitText("Tuesday is free.")
-        shot("day-03-day-sheet-first-free-day")
-        clickLast("Add this rite")
 
         await("the rite to be saved") { saved().size == 2 }
         val added = saved().first { it.name != "Fixture Push" }
@@ -156,18 +152,32 @@ class CoverageSaveDayTest {
     }
 
     @Test
-    fun noDayIsOfferedAndLeavesTheRiteOutOfTheCount() {
+    fun oneWorkoutStartsWithNoDayAndSavesOffTheCountInOneTap() {
         fixture("Fixture Push", day = 1)
         host { ProgramBuilderScreen("session", null, onDone = {}) }
         driver.awaitText("Add this rite")
+        driver.awaitText("No day")
+        shot("day-03-builder-no-day")
         driver.click("Add this rite")
-        driver.awaitText("Which day is")
-        driver.click("No day")
-        driver.awaitText("A rite with no day is not counted in Weekly coverage.")
-        shot("day-04-day-sheet-no-day")
-        clickLast("Add this rite")
         await("the rite to be saved") { saved().size == 2 }
         assertEquals(null, saved().first { it.name != "Fixture Push" }.scheduledDay)
+    }
+
+    @Test
+    fun theDayRowPutsTheWorkoutOnThePickedDay() {
+        fixture("Fixture Push", day = 1)
+        host { ProgramBuilderScreen("session", null, onDone = {}) }
+        driver.awaitText("Add this rite")
+        driver.click("Day")
+        // Each day says what it costs: the held one names its rite, no day says it is not counted.
+        driver.awaitText("A rite with no day is not counted in Weekly coverage.")
+        driver.awaitText("Wednesday is free.")
+        shot("day-04-day-sheet")
+        clickLast("Wednesday")
+        driver.awaitText("Wednesday")
+        driver.click("Add this rite")
+        await("the rite to be saved") { saved().size == 2 }
+        assertEquals(3, saved().first { it.name != "Fixture Push" }.scheduledDay)
     }
 
     @Test

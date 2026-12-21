@@ -16,6 +16,8 @@ package com.ironvellum.app.domain
  * - Bar-hanging moves need a PULL_UP_BAR or RINGS, except where the
  *   implement is fixed (muscle-up: bar; ring muscle-up: rings).
  * - Inverted row / australian pull-up: RINGS, a BARBELL set low in a rack, or DIP_BARS (rowed lying under them).
+ * - Door sheet row and towel row: a DOOR to anchor the sheet or towel (the towel row also takes a sturdy post,
+ *   which no toggle names, so the door stands for it).
  * - Dip / parallel bar dip: DIP_BARS or RINGS. Bench dip needs nothing
  *   (a chair). Ab wheel rollout: AB_WHEEL. L-sit: parallettes, dip bars or
  *   the floor (holds are excluded from the generator anyway).
@@ -95,6 +97,8 @@ object GearRequirements {
         "dip" to listOf(setOf(Gear.DIP_BARS), setOf(Gear.RINGS)),
         "parallel bar dip" to listOf(setOf(Gear.DIP_BARS), setOf(Gear.RINGS)),
         "weighted dip" to listOf(setOf(Gear.DIP_BARS), setOf(Gear.RINGS)),
+        // Rowed on a sheet looped round a closed door: "nothing" away from home has no door to lean back from.
+        "door sheet row" to listOf(setOf(Gear.DOOR)),
         // Core implements.
         "ab wheel rollout" to listOf(setOf(Gear.AB_WHEEL)),
         // A flat bench is the usual rig to grip behind the head.

@@ -112,11 +112,8 @@ class ProgramBuilderStateTest {
         driver.awaitText("Add this rite")
         val before = runBlocking { app.repository.presetCount() }
 
-        // Saving a rite asks for its day first; the sheet's own button is the one that writes.
-        driver.click("Add this rite")
-        driver.awaitText("Which day is")
-
-        // Two taps with no frame between them: the first has not recomposed the button away yet.
+        // The day is an answer on the page, so the docked button writes. Two taps with no frame between them:
+        // the first has not recomposed the button away yet.
         val add = compose.onAllNodesWithText("Add this rite").onLast()
         add.performSemanticsAction(SemanticsActions.OnClick)
         add.performSemanticsAction(SemanticsActions.OnClick)

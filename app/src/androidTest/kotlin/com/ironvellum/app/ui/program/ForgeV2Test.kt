@@ -124,37 +124,37 @@ class ForgeV2Test {
     // ---------------------------------------------------------------- the form
 
     @Test
-    fun theFormAdvancesThroughThreeStepsAndKeepsItsAnswersAcrossBackAndRotation() {
+    fun theFormIsOnePageOfRowsAndKeepsItsAnswersAcrossBackAndRotation() {
         showWeek()
         val vm = builder()
         driver.awaitText("Forge a cycle")
-        shot("forge-1-goal")
+        // Every answer is a row on the one page; no step tabs.
+        listOf("Goal", "Week split", "Days per week", "Rite length", "Priorities", "More options").forEach { driver.awaitText(it) }
+        assertTrue(compose.onAllNodesWithText("Next: kit").fetchSemanticsNodes().isEmpty())
+        shot("forge-1-form")
 
-        onMain { vm.setSplit(TrainingSplit.UPPER_LOWER, 4) }
-        driver.click("Next: kit")
-        driver.awaitText("Rite length")
-        shot("forge-2-kit")
-        driver.click("Next: focus")
-        driver.awaitText("Forge cycle")
-        shot("forge-3-focus")
+        // A row opens its choices; picking one closes the sheet and the row shows it.
+        driver.click("Week split")
+        driver.click(TrainingSplit.UPPER_LOWER.pickerLabel)
+        await("the split to be picked") { vm.split.value == TrainingSplit.UPPER_LOWER }
+        driver.awaitText(TrainingSplit.UPPER_LOWER.pickerLabel)
+        val days = vm.daysPerWeek.value
 
-        // Rotation: the step is saved with the screen, the answers live in the view model.
+        // Rotation: the answers live in the view model.
         compose.activityRule.scenario.recreate()
         showWeek()
         driver.settle(8)
         assertEquals(TrainingSplit.UPPER_LOWER, vm.split.value)
-        assertEquals(4, vm.daysPerWeek.value)
+        assertEquals(days, vm.daysPerWeek.value)
         driver.awaitText("You can change every number on the next screen.")
 
-        // Back walks the steps, and the answers are still there at the first one.
+        // Forward to the proposal and back: the answers are still there.
+        driver.click("Forge cycle")
+        driver.awaitText("Proposed cycle")
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         driver.settle()
-        driver.awaitText("Step 2 of 3")
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        driver.settle()
-        driver.awaitText("Step 1 of 3")
+        driver.awaitText("Week split")
         assertEquals(TrainingSplit.UPPER_LOWER, vm.split.value)
-        assertEquals(4, vm.daysPerWeek.value)
     }
 
     // ---------------------------------------------------------------- Apply
@@ -249,8 +249,6 @@ class ForgeV2Test {
             app.repository.savePlannedPreset(null, PlannedPreset("Clash fixture", "", firstDay, listOf(press)))
         }
         try {
-            driver.click("Next: kit")
-            driver.click("Next: focus")
             driver.click("Forge cycle")
             driver.awaitText("Proposed cycle")
             await("the saved rite to be seen") { vm.presets.value.any { it.id == savedId } }
