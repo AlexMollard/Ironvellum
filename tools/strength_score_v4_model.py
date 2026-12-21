@@ -24,7 +24,27 @@ REPS = {  # bodyweight rep standards; Strength Level's "< 1" is None
     ("pushup", "M"): [5, 19, 39, 62, 87], ("pushup", "F"): [None, 7, 18, 31, 47],
     ("pullreps", "M"): [None, 7, 13, 21, 30], ("pullreps", "F"): [None, None, 6, 12, 19],
     ("dipreps", "M"): [3, 10, 20, 31, 43], ("dipreps", "F"): [None, 1, 9, 18, 29],
+    ("invrow", "M"): [None, 8, 19, 32, 46], ("invrow", "F"): [None, 6, 12, 21, 29],
+    ("hspu", "M"): [None, 2, 10, 21, 33], ("hspu", "F"): [None, 1, 9, 17, 27],
+    ("muscleup", "M"): [None, 1, 7, 11, 17], ("muscleup", "F"): [None, None, 4, 9, 13],
+    ("bwsquat", "M"): [2, 23, 54, 92, 138], ("bwsquat", "F"): [None, 12, 38, 72, 114],
+    ("pistol", "M"): [None, 4, 12, 23, 35], ("pistol", "F"): [None, 2, 9, 15, 24],
+    ("lunge", "M"): [None, 13, 36, 63, 96], ("lunge", "F"): [None, 9, 27, 49, 75],
+    ("glutebridge", "M"): [None, 13, 38, 70, 107], ("glutebridge", "F"): [None, 10, 32, 60, 91],
+    ("situp", "M"): [5, 25, 54, 90, 133], ("situp", "F"): [None, 15, 41, 76, 117],
+    ("crunch", "M"): [1, 22, 50, 85, 126], ("crunch", "F"): [None, 14, 41, 75, 116],
+    ("hlr", "M"): [None, 8, 17, 28, 39], ("hlr", "F"): [None, 6, 14, 23, 33],
+    ("plank_s", "M"): [11, 38, 75, 118, 166], ("plank_s", "F"): [13, 33, 62, 95, 131],
 }
+# Tree skills whose own table anchors their prerequisite chain: (table, tier, claim target).
+ANCHORS = {
+    "Australian Pull-up": ("invrow", 2, 12), "Pull-up": ("pullreps", 3, 8),
+    "Push-up": ("pushup", 2, 20), "Parallel Bar Dip": ("dipreps", 3, 10),
+    "Wall HSPU": ("hspu", 4, 5), "Muscle-up": ("muscleup", 3, 3),
+    "Bodyweight Squat": ("bwsquat", 1, 25), "Pistol Squat": ("pistol", 3, 8),
+    "Hanging Leg Raise": ("hlr", 2, 10),
+}
+LOAD_FOR = {"pullreps": "pull", "dipreps": "dip"}  # unloaded sets take the higher of load and rep tables
 LEVEL_CAP = 6.0
 VOLUME_CAP = 12
 FULL_SETS = 5
@@ -116,8 +136,27 @@ for sex, w, reps_list in (("M", 80, [1, 5, 8, 13, 20, 30]), ("F", 60, [1, 3, 6, 
         by_reps = level(reps, REPS[("pullreps", sex)])
         print(f"pull-up x{reps:2d} {sex}: load table {by_load:.2f}, rep table {by_reps:.2f}")
 
-ratios = []
-for k in ["pushup", "pullreps", "dipreps"]:
-    m, f = REPS[(k, "M")], REPS[(k, "F")]
-    ratios += [f[i] / m[i] for i in (2, 3, 4)]
-print(f"mean female/male rep ratio, Intermediate to Elite: {sum(ratios) / len(ratios):.2f}")
+
+
+def table_level(table, reps, sex, bw):
+    by_reps = level(reps, REPS[(table, sex)])
+    if table in LOAD_FOR:
+        return max(by_reps, level(e1rm(bw, reps) / bw, FLOORS[(LOAD_FOR[table], sex)]))
+    return by_reps
+
+
+print("chain anchor offsets (level at claim target minus tier):")
+for skill, (table, tier, target) in ANCHORS.items():
+    m = table_level(table, target, "M", 80) - tier
+    f = table_level(table, target, "F", 60) - tier
+    print(f"  {skill:20s} M {m:+.2f}  F {f:+.2f}")
+
+GROUPS = {
+    "upper": ["pushup", "pullreps", "dipreps", "invrow", "hspu", "muscleup"],
+    "legs": ["bwsquat", "pistol", "lunge", "glutebridge"],
+    "core": ["situp", "crunch", "hlr", "plank_s"],
+}
+print("female/male ratio, Intermediate to Elite, for chains with no anchor:")
+for group, tables in GROUPS.items():
+    ratios = [REPS[(t, "F")][i] / REPS[(t, "M")][i] for t in tables for i in (2, 3, 4)]
+    print(f"  {group:5s} {sum(ratios) / len(ratios):.2f}")

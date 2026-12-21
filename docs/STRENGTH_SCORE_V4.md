@@ -46,11 +46,12 @@ Every scored movement resolves to one standard, first match wins:
 3. **A pattern fallback** for gym movements with no table: the reference table for its `MovementPattern` (and
    implement), see section 4.
 4. **A bodyweight movement with no tree entry.** When its pattern has a rep table (HORIZONTAL_PUSH: push-up,
-   VERTICAL_PULL: pull-up), it scores on that table as equivalent reps:
+   VERTICAL_PULL: pull-up, HORIZONTAL_PULL: inverted row, LUNGE: lunge, CORE holds: plank), it scores on that table
+   as equivalent reps or seconds:
    `reps × bodyShare(movement) / bodyShare(anchor)`. A wall push-up (share 0.15) needs about four reps for one
-   push-up (0.65). Otherwise (inverted row, plank, a custom bodyweight movement) it takes its tier from
-   `MovementDifficulty.tier` and scores as in section 3, with a default target of 10 reps or 30 s. Without the
-   share conversion, 3 × 10 wall push-ups would outscore 3 × 5 real ones.
+   push-up (0.65). Otherwise (a custom bodyweight movement, a pattern with no rep table) it takes its tier from
+   `MovementDifficulty.tier` and scores as an unanchored tree movement (section 3), with a default target of
+   10 reps or 30 s. Without the share conversion, 3 × 10 wall push-ups would outscore 3 × 5 real ones.
 
 Unknown movements already fall back to `DEFAULT_TIER`, so nobody can mint points by inventing a name.
 
@@ -73,6 +74,7 @@ Unknown movements already fall back to `DEFAULT_TIER`, so nobody can mint points
 | Dumbbell shoulder press\* | 0.15 / 0.25 / 0.4 / 0.55 / 0.7 | 0.1 / 0.15 / 0.25 / 0.35 / 0.45 |
 | Dumbbell lateral raise\* | 0.05 / 0.1 / 0.2 / 0.3 / 0.45 | 0.05 / 0.1 / 0.15 / 0.2 / 0.3 |
 | Dumbbell lunge\* | 0.1 / 0.2 / 0.4 / 0.6 / 0.8 | 0.1 / 0.2 / 0.3 / 0.45 / 0.65 |
+| Dumbbell row\* | 0.2 / 0.35 / 0.55 / 0.75 / 1.0 | 0.15 / 0.25 / 0.35 / 0.45 / 0.6 |
 | Romanian deadlift | 0.75 / 1.0 / 1.5 / 2.0 / 2.75 | 0.5 / 0.75 / 1.0 / 1.5 / 2.0 |
 | Hip thrust | 0.5 / 1.25 / 1.75 / 2.75 / 3.75 | 0.5 / 1.0 / 1.75 / 2.5 / 3.25 |
 | Sled leg press | 1.25 / 2.0 / 2.75 / 4.0 / 5.25 | 0.75 / 1.5 / 2.25 / 3.25 / 4.5 |
@@ -93,6 +95,17 @@ cutoff is March 2026. Machine and cable tables are in **marked** kilos, so their
 | Push-up | 5 / 19 / 39 / 62 / 87 | <1 / 7 / 18 / 31 / 47 |
 | Pull-up and chin-up | <1 / 7 / 13 / 21 / 30 | <1 / <1 / 6 / 12 / 19 |
 | Dip | 3 / 10 / 20 / 31 / 43 | <1 / 1 / 9 / 18 / 29 |
+| Inverted row | <1 / 8 / 19 / 32 / 46 | <1 / 6 / 12 / 21 / 29 |
+| Handstand push-up | <1 / 2 / 10 / 21 / 33 | <1 / 1 / 9 / 17 / 27 |
+| Muscle-up | <1 / 1 / 7 / 11 / 17 | <1 / <1 / 4 / 9 / 13 |
+| Bodyweight squat | 2 / 23 / 54 / 92 / 138 | <1 / 12 / 38 / 72 / 114 |
+| Pistol squat | <1 / 4 / 12 / 23 / 35 | <1 / 2 / 9 / 15 / 24 |
+| Lunge | <1 / 13 / 36 / 63 / 96 | <1 / 9 / 27 / 49 / 75 |
+| Glute bridge | <1 / 13 / 38 / 70 / 107 | <1 / 10 / 32 / 60 / 91 |
+| Sit-up | 5 / 25 / 54 / 90 / 133 | <1 / 15 / 41 / 76 / 117 |
+| Crunch | 1 / 22 / 50 / 85 / 126 | <1 / 14 / 41 / 75 / 116 |
+| Hanging leg raise | <1 / 8 / 17 / 28 / 39 | <1 / 6 / 14 / 23 / 33 |
+| Plank (seconds) | 11 / 38 / 75 / 118 / 166 | 13 / 33 / 62 / 95 / 131 |
 
 A `<1` floor counts as met by any completed rep. Chin-ups share the pull-up table (Strength Level's chin-up table
 is within one rep of it), as `LiftBoards` already maps them together.
@@ -125,26 +138,49 @@ The model asserts that the curve is continuous and exactly 1 to 5 at the floors.
 ### 3. Skill-tree movements
 
 The tree gives each skill a tier and a claim standard (`target` reps or seconds). Clearing the standard puts you at
-the tier's level, corrected by what the published tables say about that line:
+the tier's level, corrected by what the published tables say about the skill's chain:
 
 ```
-atStandard = tier + lineOffset[line][sex]
+atStandard = tier + offset(skill, sex)
 standing   = clamp(atStandard + ln(p / target) / ln(STEP), 0, atStandard + 1)
 ```
 
-- `STEP = 1.6`: the median ratio between neighbouring floors in the three rep tables.
+- `STEP = 1.7`: the median ratio between neighbouring floors (Novice to Elite) across the 15 rep tables.
 - **The ceiling at `atStandard + 1`** means doing a tier-II movement for 200 reps cannot reach Elite: past one
-  level beyond its standard, the lifter belongs on the next rung. Easy movements drop to 0 quickly: one wall
-  push-up against a 20-rep standard is 0.
-- **`lineOffset`** is computed in code from the line's table-backed anchors: the anchor's table level at its own
-  claim target, minus its tier, averaged over the line's anchors. Nobody types it in. With today's tables:
-  - Pull line (anchor Pull-up, tier III, 8 reps): male −0.65, female +0.49.
-  - Push line (anchors Push-up, tier II, 20 reps: +0.07, and Parallel Bar Dip, tier III, 10 reps: −0.89): male
-    −0.41.
-  - Lines with no anchor (Legs, Core, Handstand, Lever, Planche, Rings, Movement, Mobility): offset 0 for men.
-    For women the target is scaled by `FEMALE_REP_RATIO = 0.54`, the mean female/male ratio of the three rep
-    tables from Intermediate to Elite. That ratio comes from upper-body tables only, so it is the least certain
-    number in this plan.
+  level beyond its standard, the lifter belongs on the next rung. Easy movements drop to 0 quickly.
+- **Anchors.** A tree skill with its own table scores on that table (section 1) and anchors its chain. Its offset
+  is its table level at its own claim target, minus its tier, for each sex. The code computes it from the tables,
+  so nobody types offsets in. With today's tables:
+
+  | Anchor | Tier, target | Table | Male | Female |
+  |---|---|---|---:|---:|
+  | Australian Pull-up | II, 12 reps | Inverted row | +0.47 | +1.00 |
+  | Pull-up | III, 8 reps | Pull-up (load or reps) | −0.65 | +0.49 |
+  | Push-up | II, 20 reps | Push-up | +0.07 | +1.19 |
+  | Parallel Bar Dip | III, 10 reps | Dip (load or reps) | −0.89 | +0.15 |
+  | Wall HSPU | IV, 5 reps | Handstand push-up | −1.43 | −1.27 |
+  | Muscle-up | III, 3 reps | Muscle-up | −0.44 | −0.25 |
+  | Bodyweight Squat | I, 25 reps | Bodyweight squat | +1.10 | +1.64 |
+  | Pistol Squat | III, 8 reps | Pistol squat | −0.37 | −0.08 |
+  | Hanging Leg Raise | II, 10 reps | Hanging leg raise | +0.30 | +0.60 |
+
+- **Chains, not lines.** A skill takes the offset of the nearest anchor in the prerequisite graph: its ancestors
+  first (every prerequisite, so Ring Dip reaches Parallel Bar Dip), then its descendants (Bench Dip reaches
+  Parallel Bar Dip, Freestanding Handstand reaches Handstand Push-up through Wall HSPU). The tree's "Push" line
+  holds two chains, push-ups and dips. Their anchors disagree by a whole level (+0.07 against −0.89), so a
+  line-wide average would misprice both; the chain rule gives each its own.
+- **Unanchored chains** (levers, planche, the L-sit chain, Nordic curls, mobility) take the mean anchor offset
+  of their group for men. For women their target is scaled by the group's female/male rep ratio, Intermediate to
+  Elite, across that group's tables. The group comes from the skill's `MuscleGroup`:
+
+  | Group | Tables | Male offset | Female target ratio |
+  |---|---|---:|---:|
+  | Upper (PUSH, PULL) | push-up, pull-up, dip, inverted row, HSPU, muscle-up | −0.48 | 0.64 |
+  | Legs | bodyweight squat, pistol, lunge, glute bridge | +0.37 | 0.77 |
+  | Core and the rest | sit-up, crunch, hanging leg raise, plank | +0.30 | 0.83 |
+
+  The first draft's single 0.54 came from three upper-body tables. For legs and core it set women's targets about
+  30% too low, over-crediting them.
 - The gym lines (Squat, Bench, Deadlift, Press) are load-priced (`MovementDifficulty.loadPricedTiers`) and score
   through their load tables, not here.
 
@@ -160,7 +196,7 @@ A loaded movement with no table of its own uses its `MuscleMap` pattern's refere
 | LUNGE | Dumbbell lunge, compared to 2× floors for a barbell | Dumbbell lunge |
 | HORIZONTAL_PUSH | Bench press | Dumbbell bench press |
 | VERTICAL_PUSH | Overhead press | Dumbbell shoulder press |
-| HORIZONTAL_PULL | Bent-over row | Bent-over row ÷ 2 |
+| HORIZONTAL_PULL | Bent-over row | Dumbbell row |
 | VERTICAL_PULL | Lat pulldown | Lat pulldown |
 | ISOLATION | By muscle: biceps → curl, triceps → pushdown, shoulders → lateral raise, legs → leg extension | Same, per dumbbell |
 | CORE | Section 3 rule (bodyweight) | — |
@@ -187,8 +223,7 @@ The fallback is a shortcut. Where a movement gets heavy use and the fallback mis
 | `VOLUME_CAP` | 12 | units per set |
 | `FULL_SETS` | 5 | full-value sets per movement per session |
 | `LEVEL_CAP` | 6 | one level beyond Elite |
-| `STEP` | 1.6 | tree curve, levels per rep ratio |
-| `FEMALE_REP_RATIO` | 0.54 | unanchored tree lines only |
+| `STEP` | 1.7 | tree curve, levels per rep ratio |
 | `SCORING_VERSION` | 4 | triggers one rescore of stored sessions |
 
 The female allowance (1.05) from the first draft is **dropped**. The standards already compare each lifter with
@@ -244,17 +279,28 @@ and Advanced and Elite rise (1,342 → 1,667 at Elite).
 - **Women at the bottom of the pull-up table** score higher for one rep than men do (2.4 against 1.4), because
   Strength Level puts the female Novice floor below one rep. That is the source's definition of equal standing, and
   it replaces the first draft's unexplained +20% at Novice.
+- **Changing sex rescores history.** `Repository.setSex` only writes the column today (`ProfileDao.setSex`), so a
+  change leaves every stored score on the old standards. That is already wrong under v3, whose `sexFactor` also
+  depends on sex. `setSex` will, in one transaction, write the sex only when it differs, reset
+  `profile.scoringVersion` to 0, and call `repairStrengthScores()`. Reusing the version path means a session that
+  cannot be scored yet (no weigh-in) keeps the rescore pending, exactly as a formula bump does. Both callers
+  (onboarding and profile settings) go through `setSex`, so nothing else changes.
+- **Every sex ratio has a source.** The group ratios in section 3 come from 15 rep tables covering upper body, legs
+  and core, plank seconds included.
+- **Anchors follow prerequisite chains**, not tree lines (section 3).
+- **One-arm dumbbell rows use the dumbbell row table**, which Strength Level states per dumbbell, the same way the
+  app logs a one-dumbbell lift.
 
-## Open items
+## Known limits
 
-- **Changing sex in the profile** does not rescore history today. Under v4 sex shapes every set, so a change should
-  trigger the same rescore a version bump does. Check the profile save path.
-- **`FEMALE_REP_RATIO` for legs, core and holds** has no lower-body or hold source. It needs one before the hosted
-  board is advertised.
-- **Push-line offsets disagree:** the push-up anchor says +0.07 and the dip anchor −0.89. The average is used, so
-  expect about ±0.5 of a level on that line until the tree tiers are re-checked against the tables.
-- **The one-arm dumbbell row** compares per hand with half the bent-over row. That is a guess; Strength Level has
-  a dumbbell row table to read next.
+- **The tree's tiers are off by up to about 1.4 levels** against the tables (Wall HSPU −1.43, Bodyweight Squat
+  +1.10). The score corrects for this through the offsets. XP and the skill tree still read the raw tiers, and
+  re-tiering them is a separate change to the tree, not part of v4.
+- **Strength Level's handstand push-up table** does not say whether it means wall-supported or freestanding. It
+  anchors Wall HSPU, the easier reading. If it means freestanding, the handstand chain is scored about one level
+  low.
+- **Unanchored chains** (levers, planche, the L-sit chain) rely on their group's average offset. Each one becomes
+  exact once its own table exists.
 
 ## Tests
 
@@ -262,6 +308,10 @@ and Advanced and Elite rise (1,342 → 1,667 at Elite).
 - Each exploit case above, pinned as a figure.
 - `level` continuity and the cap; the tree ceiling; modifiers (an assisted pull-up below a strict one).
 - The set taper per movement per session.
+- Anchor offsets match the table above, and the chain rule resolves Ring Dip, Bench Dip and Freestanding Handstand
+  to the anchors section 3 names; an unanchored skill takes its group's offset and ratio.
+- Every tree skill and seeded catalogue movement resolves to a standard, without falling through to a default.
+- Changing sex rescores history once, and a missing weigh-in keeps that rescore pending.
 - Migration: v3 data rescores once to v4, the version stamp moves, a missing weigh-in keeps the upgrade pending.
 - Server assertions (`tools/gate.py --backend`): a higher version restates the total, a lower one is ignored, and
   the same version keeps `greatest()`.
