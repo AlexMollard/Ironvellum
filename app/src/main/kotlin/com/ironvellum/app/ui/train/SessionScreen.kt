@@ -2016,7 +2016,8 @@ fun SessionScreen(
                     onAddExercise = { showExercisePicker = true },
                     onDetails = { showDetails = true },
                 )
-                if (!allLogged) {
+                // With no working sets the footer already docks the disabled bar, so the list must not add a second.
+                if (!allLogged && workCount > 0) {
                     // Sealing early: the same slider the footer shows once every set is logged.
                     Spacer(Modifier.height(32.dp))
                     SlideToSeal(
