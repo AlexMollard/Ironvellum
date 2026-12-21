@@ -3,6 +3,7 @@ package com.ironvellum.app.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import com.ironvellum.app.IronvellumApp
 import com.ironvellum.app.MainActivity
@@ -52,7 +53,8 @@ class WarmupExerciseFlowTest {
         driver.awaitAnyText { it == "Pull-up" }
         driver.click("Pull-up")
         driver.awaitAnyText { it == "Warm-up" }
-        driver.click("Warm-up")
+        // The rite's own warm-up row says "Warm-up" too: the entry's is the switch.
+        compose.onNode(isToggleable() and hasText("Warm-up", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
         driver.settle()
         driver.click("Save rite")
         driver.awaitAnyText { it == "Begin Heavy Pull" }
@@ -62,8 +64,8 @@ class WarmupExerciseFlowTest {
         driver.click("Begin Heavy Pull")
         driver.awaitText("Trial in progress")
         // The step lists the drill; it is no longer a block of sets, so its name shows once, in the step.
-        driver.awaitAnyText { it == "Begin Warmup" }
-        driver.click("Begin Warmup")
+        driver.awaitAnyText { it == "Begin" }
+        driver.click("Begin")
         driver.awaitAnyText { it == "Pull-up" }
         assertEquals("the pull-up is a warm-up item, not a block of sets", 1, driver.allText().count { it == "Pull-up" })
 

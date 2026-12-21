@@ -3,7 +3,6 @@ package com.ironvellum.app.ui.preparation
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -13,9 +12,15 @@ import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ironvellum.app.ui.theme.ChakraPetch
+import com.ironvellum.app.ui.theme.IronvellumTracking
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -37,7 +42,8 @@ private fun runnerKey(sessionId: Long, kind: PreparationKind) = "preparation_run
 
 @Composable
 private fun unitContext(step: PreparationStep, round: Int, repeat: Int): String {
-    val rounds = preparationText(R.string.preparation_round, R.string.preparation_round__t, round + 1, step.rounds)
+    // "Round 1 of 1" says nothing, so a single round shows no round at all.
+    val rounds = if (step.rounds > 1) preparationText(R.string.preparation_round, R.string.preparation_round__t, round + 1, step.rounds) else null
     val direction = when (step.repeat) {
         PreparationRepeat.ONCE -> null
         PreparationRepeat.SIDES -> preparationText(if (repeat == 0) R.string.preparation_left else R.string.preparation_right,
@@ -119,13 +125,13 @@ fun PreparationRunnerScreen(
     val next = if (nextUnit != null && state != null) {
         val nextStep = state.snapshot.steps[nextUnit.first]
         val nextContext = unitContext(nextStep, nextUnit.second, nextUnit.third)
-        if (nextUnit.first == progress?.stepIndex) nextContext else listOf(nextStep.exerciseName, nextContext).joinToString(" · ")
-    } else preparationText(R.string.preparation_final_next, R.string.preparation_final_next__t, kindLabel(kind))
+        if (nextUnit.first == progress?.stepIndex) nextContext else listOf(nextStep.exerciseName, nextContext).filter { it.isNotEmpty() }.joinToString(" · ")
+    } else preparationText(R.string.preparation_final_next, R.string.preparation_final_next__t, kindWord(kind))
     val primary = when {
         !ui.loaded || state == null || guided -> null
         terminal || state.snapshot.steps.isEmpty() -> returnText
         else -> preparationText(if (progress?.hasProgress == true) R.string.preparation_resume else R.string.preparation_begin,
-            if (progress?.hasProgress == true) R.string.preparation_resume__t else R.string.preparation_begin__t, kindLabel(kind))
+            if (progress?.hasProgress == true) R.string.preparation_resume__t else R.string.preparation_begin__t, kindWord(kind))
     }
     PreparationFrame(kindLabel(kind), leave, primary = primary, onPrimary = {
         if (terminal || state?.snapshot?.steps?.isEmpty() == true) onComplete()
@@ -162,69 +168,62 @@ fun PreparationRunnerScreen(
         if (state != null && progress != null) {
             val snapshot = state.snapshot
             val total = snapshot.steps.sumOf { it.rounds * it.repetitions }
-            if (!preview && !overview) PreparationCaption(snapshot.name)
+            if (!preview && !overview && !terminal) PreparationCaption(snapshot.name)
             if (preview || overview) {
-                PreparationPreview(snapshot, ui.exercises)
-                PreparationCaption(preparationText(R.string.preparation_no_scoring, R.string.preparation_no_scoring__t))
+                PreparationPreview(snapshot, ui.exercises, large = true)
             } else if (terminal) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.Check, null, tint = IronvellumColors.Emerald, modifier = Modifier.size(28.dp))
-                    Text(preparationText(if (progress.status == PreparationStatus.DONE) R.string.preparation_finished else R.string.preparation_skipped,
-                    if (progress.status == PreparationStatus.DONE) R.string.preparation_finished__t else R.string.preparation_skipped__t, kindLabel(kind)),
-                    style = MaterialTheme.typography.headlineSmall, color = IronvellumColors.Ink)
-                }
-                Spacer(Modifier.height(16.dp))
-                InkPanel(contentPadding = PaddingValues(16.dp)) {
-                    Text(preparationText(R.string.preparation_result_counts, R.string.preparation_result_counts__t,
-                        progress.completedUnitKeys.size, total, progress.skippedUnitKeys.size),
-                        style = MaterialTheme.typography.titleMedium, color = IronvellumColors.Ink)
-                    PreparationCaption(preparationMetadata(snapshot))
-                }
-                TextAction(preparationText(R.string.preparation_view, R.string.preparation_view__t), { previewReturnsToRunner = true; preview = true })
+                PreparationResult(kind, progress, total, snapshot) { previewReturnsToRunner = true; preview = true }
             } else if (step != null) {
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    PreparationCaption(preparationText(R.string.preparation_movement_progress, R.string.preparation_movement_progress__t, progress.stepIndex + 1, snapshot.steps.size))
-                    PreparationCaption(preparationText(R.string.preparation_progress, R.string.preparation_progress__t,
-                        progress.completedUnitKeys.size, total))
+                // The session's own progress strip: one segment per round, filled as each is done or skipped.
+                PreparationSegments(progress.completedUnitKeys.size + progress.skippedUnitKeys.size, total)
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(preparationText(R.string.preparation_movement_progress, R.string.preparation_movement_progress__t, progress.stepIndex + 1, snapshot.steps.size),
+                        style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, modifier = Modifier.weight(1f))
+                    Text(preparationText(R.string.preparation_progress, R.string.preparation_progress__t, progress.completedUnitKeys.size, total),
+                        style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
                 }
-                LinearProgressIndicator(progress = { if (total == 0) 0f else (progress.completedUnitKeys.size + progress.skippedUnitKeys.size).toFloat() / total },
-                    modifier = Modifier.fillMaxWidth().height(3.dp), color = IronvellumColors.Emerald)
-                var folded by rememberSaveable(displayedKey) { mutableStateOf(false) }
-                EntryCard(step.exerciseName, preparationText(if (folded) R.string.preparation_unfold else R.string.preparation_fold,
-                    if (folded) R.string.preparation_unfold__t else R.string.preparation_fold__t, step.exerciseName),
-                    { folded = !folded }, titleMaxLines = Int.MAX_VALUE, headerActions = {
-                        IconButton(onClick = { inspected = step.exerciseName }) {
-                            Icon(Icons.Outlined.Info, stringResource(R.string.session_info_description, step.exerciseName), tint = IronvellumColors.InkMuted)
-                        }
-                    }, showFooter = false, actions = {}) {
-                    if (!folded) {
-                        Text(context, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        val exercise = ui.exercises.firstOrNull { it.id == step.exerciseId }
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            ExerciseArtSlot(step.exerciseName, exercise?.muscleGroup ?: MuscleGroup.CORE, Modifier.size(180.dp))
-                        }
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            if (step.measure == PreparationMeasure.SECONDS) {
-                                val ready = progress.readyUntilMs?.let { ((it - now + 999) / 1000).coerceAtLeast(0) } ?: 0
-                                val seconds = if (progress.status == PreparationStatus.OPEN) step.target.toLong() else (progress.remainingMs(now) + 999) / 1000
-                                Text(if (ready > 0) preparationText(R.string.preparation_ready, R.string.preparation_ready__t, ready) else ClockText.minutesSeconds(seconds),
-                                    style = MaterialTheme.typography.displayMedium, color = IronvellumColors.Ink)
-                                PreparationCaption(preparationTarget(step))
-                                if (seconds == 0L && progress.status == PreparationStatus.RUNNING) PreparationCaption(preparationText(R.string.preparation_reached, R.string.preparation_reached__t))
-                                InkChip(preparationText(if (progress.status == PreparationStatus.RUNNING) R.string.preparation_pause else R.string.preparation_start_timer,
-                                    if (progress.status == PreparationStatus.RUNNING) R.string.preparation_pause__t else R.string.preparation_start_timer__t)) {
-                                    viewModel.act(if (progress.status == PreparationStatus.RUNNING) PreparationAction.PAUSE else PreparationAction.RESUME)
-                                }
-                            } else PreparationCaption(preparationTarget(step))
-                        }
-                        val guide = ExerciseGuides.forName(step.exerciseName)
-                        val cue = step.note.takeIf { it.isNotBlank() } ?: guide?.cues?.firstOrNull() ?: guide?.steps?.firstOrNull()
-                        if (cue != null) PreparationCaption(cue)
+                Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(step.exerciseName, style = MaterialTheme.typography.headlineSmall, color = IronvellumColors.Ink,
+                        modifier = Modifier.weight(1f).semantics { heading() })
+                    IconButton(onClick = { inspected = step.exerciseName }) {
+                        Icon(Icons.Outlined.Info, stringResource(R.string.session_info_description, step.exerciseName), tint = IronvellumColors.InkMuted)
                     }
                 }
-                PreparationCaption(preparationText(R.string.preparation_up_next, R.string.preparation_up_next__t))
-                Text(next, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.Ink)
+                if (context.isNotEmpty()) Text(context, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.InkMuted,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                val exercise = ui.exercises.firstOrNull { it.id == step.exerciseId }
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                    ExerciseArtSlot(step.exerciseName, exercise?.muscleGroup ?: MuscleGroup.CORE, Modifier.size(160.dp))
+                }
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (step.measure == PreparationMeasure.SECONDS) {
+                        val ready = progress.readyUntilMs?.let { ((it - now + 999) / 1000).coerceAtLeast(0) } ?: 0
+                        val seconds = if (progress.status == PreparationStatus.OPEN) step.target.toLong() else (progress.remainingMs(now) + 999) / 1000
+                        if (ready > 0) {
+                            val readyAloud = preparationText(R.string.preparation_ready, R.string.preparation_ready__t, ready)
+                            Text(stringResource(R.string.preparation_get_ready).uppercase(), style = MaterialTheme.typography.labelSmall,
+                                fontFamily = ChakraPetch, letterSpacing = IronvellumTracking.InlineLabel, color = IronvellumColors.InkMuted,
+                                modifier = Modifier.clearAndSetSemantics { })
+                            Text("$ready", style = MaterialTheme.typography.displayLarge, color = IronvellumColors.Ink,
+                                modifier = Modifier.semantics { contentDescription = readyAloud })
+                        } else Text(ClockText.minutesSeconds(seconds), style = MaterialTheme.typography.displayLarge, color = IronvellumColors.Ink)
+                        PreparationCaption(preparationTarget(step))
+                        if (seconds == 0L && progress.status == PreparationStatus.RUNNING) PreparationCaption(preparationText(R.string.preparation_reached, R.string.preparation_reached__t))
+                        val timerLabel = when (progress.status) {
+                            PreparationStatus.RUNNING -> preparationText(R.string.preparation_pause, R.string.preparation_pause__t)
+                            PreparationStatus.PAUSED -> stringResource(R.string.preparation_resume_short)
+                            else -> preparationText(R.string.preparation_start_timer, R.string.preparation_start_timer__t)
+                        }
+                        IronvellumButton(timerLabel, {
+                            viewModel.act(if (progress.status == PreparationStatus.RUNNING) PreparationAction.PAUSE else PreparationAction.RESUME)
+                        }, quiet = true)
+                    } else Text(preparationTarget(step), style = MaterialTheme.typography.headlineMedium, color = IronvellumColors.Ink,
+                        textAlign = TextAlign.Center)
+                    val guide = ExerciseGuides.forName(step.exerciseName)
+                    val cue = step.note.takeIf { it.isNotBlank() } ?: guide?.cues?.firstOrNull() ?: guide?.steps?.firstOrNull()
+                    if (cue != null) Text(cue, style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.InkMuted,
+                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+                }
             }
         }
     }

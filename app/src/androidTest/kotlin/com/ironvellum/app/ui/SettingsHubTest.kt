@@ -69,12 +69,12 @@ class SettingsHubTest {
         row("Training preferences").performClick()
         compose.mainClock.advanceTimeBy(FRAME_BUDGET_MS)
         ShotRecorder.take(compose, "training-preferences")
-        compose.onNodeWithText("Warmups & cooldowns").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Warm-ups & cool-downs").performScrollTo().assertIsDisplayed().performClick()
         compose.mainClock.advanceTimeBy(FRAME_BUDGET_MS)
-        compose.onNodeWithText(Words.text(UiText.themed(R.string.preparation_create, R.string.preparation_create__t))).assertIsDisplayed()
+        compose.onNodeWithText("New warm-up").assertIsDisplayed()
         compose.onNodeWithText("BACK").performClick()
         compose.mainClock.advanceTimeBy(FRAME_BUDGET_MS)
-        compose.onNodeWithText("Warmups & cooldowns").assertIsDisplayed()
+        compose.onNodeWithText("Warm-ups & cool-downs").assertIsDisplayed()
     }
 
     private companion object {

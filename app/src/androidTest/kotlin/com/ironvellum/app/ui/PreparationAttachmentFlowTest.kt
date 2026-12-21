@@ -121,11 +121,11 @@ class PreparationAttachmentFlowTest {
         }
         compose.onNodeWithText("Arm Circles").assertExists()
         assertNull(selected)
-        compose.onNodeWithText(text(R.string.preparation_none)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.preparation_none_warmup)).performScrollTo().performClick()
         assertNull(selected)
         compose.onAllNodes(isSelected()).assertCountEquals(1)
         compose.onNodeWithText("Arm Circles").assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup))).assertIsDisplayed().performClick()
+        compose.onNodeWithText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s))).assertIsDisplayed().performClick()
         assertEquals(PreparationChoice(PreparationMode.NONE), selected)
     }
     @Test fun deletingRoutineWhileWorkoutDraftIsOpenReturnsChoiceToAutoOnSave() = runBlocking {
@@ -164,7 +164,7 @@ class PreparationAttachmentFlowTest {
         compose.onNodeWithText(chest.name).assertDoesNotExist()
         compose.onNodeWithText("My selected routine").performScrollTo().performClick()
         compose.onAllNodesWithText(chest.name).assertCountEquals(1)
-        compose.onNodeWithText(text(R.string.preparation_none)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.preparation_none_warmup)).performScrollTo().performClick()
         compose.onAllNodes(isSelected()).assertCountEquals(1)
         compose.onNodeWithText(chest.name).assertDoesNotExist()
         assertEquals(before, repo.preparations.observeSession(session, PreparationKind.WARMUP).first())

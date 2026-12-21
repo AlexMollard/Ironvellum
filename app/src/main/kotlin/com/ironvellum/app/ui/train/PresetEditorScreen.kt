@@ -788,7 +788,7 @@ fun PresetEditorScreen(
                         val choice = ui.preparation[kind] ?: PreparationChoice()
                         val selected = when (choice.mode) {
                             PreparationMode.AUTO -> stringResource(R.string.preparation_auto)
-                            PreparationMode.NONE -> stringResource(R.string.preparation_none)
+                            PreparationMode.NONE -> UiText.themed(R.string.preparation_none, R.string.preparation_none__t).asString()
                             PreparationMode.SAVED -> preparationNames[choice.routineId] ?: stringResource(R.string.preparation_auto)
                         }
                         ListRow(

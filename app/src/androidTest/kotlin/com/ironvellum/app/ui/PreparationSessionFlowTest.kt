@@ -39,6 +39,11 @@ class PreparationSessionFlowTest {
     private fun awaitCheck() {
         compose.waitUntil(10000) { compose.mainClock.advanceTimeByFrame(); compose.onAllNodes(hasContentDescription(text(R.string.preparation_complete_unit), substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
+    // The offer row shows the short label; the routine's own page shows the whole "Begin warm-up".
+    private val offerBegin get() = app.getString(R.string.preparation_begin_short)
+    private val offerResume get() = app.getString(R.string.preparation_resume_short)
+    private fun pageBegin(kind: Int) = text(R.string.preparation_begin, text(kind))
+    private fun pageResume(kind: Int) = text(R.string.preparation_resume, text(kind))
     private fun offerMenu() { compose.onNodeWithContentDescription(text(R.string.preparation_actions)).performClick(); driver.settle() }
     private fun typedLoad() = SemanticsMatcher("type load action") {
         it.config.getOrNull(SemanticsActions.OnClick)?.label == app.getString(R.string.session_stepper_load_type)
@@ -75,13 +80,13 @@ class PreparationSessionFlowTest {
     }
     @Test fun beginPersistsBeforeDirectMovementNavigation() = runBlocking {
         val id = seed(); open(id)
-        driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_warmup)))
+        driver.awaitText(offerBegin)
         val state = repo.preparations.observeSession(id, PreparationKind.WARMUP).first()!!
         preparationCapture(compose, "refinement-workout-offer")
-        driver.click(text(R.string.preparation_begin, text(R.string.preparation_warmup)))
+        driver.click(offerBegin)
         driver.awaitText(state.snapshot.steps.first().exerciseName)
         assertEquals(PreparationStatus.RUNNING, repo.preparations.observeSession(id, PreparationKind.WARMUP).first()!!.progress.status)
-        assertFalse(driver.allText().contains(text(R.string.preparation_begin, text(R.string.preparation_warmup))))
+        assertFalse(driver.allText().contains(offerBegin))
         compose.onNode(hasContentDescription(text(R.string.preparation_complete_unit), substring = true)).assertIsDisplayed()
         preparationCapture(compose, "refinement-task2-nav-warmup")
         repeat(state.snapshot.steps.sumOf { it.rounds * it.repetitions }) {
@@ -99,7 +104,7 @@ class PreparationSessionFlowTest {
     }
     @Test fun failedStartShowsErrorAndRetryEntersRunner() = runBlocking {
         val id = seed(); open(id)
-        val begin = text(R.string.preparation_begin, text(R.string.preparation_warmup))
+        val begin = offerBegin
         driver.awaitText(begin)
         val db = app.database.openHelper.writableDatabase
         db.execSQL("CREATE TRIGGER fail_preparation_start BEFORE INSERT ON session_preparations BEGIN SELECT RAISE(ABORT, 'test start failure'); END")
@@ -207,11 +212,11 @@ class PreparationSessionFlowTest {
                 }
             }
             open(id)
-            val begin = text(R.string.preparation_begin, text(R.string.preparation_warmup))
+            val begin = offerBegin
             driver.awaitText(begin)
             expectAwake(true)
             driver.click("Awake warmup")
-            driver.awaitText(text(R.string.preparation_no_scoring))
+            driver.awaitText(pageBegin(R.string.preparation_warmup_s))
             expectAwake(false)
             back()
             driver.click(begin)
@@ -219,15 +224,15 @@ class PreparationSessionFlowTest {
             preparationCapture(compose, "awake-running-preparation")
             expectAwake(true)
             driver.click(text(R.string.preparation_pause))
-            driver.awaitText(text(R.string.preparation_start_timer))
+            driver.awaitText(offerResume)
             expectAwake(false)
-            driver.click(text(R.string.preparation_start_timer))
+            driver.click(offerResume)
             expectAwake(true)
             compose.onNodeWithContentDescription(text(R.string.preparation_actions)).performClick()
             driver.settle()
             driver.awaitText(text(R.string.preparation_preview))
             driver.click(text(R.string.preparation_preview))
-            driver.awaitText(text(R.string.preparation_no_scoring))
+            driver.awaitText(pageResume(R.string.preparation_warmup_s))
             expectAwake(false)
             back()
             awaitCheck()
@@ -279,7 +284,7 @@ class PreparationSessionFlowTest {
         val id = seed()
         repo.completeSession(id)
         open(id)
-        val begin = text(R.string.preparation_begin, text(R.string.preparation_cooldown))
+        val begin = offerBegin
         driver.awaitText(begin)
         val db = app.database.openHelper.writableDatabase
         db.execSQL("CREATE TRIGGER fail_cooldown_start BEFORE INSERT ON session_preparations BEGIN SELECT RAISE(ABORT, 'test start failure'); END")
@@ -297,23 +302,23 @@ class PreparationSessionFlowTest {
     }
     @Test fun previewNeverStartsOrResumesAcrossRecreation() = runBlocking {
         val id = seed(); open(id)
-        driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_warmup)))
+        driver.awaitText(offerBegin)
         val open = repo.preparations.observeSession(id, PreparationKind.WARMUP).first()!!
         driver.click(open.snapshot.name)
-        driver.awaitText(text(R.string.preparation_no_scoring))
+        driver.awaitText(pageBegin(R.string.preparation_warmup_s))
         preparationCapture(compose, "refinement-overview")
         compose.activityRule.scenario.recreate()
-        driver.awaitText(text(R.string.preparation_no_scoring))
+        driver.awaitText(pageBegin(R.string.preparation_warmup_s))
         back()
         assertEquals(open, repo.preparations.observeSession(id, PreparationKind.WARMUP).first())
         repo.preparations.act(id, PreparationKind.WARMUP, PreparationAction.START, System.currentTimeMillis())
         repo.preparations.act(id, PreparationKind.WARMUP, PreparationAction.PAUSE, System.currentTimeMillis())
         val paused = repo.preparations.observeSession(id, PreparationKind.WARMUP).first()!!
-        driver.awaitText(text(R.string.preparation_resume, text(R.string.preparation_warmup)))
+        driver.awaitText(offerResume)
         driver.click(paused.snapshot.name)
-        driver.awaitText(text(R.string.preparation_no_scoring))
+        driver.awaitText(pageResume(R.string.preparation_warmup_s))
         compose.activityRule.scenario.recreate()
-        driver.awaitText(text(R.string.preparation_no_scoring))
+        driver.awaitText(pageResume(R.string.preparation_warmup_s))
         back()
         assertEquals(paused, repo.preparations.observeSession(id, PreparationKind.WARMUP).first())
     }
@@ -325,15 +330,15 @@ class PreparationSessionFlowTest {
         val sets = repo.observeSessionSets(id).first()
         val rewards = rewardRows()
         open(id)
-        driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_cooldown)))
+        driver.awaitText(offerBegin)
         val state = repo.preparations.observeSession(id, PreparationKind.COOLDOWN).first()!!
         repeat(2) {
             driver.click(state.snapshot.name)
-            driver.awaitText(text(R.string.preparation_no_scoring))
+            driver.awaitText(pageBegin(R.string.preparation_cooldown_s))
             compose.activityRule.scenario.recreate()
-            driver.awaitText(text(R.string.preparation_no_scoring))
+            driver.awaitText(pageBegin(R.string.preparation_cooldown_s))
             back()
-            driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_cooldown)))
+            driver.awaitText(offerBegin)
         }
         assertEquals(state, repo.preparations.observeSession(id, PreparationKind.COOLDOWN).first())
         assertEquals(session, repo.observeSession(id).first())
@@ -343,33 +348,33 @@ class PreparationSessionFlowTest {
     }
     @Test fun selectorCreateManageBackRetainsOwnerAndOnlyUseChangesTheSession() {
         val id = seed(); open(id)
-        driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_warmup)))
+        driver.awaitText(offerBegin)
         val before = runBlocking { repo.preparations.observeSession(id, PreparationKind.WARMUP).first() }
         offerMenu(); driver.click(text(R.string.preparation_change))
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
-        driver.click(text(R.string.preparation_none))
-        driver.click(text(R.string.preparation_create))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
+        driver.click(app.getString(R.string.preparation_none_warmup))
+        driver.click(app.getString(R.string.preparation_new_warmup))
         driver.awaitText(text(R.string.preparation_save))
         // Creation with no edits goes back without mutating the selector or its session owner.
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
         driver.click(text(R.string.preparation_manage))
         driver.awaitText(text(R.string.preparation_library))
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
         assertEquals(before, runBlocking { repo.preparations.observeSession(id, PreparationKind.WARMUP).first() })
         // Back cancels the draft choice.
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_warmup)))
+        driver.awaitText(offerBegin)
         assertEquals(before, runBlocking { repo.preparations.observeSession(id, PreparationKind.WARMUP).first() })
         offerMenu(); driver.click(text(R.string.preparation_change))
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
-        driver.click(text(R.string.preparation_none))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
+        driver.click(app.getString(R.string.preparation_none_warmup))
         driver.click(text(R.string.preparation_manage))
         driver.awaitText(text(R.string.preparation_library))
         compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
-        driver.click(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
+        driver.click(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
         compose.waitUntil(10000) { runBlocking { repo.preparations.observeSession(id, PreparationKind.WARMUP).first()!!.snapshot.steps.isEmpty() } }
         assertEquals(1, runBlocking { repo.observeSessionSets(id).first() }.size)
     }
@@ -384,9 +389,9 @@ class PreparationSessionFlowTest {
         val beforeRows = rewardRows()
         // Opens without any transient CompletionResult, just as after a killed process.
         open(id)
-        driver.awaitText(text(R.string.preparation_begin, text(R.string.preparation_cooldown)))
+        driver.awaitText(offerBegin)
         preparationCapture(compose, "refinement-cooldown-offer")
-        driver.click(text(R.string.preparation_begin, text(R.string.preparation_cooldown)))
+        driver.click(offerBegin)
         awaitCheck()
         preparationCapture(compose, "refinement-cooldown-runner")
         val deadline = repo.preparations.observeSession(id, PreparationKind.COOLDOWN).first()!!.progress.deadlineMs
@@ -397,9 +402,9 @@ class PreparationSessionFlowTest {
         driver.awaitText(text(R.string.preparation_leave_title))
         preparationCapture(compose, "refinement-leave-confirmation")
         driver.click(text(R.string.preparation_leave))
-        driver.awaitText(text(R.string.preparation_resume, text(R.string.preparation_cooldown)))
+        driver.awaitText(offerResume)
         assertEquals(PreparationStatus.PAUSED, repo.preparations.observeSession(id, PreparationKind.COOLDOWN).first()!!.progress.status)
-        driver.click(text(R.string.preparation_resume, text(R.string.preparation_cooldown)))
+        driver.click(offerResume)
         awaitCheck()
         check().performClick(); driver.settle()
         driver.awaitText(text(R.string.preparation_direction_second))
@@ -442,7 +447,7 @@ class PreparationSessionFlowTest {
         driver.click(app.getString(R.string.preparation_warmup))
         driver.awaitText(text(R.string.preparation_edit_copy))
         compose.activityRule.scenario.recreate()
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
         compose.onNodeWithText(app.getString(R.string.pushedheader_back_chip)).assertIsDisplayed()
         preparationCapture(compose, "refinement-task2-nav-selector")
         driver.click(text(R.string.preparation_edit_copy))
@@ -462,7 +467,7 @@ class PreparationSessionFlowTest {
         driver.awaitText(text(R.string.preparation_seconds))
         compose.onNodeWithContentDescription(text(R.string.preparation_name)).assertTextEquals(routineName)
         driver.click(text(R.string.preparation_save))
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
         val created = withTimeout(10000) { repo.preparations.observeRoutines(PreparationKind.WARMUP).first { rows -> rows.any { it.name == routineName } } }
             .single { it.name == routineName }
         driver.awaitText(created.name)
@@ -473,8 +478,8 @@ class PreparationSessionFlowTest {
         driver.awaitText(text(R.string.preparation_library))
         preparationCapture(compose, "refinement-task2-nav-library")
         back()
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
-        driver.click(text(R.string.preparation_use_kind, text(R.string.preparation_warmup)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
+        driver.click(text(R.string.preparation_use_kind, text(R.string.preparation_warmup_s)))
         driver.awaitText(text(R.string.preseteditor_save_button))
         compose.onNodeWithContentDescription(text(R.string.preseteditor_name_label)).assertTextEquals("Unsaved navigation workout")
         compose.onNodeWithContentDescription(app.getString(R.string.preseteditor_note_label)).assertTextEquals("Unsaved note retained")
@@ -482,17 +487,17 @@ class PreparationSessionFlowTest {
         compose.onNodeWithText("Opposite cooldown retained").assertExists()
         // Cancel changes to the opposite kind; neither attachment nor the working draft is saved yet.
         driver.click(app.getString(R.string.preparation_cooldown))
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_cooldown)))
-        driver.click(text(R.string.preparation_none))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_cooldown_s)))
+        driver.click(app.getString(R.string.preparation_none_cooldown))
         back()
         driver.awaitText(text(R.string.preseteditor_save_button))
         compose.onNodeWithText("Opposite cooldown retained").assertExists()
         compose.onNodeWithText(created.name).assertExists()
         assertEquals(original, repo.observePresets().first().single { it.id == presetId })
         driver.click(app.getString(R.string.preparation_cooldown))
-        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_cooldown)))
-        driver.click(text(R.string.preparation_none))
-        driver.click(text(R.string.preparation_use_kind, text(R.string.preparation_cooldown)))
+        driver.awaitText(text(R.string.preparation_use_kind, text(R.string.preparation_cooldown_s)))
+        driver.click(app.getString(R.string.preparation_none_cooldown))
+        driver.click(text(R.string.preparation_use_kind, text(R.string.preparation_cooldown_s)))
         driver.awaitText(text(R.string.preseteditor_save_button))
         compose.onNodeWithText(created.name).assertExists()
         driver.click(text(R.string.preseteditor_save_button))
@@ -539,8 +544,8 @@ class PreparationSessionFlowTest {
         assertTrue(id > 0)
         if (phase == "verify") assertNotEquals("probe must cross an actual app process boundary", prefs.getInt("pid", -1), android.os.Process.myPid())
         open(id)
-        driver.awaitText(text(R.string.preparation_resume, text(R.string.preparation_cooldown)))
-        driver.click(text(R.string.preparation_resume, text(R.string.preparation_cooldown)))
+        driver.awaitText(offerResume)
+        driver.click(offerResume)
         awaitCheck()
         assertEquals(prefs.getLong("deadline", 0), repo.preparations.observeSession(id, PreparationKind.COOLDOWN).first()!!.progress.deadlineMs)
         assertEquals(prefs.getString("signature", null), resultSignature(id))

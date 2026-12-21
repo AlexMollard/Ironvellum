@@ -5,6 +5,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -36,8 +41,8 @@ fun PreparationSelectorScreen(
         PreparationMode.NONE -> null
     }
     PreparationFrame(
-        preparationText(R.string.preparation_choose, R.string.preparation_choose__t, kindLabel(kind)), onBack,
-        primary = preparationText(R.string.preparation_use_kind, R.string.preparation_use_kind__t, kindLabel(kind)), onPrimary = { onSelected(ui.choice) }, enabled = ui.loaded,
+        preparationText(R.string.preparation_choose, R.string.preparation_choose__t, kindWord(kind)), onBack,
+        primary = preparationText(R.string.preparation_use_kind, R.string.preparation_use_kind__t, kindWord(kind)), onPrimary = { onSelected(ui.choice) }, enabled = ui.loaded,
     ) {
         if (ui.failed) PreparationCaption(preparationText(R.string.preparation_error, R.string.preparation_error__t), error = true)
         Column(Modifier.selectableGroup()) {
@@ -49,24 +54,28 @@ fun PreparationSelectorScreen(
                     ui.choice.mode == PreparationMode.SAVED && ui.choice.routineId == routine.id,
                 ) { viewModel.select(PreparationChoice(PreparationMode.SAVED, routine.id)) }
             }
-            PreparationOption(preparationText(R.string.preparation_none, R.string.preparation_none__t),
+            PreparationOption(stringResource(if (kind == PreparationKind.WARMUP) R.string.preparation_none_warmup else R.string.preparation_none_cooldown),
                 if (kind == PreparationKind.WARMUP) preparationText(R.string.preparation_none_hint, R.string.preparation_none_hint__t)
                 else preparationText(R.string.preparation_none_cooldown_hint, R.string.preparation_none_cooldown_hint__t), ui.choice.mode == PreparationMode.NONE,
             ) { viewModel.select(PreparationChoice(PreparationMode.NONE)) }
         }
         if (ui.loaded && ui.routines.isEmpty()) PreparationCaption(preparationText(R.string.preparation_empty, R.string.preparation_empty__t))
-        selected?.let { snapshot ->
-            SectionHeader(preparationText(R.string.preparation_preview, R.string.preparation_preview__t))
-            PreparationPreview(snapshot, ui.exercises)
-            if (ui.choice.mode == PreparationMode.AUTO) {
-                TextAction(preparationText(R.string.preparation_edit_copy, R.string.preparation_edit_copy__t), {
-                    val index = PreparationStarters.templates(kind, ui.exercises).indexOfFirst { it.steps == snapshot.steps }
-                    onCreate(index.takeIf { it >= 0 })
-                })
-            }
+        // The chosen routine's name heads its own preview, so no "Preview" label sits over it.
+        selected?.let { snapshot -> Spacer(Modifier.height(16.dp)); PreparationPreview(snapshot, ui.exercises) }
+        // Every way to make or change a routine sits together, as rows with what each does.
+        Spacer(Modifier.height(16.dp))
+        InkDivider()
+        if (selected != null && ui.choice.mode == PreparationMode.AUTO) {
+            ListRow(preparationText(R.string.preparation_edit_copy, R.string.preparation_edit_copy__t), icon = Icons.Outlined.ContentCopy, onClick = {
+                val index = PreparationStarters.templates(kind, ui.exercises).indexOfFirst { it.steps == selected.steps }
+                onCreate(index.takeIf { it >= 0 })
+            })
+            InkDivider()
         }
-        ListRow(preparationText(R.string.preparation_create, R.string.preparation_create__t), onClick = { onCreate(null) })
-        ListRow(preparationText(R.string.preparation_manage, R.string.preparation_manage__t), onClick = onManage)
+        ListRow(stringResource(if (kind == PreparationKind.WARMUP) R.string.preparation_new_warmup else R.string.preparation_new_cooldown),
+            icon = Icons.Outlined.Add, onClick = { onCreate(null) })
+        InkDivider()
+        ListRow(preparationText(R.string.preparation_manage, R.string.preparation_manage__t), icon = Icons.Outlined.Tune, onClick = onManage)
     }
 }
 

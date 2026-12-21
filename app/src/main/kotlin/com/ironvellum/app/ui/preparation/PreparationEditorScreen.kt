@@ -50,7 +50,7 @@ fun PreparationEditorScreen(
     var open by rememberSaveable { mutableIntStateOf(0) }
     val leave = { if (ui.dirty) discard = true else onDone() }
     PreparationFrame(
-        title = preparationText(R.string.preparation_edit_kind, R.string.preparation_edit_kind__t, kindLabel(kind)), onBack = leave,
+        title = preparationText(R.string.preparation_edit_kind, R.string.preparation_edit_kind__t, kindWord(kind)), onBack = leave,
         primary = preparationText(R.string.preparation_save, R.string.preparation_save__t),
         onPrimary = { viewModel.save(onDone) },
         enabled = ui.loaded && !ui.busy && PreparationRoutine(kind = kind, name = ui.name, steps = ui.steps).validForEditor(),

@@ -21,9 +21,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ironvellum.app.ui.theme.ChakraPetch
+import com.ironvellum.app.ui.theme.IronvellumTracking
 import com.ironvellum.app.R
 import com.ironvellum.app.domain.*
 import com.ironvellum.app.ui.asString
@@ -38,6 +42,67 @@ import com.ironvellum.app.ui.theme.IronvellumColors
     if (kind == PreparationKind.WARMUP) R.string.preparation_warmup else R.string.preparation_cooldown,
     if (kind == PreparationKind.WARMUP) R.string.preparation_warmup__t else R.string.preparation_cooldown__t,
 )
+/** The kind as it reads inside a sentence ("Begin warm-up"); [kindLabel] is the one that stands alone. */
+@Composable internal fun kindWord(kind: PreparationKind): String = preparationText(
+    if (kind == PreparationKind.WARMUP) R.string.preparation_warmup_s else R.string.preparation_cooldown_s,
+    if (kind == PreparationKind.WARMUP) R.string.preparation_warmup_s__t else R.string.preparation_cooldown_s__t,
+)
+
+/** The session header's progress strip: one segment per round, emerald once done or skipped. */
+@Composable internal fun PreparationSegments(done: Int, total: Int) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(total) { index ->
+            Box(Modifier.weight(1f).height(4.dp).background(if (index < done) IronvellumColors.Emerald else IronvellumColors.Rune))
+        }
+    }
+}
+
+/** The finished page: a clear end, then the result as figures, like the trial's own end screen. */
+@Composable internal fun PreparationResult(kind: PreparationKind, progress: PreparationProgress, total: Int, snapshot: PreparationSnapshot, onView: () -> Unit) {
+    val done = progress.status == PreparationStatus.DONE
+    Column(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(64.dp).clip(MaterialTheme.shapes.medium).background(if (done) IronvellumColors.Emerald else IronvellumColors.Raised),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Check, null, tint = if (done) MaterialTheme.colorScheme.onPrimary else IronvellumColors.InkMuted, modifier = Modifier.size(34.dp))
+        }
+        Text(preparationText(if (done) R.string.preparation_finished else R.string.preparation_skipped,
+            if (done) R.string.preparation_finished__t else R.string.preparation_skipped__t, kindLabel(kind)),
+            style = MaterialTheme.typography.headlineSmall, color = IronvellumColors.Ink, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp).semantics { heading() })
+    }
+    val minutes = preparationEstimatedMinutes(snapshot)
+    val counts = preparationText(R.string.preparation_result_counts, R.string.preparation_result_counts__t,
+        progress.completedUnitKeys.size, total, progress.skippedUnitKeys.size)
+    InkPanel(Modifier.padding(top = 28.dp).clearAndSetSemantics { contentDescription = counts }, contentPadding = PaddingValues(vertical = 16.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            PreparationFigure(stringResource(R.string.preparation_stat_done), "${progress.completedUnitKeys.size}", "/$total")
+            VerticalDivider(color = IronvellumColors.Rune)
+            PreparationFigure(stringResource(R.string.preparation_stat_skipped), "${progress.skippedUnitKeys.size}")
+            if (minutes != null) {
+                VerticalDivider(color = IronvellumColors.Rune)
+                PreparationFigure(stringResource(R.string.preparation_stat_minutes), "~$minutes")
+            }
+        }
+    }
+    Spacer(Modifier.height(20.dp))
+    InkDivider()
+    ListRow(snapshot.name, subline = preparationMetadata(snapshot),
+        onClickLabel = preparationText(R.string.preparation_preview, R.string.preparation_preview__t), onClick = onView)
+    InkDivider()
+    PreparationCaption(preparationText(R.string.preparation_no_scoring, R.string.preparation_no_scoring__t))
+}
+
+@Composable private fun RowScope.PreparationFigure(label: String, figure: String, unit: String? = null) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, fontFamily = ChakraPetch,
+            letterSpacing = IronvellumTracking.InlineLabel, color = IronvellumColors.InkMuted)
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(figure, style = MaterialTheme.typography.headlineMedium, fontFamily = ChakraPetch, color = IronvellumColors.Ink)
+            if (unit != null) Text(unit, style = MaterialTheme.typography.titleMedium, fontFamily = ChakraPetch, color = IronvellumColors.InkMuted,
+                modifier = Modifier.padding(bottom = 3.dp))
+        }
+    }
+}
 
 /** The pushed header, scrollable ink content and thumb-reachable action shared by this flow. */
 @Composable internal fun PreparationFrame(
@@ -108,12 +173,17 @@ import com.ironvellum.app.ui.theme.IronvellumColors
     return if (step.rounds == 1) repeated else preparationCount(R.plurals.preparation_target_rounds, R.plurals.preparation_target_rounds__t, step.rounds, repeated)
 }
 
-@Composable internal fun PreparationPreview(snapshot: PreparationSnapshot, exercises: List<Exercise>) {
+/** [large] is the routine's own page (the runner's overview), where its name is the page heading. */
+@Composable internal fun PreparationPreview(snapshot: PreparationSnapshot, exercises: List<Exercise>, large: Boolean = false) {
     var inspecting by remember { mutableStateOf<String?>(null) }
-    Text(snapshot.name, style = MaterialTheme.typography.titleMedium, color = IronvellumColors.Ink, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-    PreparationCaption(preparationCount(R.plurals.preparation_exercise_count, R.plurals.preparation_exercise_count__t, snapshot.steps.size))
-    snapshot.steps.forEach { step ->
-        ListRow(step.exerciseName, subline = preparationTarget(step), onClickLabel = stringResource(R.string.session_info_description, step.exerciseName), onClick = { inspecting = step.exerciseName })
+    Text(snapshot.name, style = if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
+        color = IronvellumColors.Ink, modifier = Modifier.padding(top = if (large) 12.dp else 8.dp).semantics { heading() })
+    PreparationCaption(preparationMetadata(snapshot))
+    snapshot.steps.forEachIndexed { index, step ->
+        // Numbered: the order is the routine.
+        ListRow(step.exerciseName, subline = preparationTarget(step), onClickLabel = stringResource(R.string.session_info_description, step.exerciseName),
+            leading = { Text("${index + 1}", style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, modifier = Modifier.width(18.dp)) },
+            onClick = { inspecting = step.exerciseName })
         if (step.note.isNotBlank()) PreparationCaption(step.note)
         InkDivider()
     }

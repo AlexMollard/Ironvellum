@@ -86,7 +86,7 @@ class PreparationRunnerLayoutTest {
         compose.waitUntil(10000) { vm.ui.value.state?.progress?.status == PreparationStatus.SKIPPED }
         assertEquals(setOf("0:0:0"), vm.ui.value.state!!.progress.completedUnitKeys)
         assertEquals(setOf("0:0:1", "0:1:0", "0:1:1"), vm.ui.value.state!!.progress.skippedUnitKeys)
-        compose.onNodeWithText(Words.text(UiText.themed(R.string.preparation_result_counts, R.string.preparation_result_counts__t, 1, 4, 3))).assertExists()
+        compose.onNodeWithContentDescription(Words.text(UiText.themed(R.string.preparation_result_counts, R.string.preparation_result_counts__t, 1, 4, 3))).assertExists()
         assertTrue(repo.observeSessionSets(id).first().isEmpty())
     }
     private fun runner(scale: Float, doubleTap: Boolean = false, light: Boolean = scale == 2f) = runBlocking {
@@ -122,7 +122,8 @@ class PreparationRunnerLayoutTest {
             val running = vm.ui.value.state!!.progress
             menu().performClick()
             compose.onNodeWithText(text(R.string.preparation_preview)).performClick()
-            compose.onNodeWithText(text(R.string.preparation_no_scoring)).assertExists()
+            // The preview offers its own way back into the run.
+            compose.onNodeWithText(Words.text(UiText.themed(R.string.preparation_resume, R.string.preparation_resume__t, text(R.string.preparation_warmup_s)))).assertExists()
             assertEquals(running, vm.ui.value.state!!.progress)
             compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             check().assertIsDisplayed()
@@ -152,7 +153,7 @@ class PreparationRunnerLayoutTest {
         preparationCapture(compose, "refinement-long-movement-$scale-$light")
         check().assertIsDisplayed().performClick()
         compose.waitUntil(10000) { vm.ui.value.state?.progress?.status == PreparationStatus.DONE }
-        compose.onNodeWithText(Words.text(UiText.themed(R.string.preparation_result_counts, R.string.preparation_result_counts__t, 4, 5, 1))).assertExists()
+        compose.onNodeWithContentDescription(Words.text(UiText.themed(R.string.preparation_result_counts, R.string.preparation_result_counts__t, 4, 5, 1))).assertExists()
         preparationCapture(compose, "refinement-complete-$scale-$light")
         compose.onNodeWithText(text(R.string.preparation_return_workout)).assertIsDisplayed().performClick()
         compose.waitUntil(10000) { complete }

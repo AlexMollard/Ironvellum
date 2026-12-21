@@ -171,13 +171,17 @@ class PreparationLibraryFlowTest {
         val personalId = repo.preparations.saveRoutine(personal)
         compose.waitUntil(10000) { warm.ui.value.routines.size == 1 }
         capture("manager-${scale}")
-        compose.onNodeWithText(text(R.string.preparation_preview)).performScrollTo().performClick()
+        // Preview lives in the row's ⋮ menu; tapping the row itself edits.
+        compose.onNodeWithContentDescription(text(R.string.preparation_actions)).performScrollTo().performClick()
+        compose.onNodeWithText(text(R.string.preparation_preview)).performClick()
         compose.onNodeWithText("Arm Circles").assertExists()
-        compose.onNodeWithText(text(R.string.preparation_edit)).performScrollTo().performClick()
+        assertNull(edited)
+        // The open preview repeats the name under the row; the row comes first.
+        compose.onAllNodesWithText("My upper-body warmup").onFirst().performScrollTo().performClick()
         assertEquals(personalId to PreparationKind.WARMUP, edited)
         compose.onNodeWithText(text(R.string.preparation_cooldowns), ignoreCase = true).performScrollTo().performClick()
         compose.waitUntil(10000) { cool.ui.value.loaded }
-        compose.onNodeWithText(text(R.string.preparation_create)).assertIsDisplayed().performClick()
+        compose.onNodeWithText(text(R.string.preparation_new_cooldown)).assertIsDisplayed().performClick()
         assertEquals(null to PreparationKind.COOLDOWN, edited)
         compose.onNodeWithText(text(R.string.preparation_full_cooldown)).performScrollTo().performClick()
         assertEquals(0 to PreparationKind.COOLDOWN, copied)
