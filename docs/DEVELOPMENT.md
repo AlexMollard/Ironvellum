@@ -119,8 +119,7 @@ byte fixtures live in [training-contracts](training-contracts/README.md).
 
 Hosted MCP tests and deployment requirements are documented in the
 [production service](../server/production_mcp/README.md). Run those separately
-from the Android gate. The personal PC connector and its integration runner are
-archived on [archive-personal-connector](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector).
+from the Android gate.
 
 ## Local development MCP
 

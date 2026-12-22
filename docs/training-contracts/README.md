@@ -1,6 +1,6 @@
 # Training exchange contracts
 
-These schemas, movement policies and byte fixtures support phone training export and workout import. The former personal PC runtime is preserved on [archive-personal-connector](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector), not shipped on main. They are reusable wire references, not the hosted MCP authentication or API contract; see [the production service](../../server/production_mcp/README.md) for that boundary.
+These schemas, movement policies and byte fixtures support phone training export and workout import. They are reusable wire references, not the hosted MCP authentication or API contract; see [the production service](../../server/production_mcp/README.md) for that boundary.
 
 ## Files and provenance
 

@@ -1,7 +1,6 @@
 # AI Phone Round Trip Implementation Plan
 
-Historical plan: PC connector paths below refer to the
-[archive-personal-connector branch](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector).
+Historical plan: PC connector paths below refer to code that has been removed.
 Phone sharing, import and review remain supported; current hosted integration
 lives in [production MCP](../../../server/production_mcp/README.md).
 

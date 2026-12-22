@@ -1,7 +1,6 @@
 # Complete Local Training Read Implementation Plan
 
-Historical plan: PC connector paths below refer to the
-[archive-personal-connector branch](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector).
+Historical plan: PC connector paths below refer to code that has been removed.
 Training export and reusable schemas remain on main; current contracts live in
 [training-contracts](../../training-contracts/README.md).
 

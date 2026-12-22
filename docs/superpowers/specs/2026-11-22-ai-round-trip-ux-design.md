@@ -1,8 +1,6 @@
 # AI handoffs: current journeys and proposed UX
 
-Historical design: the desktop connector described below is preserved on
-[archive-personal-connector](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector)
-and is no longer shipped on main. Phone sharing/import remains supported.
+Historical design: the desktop connector described below has been removed. Phone sharing/import remains supported.
 Use [production MCP](../../../server/production_mcp/README.md) for hosted integration.
 
 Status: direction and shown mockups accepted by the owner, 2026-11-22 ("That proposal seems like the step in the correct direction"). The phone and desktop implementations and their reviews are complete at c3de5ee0; final verification and remaining limits are recorded in docs/RELEASE_CHECKLIST.md. The owner has confirmed: accept workouts from any AI, even without a prior training export; allow exercises, sets, reps and weights to be edited during review before saving; always require explicit Save; provide a small desktop window; expect most desktop users to have an agent set up the connection. Implementation details are specified in the linked mobile and desktop plans. New layouts still require real-app-based mockups before their UI code.

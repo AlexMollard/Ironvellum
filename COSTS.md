@@ -7,8 +7,7 @@ USD. Invoices: Supabase dashboard → Billing.
 
 Personal training, phone training exports and workout imports incur no Ironvellum
 hosting charge. Initial dependency downloads need internet access, and a chosen AI
-provider sets any separate pricing. The former personal PC connector is archived
-and is not part of `main`. Running the optional backend on a personal computer uses
+provider sets any separate pricing. Running the optional backend on a personal computer uses
 that computer's storage, power and network. [Local setup](tools/self_host/README.md).
 
 No donations, invoices or monthly totals have been recorded in this repository.

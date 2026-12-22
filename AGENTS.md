@@ -14,7 +14,7 @@ services or availability prerequisites for local features. Provide an explicit
 backend-free release build; local-only choices must never silently fall back to
 the shared backend. Preserve existing users' local data and optional connections.
 
-The personal PC connector is archived on `archive-personal-connector`; do not
+The personal PC connector has been removed and has no archive branch; do not
 restore its desktop app or file-watching runtime on main without a new request.
 Keep the hosted production MCP, its scoped permissions and explicit workout-draft
 review, and independent phone sharing/import functionality. Never distribute

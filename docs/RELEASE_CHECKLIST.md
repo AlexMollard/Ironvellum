@@ -237,7 +237,7 @@ The first full gate was red at 20m15s after its built-in retry. An early Train r
 
 The latest separately recorded installed-SDK exchange used a 1,205-byte Room export (`e51bff073f3c26cc854b5a3d3efe2036e631c15f21f7e6aee3873c186ef13d04`) and a 533-byte proposal (`be2e1d145330b7c25cb6b36de353197d900f21af2512a803aef5d0f575a4b252`), committed once to the originating isolated database. The intermediate unsigned APK/hash above predates post-review fixes; rebuild final source for installation.
 
-This is local source and package evidence, not a release or public deployment. Native macOS, live containers/Auth/PostgREST/TLS/SMTP/backup recovery, actual third-party AI setup/provider policies, and exhaustive native-language/device accessibility audits remain unverified. [Personal connector setup](https://github.com/AlexMollard/Ironvellum/tree/archive-personal-connector/tools/local_connector/README.md) and [optional private stack](../tools/self_host/README.md) state their separate requirements.
+This is local source and package evidence, not a release or public deployment. Native macOS, live containers/Auth/PostgREST/TLS/SMTP/backup recovery, actual third-party AI setup/provider policies, and exhaustive native-language/device accessibility audits remain unverified. The [optional private stack](../tools/self_host/README.md) states its separate requirements.
 
 ### Production MCP package checks (2026-11-22)
 
