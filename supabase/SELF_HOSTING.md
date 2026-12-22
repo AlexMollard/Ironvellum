@@ -5,9 +5,13 @@ or run Supabase yourself with Docker. Configure it under **Settings → Advanced
 → Use my own backend**. Training then syncs to that project, not the shared
 Ironvellum backend. No custom Android build is required.
 
-This guide describes the current schema **38**. The app requires **31** for
-core sync; **32** adds friend-safe workout cards and **33** adds rolling
-seven-day workout-XP rankings.
+This guide describes the current schema **40**. The app requires **31** for
+core sync; newer schemas add optional features such as friend-safe workout
+cards (32), rolling workout-XP rankings (33) and comment reactions (39).
+
+The whole schema is one file,
+[`migrations/0001_baseline.sql`](migrations/0001_baseline.sql). The same file
+installs a new project and upgrades an existing one.
 
 
 ## 1. Create and secure a Supabase project
@@ -48,8 +52,7 @@ Keep database passwords out of source control and shared logs.
 
 The baseline installs tables, row-level security, functions and the
 `auth.users` signup trigger that creates app profiles. Apply it **before**
-creating app accounts. It is idempotent on the same schema, but **not a
-universal upgrade migration for older installations**.
+creating app accounts. It runs as one transaction and is safe to apply again.
 
 Verify in the SQL editor:
 
@@ -61,38 +64,21 @@ select public.schema_version();  -- 40
 
 ### Upgrading an existing project
 
-Back up the database first, then read `public.schema_version()` and the
-prerequisites in [`hosted/`](hosted/). These in-place patches also apply to
-self-hosted Supabase. Apply the applicable patches in chronological order,
-not every historical patch on top of a current baseline.
+Back up the database first. Then apply the same
+[`migrations/0001_baseline.sql`](migrations/0001_baseline.sql), exactly as for a
+fresh install, and check `select public.schema_version();` afterwards. It
+upgrades any project on schema **31 or later** in place, keeps accounts and
+workouts, and repairs data the newer rules refuse (out-of-range session clocks
+and XP) rather than dropping it. The whole file is one transaction: if anything
+fails, nothing changes.
 
-- **Schema 31:** apply `2026-10-28-web-snapshot-hardening.sql` if it is not
-  already installed (it does not bump the beacon), then
-  `2026-10-29-feed-card.sql` for schema 32.
-- **Schema 32:** apply `2026-11-12-workout-xp.sql` for schema 33. It requires
-  the feed-card patch first and preserves accounts and workouts.
-- **Schema 33:** apply `2026-11-17-hardening.sql` for schema 34. It repairs
-  invalid session clocks/XP, preserves existing oversized backups while
-  bounding new writes, and retains departed-circle bonuses for collection.
-- **Schema 34:** apply `2026-11-20-rolling-lift-marks.sql` for schema 35.
-  After a lifter syncs from a current client, each tier expires independently.
-  Older clients continue to publish their single weekly mark.
-- **Schema 35:** apply [the production MCP patch](hosted/2026-11-22-production-mcp.sql) for schema 36. It adds private capability storage and app consent, connection and draft-review RPCs. Core sync still requires schema 31. The patch does not deploy the separate HTTPS service.
-- For schema 36, apply the [query performance patch](hosted/2026-12-02-query-performance.sql) to reach 37. It indexes board rankings and imported workout history and updates the MCP workout, draft and authorization reads. It can be reapplied.
-- For schema 37, apply [the activity-feed patch](hosted/2026-12-04-activity-feed.sql) to reach 38. It preserves workout rows while adding truthful duration, distance, attempts and grade metrics to the feed contract.
+A project older than schema 31 is refused with a message and left untouched.
+Upgrade it with the dated patches in [`hosted/`](hosted/) first, in date order,
+to schema 31, then apply the baseline. Those patches are frozen history: none
+are added after schema 40.
 
-- For schema 38, apply [the comment-reactions patch](hosted/2026-12-18-comment-reactions.sql) to reach 39. It adds one reaction per lifter per comment and the inbox read for them. Builds without it keep working; the thread shows no comment reactions.
-
-- For schema 39, apply [the scoring-version patch](hosted/2026-12-22-scoring-version.sql) to reach 40. A new strength formula can then restate a lifter's lifetime strength, including downwards, and the board ranks strength only among totals on one formula. Older builds keep working and cannot overwrite a newer total. Apply it before releasing a build with a new strength formula.
-
-- **Earlier schemas:** review the earlier patches and their prerequisites
-  before proceeding. Do not assume that re-running the baseline upgrades an
-  old table shape or that the latest patch includes every earlier change.
-
-Run each applicable patch with `ON_ERROR_STOP=1` or in the SQL editor, and
-check the beacon afterward. A missing schema-33 view produces an explicit
-error for recent rankings; lifetime rankings and core sync still work on
-supported older backends.
+A missing schema-33 view produces an explicit error for recent rankings;
+lifetime rankings and core sync still work on supported older backends.
 
 ## 3. Configure email authentication
 
@@ -115,7 +101,7 @@ client key configured by your Supabase deployment. **Never use a secret or
 
 1. Open **Settings → Advanced → Use my own backend**.
 2. Enter the URL and public key, then press **Test**.
-3. Expect **Backend ready** with schema 38 on a fully upgraded backend. **Save** is enabled only for the
+3. Expect **Backend ready** with schema 40 on a fully upgraded backend. **Save** is enabled only for the
    tested URL/key pair on a supported schema.
 
 4. Press **Save** and confirm **Switch**. You are signed out of the old

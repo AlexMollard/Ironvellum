@@ -413,13 +413,17 @@ with the audit fixes. Local evidence: `.tmp/gate-rolling-final.log`.
 
 ## 4. Supabase schema
 
-The whole schema is ONE file, `supabase/migrations/0001_baseline.sql`, the
-source of truth for a fresh project. The hosted project holds real accounts and
-is upgraded in place: a schema change edits the baseline, bumps the
-`schema_version()` literal, and ships an idempotent patch in `supabase/hosted/`
-cut from the baseline. Raise `NEEDED_SCHEMA_VERSION` only when the whole app
-requires it. `python3 tools/gate.py --backend` exercises the baseline, hosted
-patch replay and reset round trip against real Postgres.
+The whole schema is ONE file, `supabase/migrations/0001_baseline.sql`. It
+installs a fresh project and upgrades any project on schema 31 or later in
+place, as one transaction. The hosted project holds real accounts and is
+upgraded by applying that same file. A schema change edits only the baseline
+(with `add column if not exists`, guarded constraints and any data repair an
+older project needs) and bumps the `schema_version()` literal. Since
+2026-12-22 no dated patch is added to `supabase/hosted/`; those files are frozen
+history. Raise `NEEDED_SCHEMA_VERSION` only when the whole app requires it.
+`python3 tools/gate.py --backend` exercises the baseline, the frozen patch
+replay, the upgrade from every supported schema and the reset round trip against
+real Postgres.
 
 The current baseline returns **37**. The app minimum is **31**. Schema 32
 adds feed cards, 33 adds rolling workout-XP rankings, 34 hardens sync and
@@ -452,13 +456,11 @@ offering the MCP connection. [Deployment instructions](../server/production_mcp/
 
 **Never paste `supabase/test/reset.sql` into the hosted project.** It is a test-only destructive fixture that deletes every account and runs only against throwaway Postgres during the backend gate.
 
-1. If this release bumps the schema, paste the new `supabase/hosted/` patch into
-   the Supabase SQL editor once, BEFORE the build that needs it ships. Each
-   patch is one transaction and idempotent. Confirm with
-   `select public.schema_version();`, which must return the new number. Apply
-   only patches newer than the version the project reports: older ones can no
-   longer run (the circles patch renamed `warbands`, so the inbox patch fails
-   with `42P01` and rolls back, harmlessly).
+1. If this release bumps the schema, paste the whole
+   `supabase/migrations/0001_baseline.sql` into the Supabase SQL editor once,
+   BEFORE the build that needs it ships. It is one transaction and idempotent:
+   on any error nothing changes. Confirm with
+   `select public.schema_version();`, which must return the new number.
 2. Re-run the assertion suite against a throwaway database first if the schema
    changed at all — automated CI is disabled by repository policy, so the local
    assertions are the check that proves the guarantees still hold:
@@ -470,8 +472,11 @@ offering the MCP connection. [Deployment instructions](../server/production_mcp/
    That stands up `postgres:16` in Docker, applies the stub and the baseline,
    re-applies it, runs `assert_all.sql`, replays all compatible hosted patches
    and the newest one again, then asserts, seeds data, runs the test-only reset and checks it left nothing
-   behind, re-applies the baseline and asserts again. It never touches the
-   hosted project. By hand, if you want the steps separately:
+   behind, re-applies the baseline and asserts again. Then
+   `tools/test_baseline_upgrade.py` rebuilds every schema from 31 to the previous
+   one from git history, plus a project patched the way the hosted one was, seeds
+   each, applies the baseline twice and requires a fresh install's exact shape
+   with no row lost. It never touches the hosted project. By hand, if you want the steps separately:
 
    ```powershell
    docker run -d --rm --name ironvellum-docs-pg -e POSTGRES_PASSWORD=probe postgres:16

@@ -383,8 +383,8 @@ def backend() -> int:
         # immutable ("already applied") migration is not expected to replay.
         steps += [path for path in migrations if declares(path, r"idempotent")]
         steps.append(test("assert_all.sql"))
-        # The owner pastes supabase/hosted/ patches into the live project, in date
-        # order. Every one that can run on top of the baseline is replayed, and the
+        # The live project reached schema 40 through supabase/hosted/ patches, now frozen
+        # (the baseline itself upgrades since). Every one that can run on top of the baseline is replayed, and the
         # newest runs a second time as a no-op: a patch that only worked on the
         # project it was written against would otherwise ship green. The three named
         # below migrate a pre-circles project: inbox and release fail on the baseline
@@ -455,6 +455,9 @@ def web_and_backend(include_backend: bool) -> list[str]:
         print("-- backend: supabase migrations + assertions")
         if backend():
             failures.append("backend")
+        print("-- backend: baseline upgrades every supported schema")
+        if run([sys.executable, "tools/test_baseline_upgrade.py"]):
+            failures.append("backend upgrade")
 
     print("-- web: generated assets, tests and production build")
     npm = shutil.which("npm")

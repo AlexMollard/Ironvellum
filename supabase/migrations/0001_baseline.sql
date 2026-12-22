@@ -1,13 +1,15 @@
 -- 0001_baseline.sql
--- Ironvellum's whole Supabase schema, as ONE file, for a fresh project.
--- Never reset a project holding real accounts. See supabase/SELF_HOSTING.md.
+-- Ironvellum's whole Supabase schema, as ONE file: it installs a fresh project
+-- and upgrades an existing one (schema 31 or later) in place, keeping accounts
+-- and workouts. Never reset a project holding real accounts. See supabase/SELF_HOSTING.md.
 --
 -- Idempotent: every statement guards itself (create ... if not exists, create
--- or replace, drop policy/trigger if exists), so re-applying it to a project
--- that already carries this exact schema is a no-op. It does NOT upgrade an
--- arbitrary older shape. Existing deployments keep their accounts and use
--- the applicable ordered patches in supabase/hosted/. Keep this baseline in
--- sync with each patch and bump schema_version(). Raise Cloud.kt's NEEDED_SCHEMA_VERSION only
+-- or replace, drop policy/trigger if exists), so re-applying it is a no-op.
+-- The whole file is one transaction: a failed upgrade leaves the project as it was.
+-- A schema change goes here and nowhere else: add the column with
+-- `alter table ... add column if not exists`, a constraint under an existence check,
+-- and any data repair it needs, so an older project reaches the same shape as a
+-- fresh one (tools/test_baseline_upgrade.py proves it), then bump schema_version(). Raise Cloud.kt's NEEDED_SCHEMA_VERSION only
 -- for changes required by the whole app; optional boards can report an
 -- upgrade requirement while older features keep working.
 --
@@ -33,6 +35,22 @@
 --
 -- Layout: types, tables, helper functions, row security, column grants,
 -- triggers, views, RPCs, sign-up trigger.
+
+begin;
+
+-- Upgrades start at schema 31, the oldest the app syncs with. Refuse an older
+-- project before touching it rather than leave it half-converted.
+do $oldest$
+declare
+    installed int;
+begin
+    if to_regprocedure('public.schema_version()') is not null then
+        execute 'select public.schema_version()' into installed;
+        if installed < 31 then
+            raise exception 'Ironvellum schema % is too old to upgrade with this file (needs 31 or later). Nothing was changed.', installed;
+        end if;
+    end if;
+end $oldest$;
 
 create extension if not exists pgcrypto;
 
@@ -255,6 +273,24 @@ create table if not exists sessions (
     constraint sessions_audience_check check (audience in ('profile', 'friends', 'private'))
 );
 
+-- Upgrade from before schema 34: repair broken clocks and out-of-range XP together, so
+-- neither repair trips the guards below, without dropping sessions or their social rows.
+update sessions
+set started_at = case when started_at < timestamptz '2000-01-01 00:00:00+00'
+                      then greatest(coalesce(completed_at, now()), timestamptz '2000-01-01 00:00:00+00') else started_at end,
+    completed_at = case when completed_at < timestamptz '2000-01-01 00:00:00+00'
+                        then now() else completed_at end,
+    xp_awarded = greatest(0, least(xp_awarded, 1000000))
+where started_at < timestamptz '2000-01-01 00:00:00+00'
+   or completed_at < timestamptz '2000-01-01 00:00:00+00'
+   or xp_awarded not between 0 and 1000000;
+do $$
+begin
+    if not exists (select 1 from pg_constraint where conrelid = 'public.sessions'::regclass and conname = 'sessions_xp_awarded_cap') then
+        alter table sessions add constraint sessions_xp_awarded_cap check (xp_awarded between 0 and 1000000);
+    end if;
+end $$;
+
 create index if not exists sessions_user_completed_idx on sessions (user_id, completed_at desc);
 -- The feed orders by recency across ALL users, so the per-user index is no help.
 create index if not exists sessions_completed_idx on sessions (completed_at desc)
@@ -448,6 +484,15 @@ create table if not exists cloud_archives (
     constraint cloud_archives_size_cap check (size_bytes > 0 and size_bytes <= 8 * 1024 * 1024),
     constraint cloud_archives_payload_cap check (octet_length(archive) <= 8 * 1024 * 1024)
 );
+-- Upgrade from before schema 34: an oversized existing backup stays intact and readable,
+-- and the cap applies to every new write.
+do $$
+begin
+    if not exists (select 1 from pg_constraint where conrelid = 'public.cloud_archives'::regclass and conname = 'cloud_archives_payload_cap') then
+        alter table cloud_archives add constraint cloud_archives_payload_cap
+            check (octet_length(archive) <= 8 * 1024 * 1024) not valid;
+    end if;
+end $$;
 
 -- Private web-viewer data never participates in social or ranking paths.
 create table if not exists session_set_details (
@@ -476,6 +521,9 @@ create table if not exists imported_sessions (
     edited_at timestamptz,
     unique (user_id, local_id)
 );
+-- Upgrade from before schema 38.
+alter table imported_sessions add column if not exists duration_override_sec int
+    check (duration_override_sec is null or duration_override_sec >= 0);
 
 create table if not exists imported_session_sets (
     id uuid primary key default gen_random_uuid(),
@@ -700,6 +748,8 @@ create table if not exists circle_weeks (
     constraint circle_weeks_goal_frozen check (goal = per_member * members),
     constraint circle_weeks_settled_together check ((settled_at is null) = (met is null and total is null))
 );
+-- Upgrade from before schema 34: frozen weeks outlive an empty circle for the bonus collection window.
+alter table circle_weeks drop constraint if exists circle_weeks_circle_id_fkey;
 
 -- The roster a week opened with. joined_at is copied so a later rejoin cannot
 -- move it; left_at is stamped if the lifter leaves while the week is open, so
@@ -3088,7 +3138,6 @@ create trigger on_auth_user_created
     for each row execute function public.handle_new_user();
 
 -- MCP schema 36. The fresh definitions below include the schema 37 query indexes and lookup functions.
-begin;
 create schema if not exists ironvellum_mcp;
 revoke all on schema ironvellum_mcp from public, anon, authenticated, service_role;
 set local search_path = pg_catalog, ironvellum_mcp;

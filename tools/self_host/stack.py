@@ -255,8 +255,8 @@ def prepare(path):
 
 def fresh_schema_sql():
     baseline = (REPO / "supabase/migrations/0001_baseline.sql").read_text(encoding="utf-8")
-    # The baseline's final migrated section has its own BEGIN and ends in COMMIT.
-    # Enclose its earlier statements and the freshness check in that same transaction.
+    # The baseline is one transaction (BEGIN near the top, COMMIT at the end).
+    # Drop its BEGIN so the freshness check runs in that same transaction.
     if baseline.count("\nbegin;\n") != 1 or not baseline.rstrip().endswith("\ncommit;"):
         raise ValueError("Review baseline transaction boundaries before applying")
     return (HERE / "fresh.sql").read_text() + "\n" + baseline.replace("\nbegin;\n", "\n")

@@ -9,6 +9,9 @@ store listing; this is the whole list.
 - Keep live workouts and edited pending set values when starting another workout or restoring a full or cloud archive.
 - Restore running rest and timed-set clocks after process death, and retry automatic workout resume if startup navigation is interrupted.
 
+### Self-hosting
+- Install or upgrade your own backend with one file: `supabase/migrations/0001_baseline.sql` now upgrades any project on schema 31 or later in place, as one transaction, instead of a chain of dated patches.
+
 ## 1.14
 
 ### Units and activity logging
