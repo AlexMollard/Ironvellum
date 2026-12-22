@@ -12,11 +12,12 @@
 
 <p align="center">
   <a href="https://f-droid.org/packages/com.ironvellum.app/"><img src="docs/images/badge_fdroid.png" alt="Get it on F-Droid" height="80"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.ironvellum.app%22%2C%22url%22%3A%22https%3A%2F%2Ff-droid.org%2Fpackages%2Fcom.ironvellum.app%2F%22%2C%22author%22%3A%22AlexMollard%22%2C%22name%22%3A%22Ironvellum%22%7D"><img src="docs/images/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.ironvellum.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FAlexMollard%2FIronvellum%22%2C%22author%22%3A%22AlexMollard%22%2C%22name%22%3A%22Ironvellum%22%7D"><img src="docs/images/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
 </p>
 
 <p align="center">
-  Android 10 or newer · <a href="LICENSE">GPL-3.0-or-later</a> · <a href="docs/FEATURES.md">All features</a> · <a href="https://app.ironvellum.org/">Web dashboard</a> · <a href="https://github.com/AlexMollard/Ironvellum/releases">Releases</a>
+  Android 10 or newer · <a href="LICENSE">GPL-3.0-or-later</a> · <a href="docs/FEATURES.md">All features</a> · <a href="https://app.ironvellum.org/">Web dashboard</a> · <a href="https://github.com/AlexMollard/Ironvellum/releases">Releases</a><br>
+  <sub>F-Droid and GitHub builds are signed with different keys, so pick one. To switch, export your data first, then uninstall and reinstall.</sub>
 </p>
 
 <p align="center">
