@@ -66,10 +66,11 @@ Everything Ironvellum does, by area. The words are the plain ones; [GLOSSARY.md]
 
 ## Progress
 
-- **Body-scaled scoring.** A rep is worth `reps × (bodyweight + added) /
-  bodyweight^0.67`, the allometric exponent. Loads are converted per
-  implement, movements are weighted by difficulty, and strength is normalised
-  by muscle group with per-sex standards (held until you choose).
+- **Scoring by standard.** Each set is measured against a strength standard for
+  that movement, your bodyweight and your sex, so the same standing earns the
+  same points on any lift. Bodyweight counts only where it is lifted, and sets
+  past the fifth of one movement pay less. The method is in
+  [Strength score v4](STRENGTH_SCORE_V4.md).
 - **PRs that agree everywhere:** a lift's page, its chart, the Stats board and
   the live "New PR" tag all use its best estimated 1RM.
 - **XP, levels and Strength Rank**, built from your best marks on pull, push

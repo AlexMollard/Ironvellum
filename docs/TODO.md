@@ -9,7 +9,7 @@ cannot prove that the console change was made.
 
 Version 1.14 is on F-Droid and, signed with the owner's key, on GitHub. `main` is well ahead of it.
 
-- [ ] Complete the Unreleased section of the changelog. It misses most changes since 1.14, including training programs and deload weeks, multi-day scheduling, reverse pyramids, the muscle filter, the lift finder, the new strength score, and the redesigned social, warm-up, progression and Veil screens.
+- [ ] Add training programs, mesocycles, deloads, multi-day scheduling and the lift finder to [Features](FEATURES.md).
 - [ ] Bump the version, add its F-Droid release note and run the full gate with `--backend`.
 - [ ] Push the tag, then run the manual Release workflow so GitHub and Obtainium get the signed APK.
 - [ ] Install and update once through the real Obtainium app, and check that a folder backup restores training and photos when switching from the F-Droid build.

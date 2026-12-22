@@ -5,12 +5,57 @@ store listing; this is the whole list.
 
 ## Unreleased
 
-### Training safety
+### Programs and planning
+- Save several training programs, each with its own routines and schedule, and switch between them on Train. Existing routines move into a starter program.
+- Schedule a routine on more than one day of the week. Today, reminders, widgets and weekly coverage all follow it.
+- Plan a mesocycle for a program: choose how many weeks it runs, set each week's sets, rep range and reps left, and pick the deload weeks. A finished cycle can be repeated or restarted.
+- Deload one workout or the rest of the week without editing the routine, or begin a planned deload workout at full strength. Deload workouts don't count toward records or progression.
+- Add reverse pyramid sets, with the load drop and added reps you choose; the sets still to come adjust to what you actually lifted.
+- Build a routine or weekly plan from one page of rows instead of steps and pop-ups. A one-off workout no longer needs a day.
+- Suggest Door Sheet Row and Towel Row only when you say you have a sturdy door.
+
+### Live workouts
+- Rework the live workout as plain rows, with the open exercise marked by a green bar and the rest under Up next.
+- Swap an exercise for another during a workout, and hold and drag an exercise to reorder it.
+- Edit any set still to come without logging the ones before it, and fold the open exercise by tapping its name.
+- Ask how hard a set was once, in plain words, and stop the undo bar covering the last rows.
+- Show one finish bar when a workout has no working sets.
 - Keep live workouts and edited pending set values when starting another workout or restoring a full or cloud archive.
 - Restore running rest and timed-set clocks after process death, and retry automatic workout resume if startup navigation is interrupted.
 
+### Strength score
+- Score each set against a strength standard for that movement, your bodyweight and your sex, so the same standing earns the same points on any lift.
+- Count bodyweight only on movements that lift it, and pay less for sets beyond the fifth of one movement in a workout, so easy volume no longer inflates the score.
+- Rescore your past workouts with the new formula, and again if you change your sex in your profile. Past scores and your lifetime strength can go up or down.
+- Leave profiles still on the old formula off the strength board until their app updates.
+
+### Finding exercises and progress
+- Search any exercise from the top of Stats → Training and go straight to its progress page.
+- Filter the exercise picker by any of 27 muscles, on a body figure or by name, and see what each match does for them.
+- Make the picker's filters look like buttons, with clearer gaps between groups.
+
+### Social
+- Show the feed, workouts, inbox and boards as plain rows, with a drawing of the lead movement beside each feed post.
+- React to comments, and get an inbox notice when someone reacts to yours.
+- See who reacted to a workout, and tap your own reaction again to take it back.
+- Switch between Training, Lifts and The Veil on one Board tab.
+- Move Remove friend, Block and Report into one menu on a friend's profile.
+
+### Look and feel
+- Restyle the warm-up, cool-down, skill and progression screens to match the rest of the app, with a large timer while a warm-up runs.
+- Open the Veil from Today's level tile instead of a block of its own; Today shows a notice only when something is waiting there.
+- Show planned loads on Today, and mark deload weeks in amber.
+
+### Imports and fixes
+- Import newer Strong CSV exports, including semicolon-separated files that state their units, and keep workout notes and RPE with the right sets.
+- Fix a crash when opening the rest timer sound on phones without Android's sound settings page.
+- Stop a mastered technique showing +0 XP, and its log saying No attempt yet above listed attempts.
+- Keep avatar initials readable after switching between light and dark.
+
 ### Self-hosting
+- Set up Supabase, the web dashboard and automatic HTTPS with one command.
 - Install or upgrade your own backend with one file: `supabase/migrations/0001_baseline.sql` now upgrades any project on schema 31 or later in place, as one transaction, instead of a chain of dated patches.
+- Comment reactions need schema 39 and the new strength board needs schema 40. The app's minimum is still schema 31.
 
 ## 1.14
 
