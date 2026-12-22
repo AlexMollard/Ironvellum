@@ -1,0 +1,7 @@
+• Save several training programs, plan deload weeks and repeat a routine on several days.
+• New strength score: past workouts are rescored, so totals may go up or down.
+• Search any lift's progress from Stats and filter exercises by muscle.
+• Swap, drag and fold exercises mid-workout.
+• Cleaner workout, warm-up, skill and social screens, plus reactions on comments.
+
+Everything: github.com/AlexMollard/Ironvellum/blob/main/CHANGELOG.md

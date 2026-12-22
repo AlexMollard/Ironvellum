@@ -38,8 +38,8 @@ Commands run from the repo root on Windows with `.\gradlew.bat <task>`.
 
 - In `app/build.gradle.kts` → `defaultConfig`: increment `versionCode` and set
   `versionName` to match the tag. Play rejects a `versionCode` already uploaded.
-- Prepared for this release: `versionName = "1.14"`, `versionCode = 15`, and
-  `fastlane/metadata/android/en-US/changelogs/15.txt`.
+- Prepared for this release: `versionName = "1.15"`, `versionCode = 16`, and
+  `fastlane/metadata/android/en-US/changelogs/16.txt`.
 
 ## 3. Local validation
 
@@ -56,6 +56,23 @@ python tools/gate.py --backend       # full Android/web gate plus disposable SQL
 Use the non-cached release invocation above: the backend-validation task actions
 capture Gradle script objects and are not configuration-cache compatible.
 R8 minification and resource shrinking remain enabled.
+
+### Version 1.15 release evidence (2026-12-22)
+
+`python tools/gate.py --backend` was green in 8m39s: 3,046 unit tests and 1,043
+instrumented tests with no failures, no release lint issues, and all backend
+assertions passed, including upgrades from every supported schema.
+
+The minified FOSS APK is `com.ironvellum.app`, version `1.15`, code `16`, target
+SDK 36. It holds the public backend default and no debug seeder. The unsigned file
+is 20,936,131 bytes with SHA-256
+`a70f235e1e62bc09f9301660c7dc3f4b791e5e0c8a95968028e1d7d8fc95321d`.
+
+The published 1.14 GitHub APK and this build were each signed with the debug key
+for an emulator-only update check. Updating in place with one finished workout and
+one in progress kept both, along with the weekly plan, and resumed the open workout
+with its logged set. No crash was logged. The rescored strength figure was not read
+on screen. Nothing was tested on a physical device, and signed-in sync was not tested.
 
 ### Version 1.13 release artifacts (2026-12-02)
 

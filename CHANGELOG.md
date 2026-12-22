@@ -3,7 +3,7 @@
 What changed in each release, grouped by what you will notice. The short version ships with the app
 store listing; this is the whole list.
 
-## Unreleased
+## 1.15
 
 ### Programs and planning
 - Save several training programs, each with its own routines and schedule, and switch between them on Train. Existing routines move into a starter program.

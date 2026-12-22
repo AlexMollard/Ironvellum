@@ -7,11 +7,10 @@ cannot prove that the console change was made.
 
 ## Next release
 
-Version 1.14 is on F-Droid and, signed with the owner's key, on GitHub. `main` is well ahead of it.
+Version 1.15 is prepared and passed the full gate; it is not tagged yet. Version 1.14 is on F-Droid and, signed with the owner's key, on GitHub.
 
 - [ ] Add training programs, mesocycles, deloads, multi-day scheduling and the lift finder to [Features](FEATURES.md).
-- [ ] Bump the version, add its F-Droid release note and run the full gate with `--backend`.
-- [ ] Push the tag, then run the manual Release workflow so GitHub and Obtainium get the signed APK.
+- [ ] Push the `v1.15` tag, then run the manual Release workflow so GitHub and Obtainium get the signed APK.
 - [ ] Install and update once through the real Obtainium app, and check that a folder backup restores training and photos when switching from the F-Droid build.
 
 ## Play release
@@ -19,7 +18,6 @@ Version 1.14 is on F-Droid and, signed with the owner's key, on GitHub. `main` i
 ### Owner setup
 
 - [ ] Create the Play developer account and finish identity verification.
-- [ ] Confirm the release keystore and its password are backed up away from the development PC.
 - [ ] Add the release key's Android OAuth SHA-1 to Google Cloud.
 - [ ] Confirm the Play Console privacy-policy URL matches the public [PRIVACY.md](../PRIVACY.md) link.
 - [ ] Publish the Google OAuth consent screen and confirm its scopes allow non-test users.
