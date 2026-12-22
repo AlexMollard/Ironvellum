@@ -10,6 +10,7 @@ const sqlFile = path => readFile(new URL(path, import.meta.url), 'utf8')
 const python = process.platform === 'win32' ? 'python' : 'python3'
 const sql = execFileSync(python, ['-c', 'import stack, sys; sys.stdout.buffer.write(stack.fresh_schema_sql().encode())'],
   { cwd: new URL('.', import.meta.url), encoding: 'utf8' })
+const schemaVersion = 40
 const stub = await sqlFile('../../supabase/test/supabase_stub.sql')
 
 async function freshDatabase(t) {
@@ -41,10 +42,10 @@ test('a clean stack preserves service and extension members across baseline inst
   assert.deepEqual((await db.query(`
     SELECT schema_version() AS version, platform_member() AS member, pgbouncer.get_auth('test') AS pooler, id
     FROM _realtime.schema_migrations
-  `)).rows, [{ version: 37, member: 42, pooler: 11, id: 7 }])
+  `)).rows, [{ version: schemaVersion, member: 42, pooler: 11, id: 7 }])
   await assert.rejects(db.query(sql), /Fresh setup requires an empty application database/)
   await db.query('ROLLBACK')
-  assert.equal((await db.query('SELECT schema_version() AS version')).rows[0].version, 37)
+  assert.equal((await db.query('SELECT schema_version() AS version')).rows[0].version, schemaVersion)
 })
 
 test('refuses a populated private application table and keeps its rows', async t => {

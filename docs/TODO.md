@@ -10,7 +10,6 @@ cannot prove that the console change was made.
 Version 1.14 is on F-Droid and, signed with the owner's key, on GitHub. `main` is well ahead of it.
 
 - [ ] Complete the Unreleased section of the changelog. It misses most changes since 1.14, including training programs and deload weeks, multi-day scheduling, reverse pyramids, the muscle filter, the lift finder, the new strength score, and the redesigned social, warm-up, progression and Veil screens.
-- [ ] Fix the two failing backend tests: `server/production_mcp/tests/sql/capabilities.test.mjs` replays patches only to schema 38 but expects 40, and the clean-stack case in `tools/self_host/test_fresh_schema.mjs` fails.
 - [ ] Bump the version, add its F-Droid release note and run the full gate with `--backend`.
 - [ ] Push the tag, then run the manual Release workflow so GitHub and Obtainium get the signed APK.
 - [ ] Install and update once through the real Obtainium app, and check that a folder backup restores training and photos when switching from the F-Droid build.

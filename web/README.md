@@ -25,7 +25,7 @@ Social permissions still follow server-side profile, workout and relationship ru
 | Optional cloud and social backend | Local Docker Compose stack or your managed project | Your backend's database and Auth |
 | Optional hosted production MCP | Separate HTTPS deployment for compatible online AI clients | Permissions granted for synced data |
 
-Android file sharing and workout import work offline after installation. The signed-in viewer uses the backend selected on its sign-in page. The [one-command private deployment](../tools/self_host/README.md#one-command-public-deployment) builds this viewer, installs schema 38, and serves it from the same HTTPS origin as Supabase through Caddy.
+Android file sharing and workout import work offline after installation. The signed-in viewer uses the backend selected on its sign-in page. The [one-command private deployment](../tools/self_host/README.md#one-command-public-deployment) builds this viewer, installs the current schema, and serves it from the same HTTPS origin as Supabase through Caddy.
 ## Local development
 
 From the repository root, initialize the pinned art source and enter the viewer:

@@ -13,6 +13,11 @@ const upgrade = 'supabase/hosted/2026-11-22-production-mcp.sql'
 const readUpgrade = 'supabase/hosted/2026-12-02-query-performance.sql'
 const baseline = await file('supabase/migrations/0001_baseline.sql')
 const activityUpgrade = 'supabase/hosted/2026-12-04-activity-feed.sql'
+// Later patches in order, with the schema version each one reaches.
+const laterUpgrades = [
+  ['supabase/hosted/2026-12-18-comment-reactions.sql', 39],
+  ['supabase/hosted/2026-12-22-scoring-version.sql', 40],
+]
 const user = randomUUID(),
   other = randomUUID()
 const resourceUrl = 'https://ironvellum.example/mcp',
@@ -1104,11 +1109,15 @@ test('replays baseline and hosted patches, runs schema and social assertions', a
   await db.exec(performance)
   await db.exec(activity)
   await db.exec(activity)
+  for (const [path] of laterUpgrades) {
+    await db.exec(await file(path))
+    await db.exec(await file(path))
+  }
   assert.deepEqual(await definitions(), freshDefinitions)
   assert.deepEqual(await indexes(), freshIndexes)
   const assertions = await file('supabase/test/assert_all.sql')
   await db.exec(assertions.replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))
-  assert.equal(await sql('select public.schema_version() v'), 38)
+  assert.equal(await sql('select public.schema_version() v'), laterUpgrades.at(-1)[1])
   for (const path of [
     'supabase/test/reset_seed.sql',
     'supabase/test/reset.sql',
@@ -1128,6 +1137,10 @@ test('replays baseline and hosted patches, runs schema and social assertions', a
   assert.equal(await sql('select public.schema_version() v'), 37)
   await db.exec(activity)
   assert.equal(await sql('select public.schema_version() v'), 38)
+  for (const [path, version] of laterUpgrades) {
+    await db.exec(await file(path))
+    assert.equal(await sql('select public.schema_version() v'), version)
+  }
   assert.deepEqual(await definitions(), freshDefinitions)
   assert.deepEqual(await indexes(), freshIndexes)
   await db.exec(assertions.replace(/^\\set ON_ERROR_STOP 1\r?$/m, ''))

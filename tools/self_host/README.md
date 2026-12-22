@@ -15,7 +15,7 @@ stack="$HOME/ironvellum-supabase"
 python3 tools/self_host/stack.py deploy "$stack" --domain training.example.com
 ```
 
-Replace `training.example.com` with the real public hostname. `deploy` prepares the pinned Supabase revision, generates private credentials, configures Supabase Auth for that HTTPS origin, builds the web dashboard with deployment-time settings, validates Compose, starts the stack, installs schema 38 on a fresh database, and prints the public client configuration.
+Replace `training.example.com` with the real public hostname. `deploy` prepares the pinned Supabase revision, generates private credentials, configures Supabase Auth for that HTTPS origin, builds the web dashboard with deployment-time settings, validates Compose, starts the stack, installs the current schema on a fresh database, and prints the public client configuration.
 
 Caddy obtains and renews its public certificate. It serves the web dashboard at the hostname and forwards only the Supabase Auth, REST, Storage, Realtime and Functions API routes to the internal gateway. Supabase Studio, Postgres and the pooler stay private. No service-role or signing key is copied into the web bundle.
 
