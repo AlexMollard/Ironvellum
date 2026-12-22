@@ -30,7 +30,7 @@
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-today.png" width="24%" alt="Today: the day's workout, level, streak and the Veil">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-live-workout.png" width="24%" alt="A live workout: top set, back-offs, rest timer and reps-left chips">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-live-workout.png" width="24%" alt="A live workout: top set, back-offs, rest timer and effort chips">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-lift-progress.png" width="24%" alt="A lift page: PR, estimated 1RM and its strength chart">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-weekly-recap.png" width="24%" alt="The weekly recap against last week">
 </p>

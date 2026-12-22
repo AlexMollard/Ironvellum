@@ -542,6 +542,11 @@ so a release needs no merge request:
    shrinks, overwrite the surplus names with copies of screenshots you still
    want (a repeat reads better than a stale image) and say so in the commit
    message; removing the file would not remove it from the listing.
+   `tools/store_shots.py` seeds the fictional lifter Rowan, grabs the screens and
+   frames them. Use an emulator with a Google APIs image: the ATD test image has
+   no status bar or home screen. Set its clock to 9:25 so times on screen match
+   the 9:30 status bar, and use `adb shell wm size 1080x1814` for the live
+   workout so its rest timer fits. Then run `tools/social_preview.py`.
 
 ## 8. Post-upload
 
