@@ -546,7 +546,10 @@ so a release needs no merge request:
    frames them. Use an emulator with a Google APIs image: the ATD test image has
    no status bar or home screen. Set its clock to 9:25 so times on screen match
    the 9:30 status bar, and use `adb shell wm size 1080x1814` for the live
-   workout so its rest timer fits. Then run `tools/social_preview.py`.
+   workout so its rest timer fits. Then run `tools/social_preview.py`
+   (needs Pillow) and upload `docs/images/social-preview.png` by hand under the
+   GitHub repository's **Settings → General → Social preview**: committing the
+   image does not change what GitHub shows.
 
 ## 8. Post-upload
 
