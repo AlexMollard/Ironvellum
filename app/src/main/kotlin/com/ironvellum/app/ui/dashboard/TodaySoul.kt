@@ -145,7 +145,14 @@ internal fun WornTitle(title: String) {
 
 /** Two independent progress controls; both explain in place without navigation arrows. */
 @Composable
-internal fun HeaderProgress(progress: Xp.Progress, days: Int, onLevel: () -> Unit, onOath: () -> Unit) {
+internal fun HeaderProgress(
+    progress: Xp.Progress,
+    days: Int,
+    onLevel: () -> Unit,
+    onOath: () -> Unit,
+    /** The way into the Veil, at the end of the level tile's caption. */
+    veilDoor: (@Composable () -> Unit)? = null,
+) {
     // Read the existing deed catalogue so the target and its name cannot drift apart.
     val next = remember(days) {
         Titles.ALL.mapNotNull { title ->
@@ -169,6 +176,7 @@ internal fun HeaderProgress(progress: Xp.Progress, days: Int, onLevel: () -> Uni
             tag = "today-level", barTag = "today-xp-bar", onClickLabel = stringResource(R.string.today_level_explain_label),
             state = stringResource(R.string.today_level_state, progress.intoLevel, progress.needed),
             modifier = Modifier.weight(1f), onClick = onLevel,
+            trailing = veilDoor,
         )
         Spacer(Modifier.width(20.dp))
         ProgressColumn(
@@ -204,6 +212,7 @@ private fun ProgressColumn(
     state: String,
     modifier: Modifier,
     onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier.heightIn(min = 48.dp).testTag(tag).clip(MaterialTheme.shapes.medium)
@@ -219,7 +228,14 @@ private fun ProgressColumn(
         InkRail(fraction.coerceIn(0f, 1f), Modifier.testTag(barTag), height = 4.dp, fill = fill)
         Spacer(Modifier.height(6.dp))
         // Two lines: at a large text size a deed's name ("Hundred-Day Promise") would otherwise be cut to its first word.
-        Text(value, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (trailing == null) {
+            Text(value, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } else {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(value, style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                trailing()
+            }
+        }
     }
 }
 
@@ -329,7 +345,19 @@ internal fun SealedRiteGlyph(
     }
 }
 
-/** A closed ledger with its ribbon, for a day the cycle leaves free. Cut corners, muted ink. */
+/** A crescent moon in muted ink, for a day the cycle leaves free: rest, in the same line weight as the app's other icons. */
+@Composable
+internal fun RestMotif(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(52.dp).clearAndSetSemantics {}) {
+        val u = size.width / 60f
+        val outer = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(13f * u, 15f * u), Size(32f * u, 32f * u))) }
+        val bite = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(24f * u, 8f * u), Size(26f * u, 26f * u))) }
+        val moon = Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, outer, bite)
+        drawPath(moon, IronvellumColors.InkMuted, style = Stroke(1.6f * u, join = StrokeJoin.Round))
+    }
+}
+
+/** A closed ledger with its ribbon. Cut corners, muted ink. No longer on Today; the gallery test still renders it. */
 @Composable
 internal fun LedgerMotif(modifier: Modifier = Modifier) {
     Canvas(modifier.size(52.dp).clearAndSetSemantics {}) {

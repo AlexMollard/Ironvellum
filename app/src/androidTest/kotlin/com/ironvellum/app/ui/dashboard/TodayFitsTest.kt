@@ -199,10 +199,8 @@ class TodayFitsTest {
         assertInside("New peak", substring = true)
         assertInside("100 kg × 5")
         assertInside("The Veil")
-        // The compact Veil: one line of essence and rate over the bar; its caption rides the bar for a screen reader.
-        assertInside("essence", substring = true)
+        // Today carries no Veil block: its door sits in the level tile, and a notice shows while inscriptions wait.
         compose.onAllNodesWithText("h left at full strength", substring = true).assertCountEquals(0)
-        assertNotPlaced("veil-hero")
         assertInside("3 inscriptions waiting")
         assertInside("Inscribe (3)")
         assertInside("more", substring = true)
@@ -305,9 +303,6 @@ class TodayFitsTest {
         assertInside("Movement 3")
         assertInside("Begin Full Body A")
         assertInside("The Veil")
-        // Room to spare: the full Veil, with its figure, caption and the reserved line.
-        assertInside("essence")
-        assertInside("h left at full strength", substring = true)
         assertInside("3 inscriptions waiting")
         compose.onAllNodesWithText("more", substring = true).assertCountEquals(0)
         saveShot("today-training-full")
@@ -442,64 +437,33 @@ class TodayFitsTest {
         assertTrue("two exercises share a line at 200%", top("Inverted Row") > top("Pull-up"))
     }
 
-    /** The essence figure Today's Veil shows, read off its text. */
-    private fun shownEssence(): Long = placed("veil-essence").single()
-        .config[SemanticsProperties.Text].joinToString("").replace(",", "").toLong()
-
-    /** Animations off (battery saver, Remove animations) freeze the effects, not the count: the clock still runs. */
     @Test
-    fun theVeilKeepsCountingWithAnimationsOff() {
-        // 100 essence a second, 600 ms short of nine hours since the last collection: a second later the
-        // strength caption has dropped an hour (16 h left to 15 h) and the essence has climbed by about a hundred.
-        val fast = VeilGlance(
-            IdleSnapshot(IdleState(essence = 1_000, figures = 0, relicMultiplier = 1.0, lastCollectedAtMs = now - 9 * hour + 600), IdleRate(360_000.0, 1.0, 1.0)),
-            inscriptions = 0,
-        )
-        show(ui = DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2, motion = false, glance = fast)
-        val before = shownEssence()
-        assertInside("16 h left at full strength")
-        Thread.sleep(1_200)
-        compose.mainClock.advanceTimeBy(3_100)
-        val after = shownEssence()
-        assertTrue("the essence stood still at $before with animators off, now $after", after >= before + 50)
-        assertInside("15 h left at full strength")
-    }
-
-    @Test
-    fun aRespiteDayShowsTheFullVeil() {
+    fun aRespiteDayShowsTheDoorAndTheNotice() {
         show(ui = DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2, bodyGap = BodyGap.WEIGHT)
         assertDoesNotScroll()
-        assertPlaced("veil-hero")
-        assertInside("essence")
+        assertInside("The Veil")
         assertInside("Add your weight")
         assertInside("3 inscriptions waiting")
-        saveShot("today-respite-full")
-    }
-
-    /** The lifter's real respite: a relic in the centre and a crest worn under it, both of which make the hero taller. */
-    @Test
-    fun aRespiteDayWithARelicAndACrestStillShowsTheHero() {
-        val glance = VeilGlance(veil.snapshot, 3, active = VaultSlot(RelicHouses.CATALOGUE.first(), owned = null, active = true), worn = Crests.ALL.first(), wornWorth = 4.0)
-        show(ui = DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2, bodyGap = BodyGap.BOTH, glance = glance)
-        assertDoesNotScroll()
-        assertPlaced("veil-hero")
-        assertInside("essence")
-        // The relic's name is the hero's last line; a hero too short for it once hid it under the bar.
-        val hero = placed("veil-hero").single().boundsInRoot
-        val name = placed("veil-relic-name").single().boundsInRoot
-        assertTrue("the relic's name spills out of the hero: $name vs $hero", name.bottom <= hero.bottom)
-        assertInside("3 inscriptions waiting")
-        saveShot("today-respite-relic-crest")
+        saveShot("today-respite-notice")
     }
 
     @Test
-    fun aRespiteDayInATightBoxFallsBackToTheCompactVeil() {
+    fun aRespiteDayInATightBoxStillShowsTheNotice() {
         show(ui = DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2, bodyGap = BodyGap.BOTH, height = 610)
         assertDoesNotScroll()
-        assertNotPlaced("veil-hero")
-        assertInside("essence", substring = true)
+        assertInside("The Veil")
         assertInside("3 inscriptions waiting")
-        saveShot("today-respite-compact")
+        saveShot("today-respite-tight")
+    }
+
+    /** With nothing to spend there is no Veil block at all: only the door in the level tile. */
+    @Test
+    fun withNoInscriptionsTodayShowsOnlyTheDoor() {
+        show(ui = DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2, glance = veilWith(0))
+        assertDoesNotScroll()
+        assertInside("The Veil")
+        assertNotPlaced("veil-notice")
+        compose.onAllNodesWithText("inscriptions waiting", substring = true).assertCountEquals(0)
     }
 
     /**
@@ -513,20 +477,20 @@ class TodayFitsTest {
 
     private fun assertNotPlaced(tag: String) = assertEquals("\"$tag\" should not be on the page", 0, placed(tag).size)
 
-    /** The Veil's own box, its inscriptions line, and the exercise rows when there are any. */
-    private fun veilAndRowsBounds(): List<androidx.compose.ui.geometry.Rect> =
-        listOf("veil-section", "veil-inscriptions", "today-rows").mapNotNull { placed(it).singleOrNull()?.boundsInRoot }
+    /** The notice card, when it shows, and the exercise rows when there are any. */
+    private fun noticeAndRowsBounds(): List<androidx.compose.ui.geometry.Rect> =
+        listOf("veil-notice", "today-rows").mapNotNull { placed(it).singleOrNull()?.boundsInRoot }
 
     private fun veilWith(waiting: Int) = veil.let { VeilGlance(it.snapshot, waiting) }
 
-    /** One composition, the glance flipped from no inscriptions to three while it is on screen. */
-    private fun assertInscriptionsNeverMoveTheLayout(
+    /** One composition, the glance flipped from no inscriptions to three while it is on screen: the page refits, never scrolls. */
+    private fun assertNoticeArrivesWithoutScrolling(
         ui: DashboardUi,
         selectedDay: Int,
         live: WorkoutSession? = null,
         liveSets: List<SessionSet> = emptyList(),
         height: Int = PHONE_CONTENT_HEIGHT_DP,
-    ): List<androidx.compose.ui.geometry.Rect> {
+    ) {
         var glance by mutableStateOf(veilWith(0))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -541,59 +505,40 @@ class TodayFitsTest {
             }
         }
         compose.mainClock.advanceTimeBy(500)
-        val none = veilAndRowsBounds()
-        compose.onNodeWithText("No inscriptions waiting").assertIsDisplayed()
+        compose.onAllNodesWithText("inscriptions waiting", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("Inscribe (3)").assertCountEquals(0)
         compose.runOnUiThread { glance = veilWith(3) }
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithText("3 inscriptions waiting").assertIsDisplayed()
         compose.onNodeWithText("Inscribe (3)").assertIsDisplayed()
-        assertEquals("an inscription arriving moved the Veil or the rows", none, veilAndRowsBounds())
         assertDoesNotScroll()
-        return none
     }
 
     @Test
-    fun anInscriptionArrivingNeverMovesTheFullVeilOrTheRows() {
-        val bounds = assertInscriptionsNeverMoveTheLayout(DashboardUi(presets = listOf(rite(3, day = 1))), selectedDay = 1)
-        assertTrue("expected the Veil, its line and the rows", bounds.size == 3)
+    fun anInscriptionArrivingFitsAFullDayWithoutScrolling() {
+        assertNoticeArrivesWithoutScrolling(DashboardUi(presets = listOf(rite(3, day = 1))), selectedDay = 1)
     }
 
     @Test
-    fun anInscriptionArrivingNeverMovesTheCompactVeilOrTheRows() {
-        val bounds = assertInscriptionsNeverMoveTheLayout(
+    fun anInscriptionArrivingFitsALiveTrialWithoutScrolling() {
+        assertNoticeArrivesWithoutScrolling(
             DashboardUi(presets = listOf(rite(9)), newPeaks = listOf(peak)),
             selectedDay = 3, live = trial, liveSets = trialSets,
         )
-        assertTrue("expected the Veil, its line and the rows", bounds.size == 3)
-        assertNotPlaced("veil-hero")
     }
 
     @Test
-    fun anInscriptionArrivingNeverMovesTheRespiteHero() {
-        val bounds = assertInscriptionsNeverMoveTheLayout(DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2)
-        assertEquals("a respite day has no rows", 2, bounds.size)
-        assertPlaced("veil-hero")
+    fun anInscriptionArrivingFitsARespiteDayWithoutScrolling() {
+        assertNoticeArrivesWithoutScrolling(DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2)
     }
 
     @Test
-    fun theVeilMovesNothingWhileItDrifts() {
+    fun todayHoldsStillWhileMotionIsOn() {
         show(ui = DashboardUi(presets = listOf(rite(3, day = 1))), selectedDay = 1, motion = true)
-        val before = veilAndRowsBounds()
-        // Long enough for the essence to be recomputed more than once and for every loop to wrap.
+        val before = noticeAndRowsBounds()
         compose.mainClock.advanceTimeBy(7_000)
-        assertEquals(before, veilAndRowsBounds())
+        assertEquals(before, noticeAndRowsBounds())
         assertInside("Begin Full Body A")
-        assertDoesNotScroll()
-    }
-
-    @Test
-    fun aRespiteHeroKeepsItsPlaceWhileTheRingTurns() {
-        show(ui = DashboardUi(presets = listOf(rite(9, day = 3))), selectedDay = 2, bodyGap = BodyGap.WEIGHT, motion = true)
-        val before = veilAndRowsBounds()
-        compose.mainClock.advanceTimeBy(7_000)
-        assertEquals(before, veilAndRowsBounds())
-        assertPlaced("veil-hero")
         assertDoesNotScroll()
     }
 

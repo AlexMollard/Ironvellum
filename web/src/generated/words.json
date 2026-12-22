@@ -303,10 +303,6 @@
         "plain": "Buy one · %1$s",
         "themed": "Buy one · %1$s"
     },
-    "always_veil_buy_inscription_label": {
-        "plain": "Buy an inscription in the Veil",
-        "themed": "Buy an inscription in the Veil"
-    },
     "always_veil_c": {
         "plain": "Veil",
         "themed": "Veil"

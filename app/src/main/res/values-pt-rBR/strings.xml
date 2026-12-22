@@ -3623,12 +3623,6 @@
     <string name="today_oath_explain_label__t">Explicar juramento</string>
     <string name="always_veil_open_label">Abrir o Véu</string>
     <string name="always_veil_inscribe_label">Inscrever no Véu</string>
-    <string name="always_veil_buy_inscription_label">Comprar uma inscrição no Véu</string>
-    <string name="today_veil_crest_open_label">Abrir o brasão</string>
-    <string name="today_veil_rate_gain">+%1$s/h</string>
-    <string name="today_veil_rate">%1$s/h</string>
-    <string name="today_veil_essence_rate">essência · %1$s/h</string>
-    <string name="today_veil_essence_label">essência</string>
     <string name="always_veil_first_run">O Véu reúne essência enquanto você está ausente. Finalize treinos para acelerar o fluxo; seus ecos e histórico ganham forma enquanto você treina.</string>
     <string name="always_veil_first_run__t">O Véu recolhe essência na sua ausência. Sele provas para acelerar o fluxo; seus ecos e a Crônica ganharão forma em sua jornada.</string>
     <string name="bodydetails_title_both">Sua altura e seu peso</string>

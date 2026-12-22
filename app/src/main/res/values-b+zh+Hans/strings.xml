@@ -3255,12 +3255,6 @@
     <string name="today_oath_explain_label__t">了解誓言</string>
     <string name="always_veil_open_label">揭开帷幕</string>
     <string name="always_veil_inscribe_label">在帷幕中铭刻</string>
-    <string name="always_veil_buy_inscription_label">在帷幕中购买铭文</string>
-    <string name="today_veil_crest_open_label">打开纹章</string>
-    <string name="today_veil_rate_gain">+%1$s/小时</string>
-    <string name="today_veil_rate">%1$s/小时</string>
-    <string name="today_veil_essence_rate">精华 · %1$s/小时</string>
-    <string name="today_veil_essence_label">精华</string>
     <string name="always_veil_first_run">离开时，帷幕仍在汇聚精华。完成训练可加快汇聚；随着训练，你的回响和历史将逐渐充实。</string>
     <string name="always_veil_first_run__t">离开时，帷幕仍在汇聚精华。封存试炼可加快汇聚；随着征途推进，你的回响和编年史将逐渐充实。</string>
     <string name="bodydetails_title_both">你的身高和体重</string>

@@ -3623,12 +3623,6 @@
     <string name="today_oath_explain_label__t">Expliquer le serment</string>
     <string name="always_veil_open_label">Ouvrir le Voile</string>
     <string name="always_veil_inscribe_label">Inscrire dans le Voile</string>
-    <string name="always_veil_buy_inscription_label">Acheter une inscription dans le Voile</string>
-    <string name="today_veil_crest_open_label">Ouvrir l\'emblème</string>
-    <string name="today_veil_rate_gain">+%1$s/h</string>
-    <string name="today_veil_rate">%1$s/h</string>
-    <string name="today_veil_essence_rate">essence · %1$s/h</string>
-    <string name="today_veil_essence_label">essence</string>
     <string name="always_veil_first_run">Le Voile recueille de l\'essence en ton absence. Termine des séances pour accélérer le rythme ; tes échos et ton historique se rempliront au fil de tes entraînements.</string>
     <string name="always_veil_first_run__t">Le Voile recueille de l\'essence en ton absence. Scelle des épreuves pour accélérer le rythme ; tes échos et ta Chronique se rempliront au fil de tes entraînements.</string>
     <string name="bodydetails_title_both">Ta taille et ton poids</string>

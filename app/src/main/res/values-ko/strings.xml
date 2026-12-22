@@ -3255,12 +3255,6 @@
     <string name="today_oath_explain_label__t">서약 설명</string>
     <string name="always_veil_open_label">장막 열기</string>
     <string name="always_veil_inscribe_label">장막에 각인</string>
-    <string name="always_veil_buy_inscription_label">장막에서 비문 구매</string>
-    <string name="today_veil_crest_open_label">문장 열기</string>
-    <string name="today_veil_rate_gain">+%1$s/시간</string>
-    <string name="today_veil_rate">%1$s/시간</string>
-    <string name="today_veil_essence_rate">정수 · %1$s/시간</string>
-    <string name="today_veil_essence_label">정수</string>
     <string name="always_veil_first_run">장막은 자리를 비운 동안에도 정수를 모아요. 운동을 마무리할수록 모이는 속도가 빨라지고, 꾸준히 운동하면 잔향과 운동 기록이 채워져요.</string>
     <string name="always_veil_first_run__t">장막은 자리를 비운 동안에도 정수를 모아요. 시련을 봉인할수록 모이는 속도가 빨라지고, 수련을 거듭하면 잔향과 연대기가 채워져요.</string>
     <string name="bodydetails_title_both">키와 몸무게</string>

@@ -979,7 +979,10 @@ internal fun TodayContent(
             }
         }
 
-        HeaderProgress(progress, ui.streak, onLevel = { levelOpen = true }, onOath = { oathOpen = true })
+        HeaderProgress(
+            progress, ui.streak, onLevel = { levelOpen = true }, onOath = { oathOpen = true },
+            veilDoor = { VeilDoor(veil?.inscriptions ?: 0, actions.onOpenGarrison) },
+        )
         // The level title stays in its own voice in both modes, so the first screen says what it is.
         if (isFirstRun(profile?.totalXp)) {
             FirstUseLine(
@@ -1214,7 +1217,7 @@ private fun TodayDayBody(
                                 append(" · ${trial.label} · $xpText")
                             }
                         },
-                        lead = { LedgerMotif() },
+                        lead = { RestMotif() },
                     )
                     nextRite?.let { next -> NextLink(next, nextRiteDay!!, chevron = true) { actions.onSelectDay(nextRiteDay) } }
                 }
@@ -1319,14 +1322,7 @@ private fun TodayDayBody(
         card = card,
         plain = plain,
         displayed = displayed,
-        veil = { full, grow ->
-            val form = when {
-                !full -> VeilForm.COMPACT
-                kind == DayKind.RESPITE || kind == DayKind.NO_CYCLE -> VeilForm.HERO
-                else -> VeilForm.FULL
-            }
-            VeilSection(veil, form, nowMs, actions.onOpenGarrison, onOpenCrest = actions.onOpenCrest, firstRun = firstRun, grow = grow)
-        },
+        veil = { _, _ -> VeilNotice(veil?.inscriptions, actions.onOpenGarrison) },
     )
 
     infoRow?.let { row ->

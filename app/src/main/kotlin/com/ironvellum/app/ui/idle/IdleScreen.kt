@@ -506,7 +506,7 @@ private fun IntroRow(icon: ImageVector, title: String, body: String) {
     }
 }
 
-private val EssenceBoxHeight = 72.dp
+private val EssenceBoxHeight = 128.dp
 
 /**
  * What is accruing: the ticking essence over faint motes (the same ticker and motes the Veil on Today
@@ -519,24 +519,26 @@ private fun EssenceBlock(snapshot: IdleSnapshot, total: Double, now: Long, anima
     val state = snapshot.state
     val rate = snapshot.rate
     val phase = rememberVeilPhase(animate)
-    val motes = remember { veilMotes(9, 5) }
+    val motes = remember { veilMotes(26, 5) }
 
     SectionHeader(stringResource(R.string.idle_essence_label), topPadding = 14.dp)
     Box(Modifier.fillMaxWidth().height(EssenceBoxHeight).clipToBounds()) {
         VeilMotes(motes, phase, animate, Modifier.matchParentSize())
         EssenceFigure(
             essence = total.toLong(),
-            size = 36.sp,
+            size = 64.sp,
             animate = animate,
             // Two decimals at every magnitude: whole units froze the counter, at 20 an hour the integer moves once in three minutes.
             text = "%,.2f".fmt(total),
-            modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp),
+            modifier = Modifier.align(Alignment.Center),
         )
     }
     val rateFigure = "%.1f".fmt(rate.perHour)
     val rateText = stringResource(R.string.idle_rate_per_hour, rateFigure)
     val rateLinkLabel = stringResource(R.string.idle_why_rate_description)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // Rate and full strength as two tiles, the way Today's level and streak sit side by side.
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
+    Column(Modifier.weight(1f)) {
         Text(
             buildAnnotatedString {
                 append(rateText)
@@ -550,31 +552,36 @@ private fun EssenceBlock(snapshot: IdleSnapshot, total: Double, now: Long, anima
                     }
                 }
             },
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyMedium,
             color = IronvellumColors.InkMuted,
-            modifier = Modifier.weight(1f),
+            minLines = 2,
         )
-        Row(
-            Modifier
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = rateLinkLabel, onClick = onOpenRate),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.idle_why_rate_label), style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.SystemGreen)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = IronvellumColors.SystemGreen, modifier = Modifier.size(18.dp))
-        }
+        InkRail(0f, Modifier.padding(top = 6.dp), height = 4.dp)
     }
     // The window is the houses: 24 h, 26 h with a full Iron house.
     val window = rate.effects.fullStrengthHours
-    veilStrength(state.lastCollectedAtMs, now, rate.effects)?.let { strength ->
-        InkRail(strength.fraction, height = 4.dp)
-        val hours = ceil(strength.fraction * window).toInt()
-        Text(
-            if (strength.fraction > 0f) stringResource(R.string.idle_strength_caption, hours, window.roundToInt()) else strength.caption,
-            style = MaterialTheme.typography.bodySmall,
-            color = IronvellumColors.InkMuted,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+    Column(Modifier.weight(1f)) {
+        veilStrength(state.lastCollectedAtMs, now, rate.effects)?.let { strength ->
+            val hours = ceil(strength.fraction * window).toInt()
+            Text(
+                if (strength.fraction > 0f) stringResource(R.string.idle_strength_caption, hours, window.roundToInt()) else strength.caption,
+                style = MaterialTheme.typography.bodyMedium,
+                color = IronvellumColors.InkMuted,
+                minLines = 2,
+            )
+            InkRail(strength.fraction, Modifier.padding(top = 6.dp), height = 4.dp)
+        }
+    }
+    }
+    // Under both tiles, so neither tile is taller than the other and the two rails share a line.
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = rateLinkLabel, onClick = onOpenRate),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.idle_why_rate_label), style = MaterialTheme.typography.bodyMedium, color = IronvellumColors.SystemGreen)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = IronvellumColors.SystemGreen, modifier = Modifier.size(18.dp))
     }
 }
 

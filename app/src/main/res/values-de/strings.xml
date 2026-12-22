@@ -3439,12 +3439,6 @@
     <string name="today_oath_explain_label__t">Eid erklären</string>
     <string name="always_veil_open_label">Schleier öffnen</string>
     <string name="always_veil_inscribe_label">Im Schleier einmeißeln</string>
-    <string name="always_veil_buy_inscription_label">Eine Inschrift im Schleier kaufen</string>
-    <string name="today_veil_crest_open_label">Wappen öffnen</string>
-    <string name="today_veil_rate_gain">+%1$s/h</string>
-    <string name="today_veil_rate">%1$s/h</string>
-    <string name="today_veil_essence_rate">Essenz · %1$s/h</string>
-    <string name="today_veil_essence_label">Essenz</string>
     <string name="always_veil_first_run">Der Schleier sammelt Essenz, während du fort bist. Schließe Trainings ab, um das Tempo zu erhöhen; deine Echos und dein Verlauf füllen sich beim Training.</string>
     <string name="always_veil_first_run__t">Der Schleier sammelt Essenz, während du fort bist. Besiegle Prüfungen, um das Tempo zu erhöhen; deine Echos und deine Chronik füllen sich auf deinem Weg.</string>
     <string name="bodydetails_title_both">Deine Größe und dein Gewicht</string>

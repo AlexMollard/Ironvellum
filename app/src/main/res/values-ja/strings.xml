@@ -3255,12 +3255,6 @@
     <string name="today_oath_explain_label__t">誓いの説明</string>
     <string name="always_veil_open_label">帳を開く</string>
     <string name="always_veil_inscribe_label">帳に刻む</string>
-    <string name="always_veil_buy_inscription_label">帳の刻印を購入</string>
-    <string name="today_veil_crest_open_label">紋章を開く</string>
-    <string name="today_veil_rate_gain">+%1$s/時</string>
-    <string name="today_veil_rate">%1$s/時</string>
-    <string name="today_veil_essence_rate">精髄 · %1$s/時</string>
-    <string name="today_veil_essence_label">精髄</string>
     <string name="always_veil_first_run">帳は不在の間も精髄を集めます。ワークアウトを終えると集まる速度が上がり、鍛錬を重ねると残響と履歴が満ちていきます。</string>
     <string name="always_veil_first_run__t">帳は不在の間も精髄を集めます。試練を封じれば集まる速度が上がり、鍛錬を重ねると残響と年代記が満ちていきます。</string>
     <string name="bodydetails_title_both">身長と体重</string>

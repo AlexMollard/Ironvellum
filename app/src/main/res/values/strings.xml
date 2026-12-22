@@ -4110,18 +4110,6 @@
     <string name="always_veil_open_label">Open the Veil</string>
     <!-- Screen-reader click label of the Inscribe link under the Veil. -->
     <string name="always_veil_inscribe_label">Inscribe in the Veil</string>
-    <!-- Screen-reader click label of the Buy one link under the Veil. -->
-    <string name="always_veil_buy_inscription_label">Buy an inscription in the Veil</string>
-    <!-- Screen-reader click label of the worn crest's perk chip under the Veil. -->
-    <string name="today_veil_crest_open_label">Open the crest</string>
-    <!-- Perk chip: essence a crest adds each hour. %1$s is the figure (for example 12.5). -->
-    <string name="today_veil_rate_gain">+%1$s/h</string>
-    <!-- Veil section: essence gathered each hour. %1$s is the figure (for example 40). -->
-    <string name="today_veil_rate">%1$s/h</string>
-    <!-- Compact Veil line, after the essence figure. %1$s is the hourly rate (for example 40). -->
-    <string name="today_veil_essence_rate">essence · %1$s/h</string>
-    <!-- Small label under the essence figure in the Veil section. -->
-    <string name="today_veil_essence_label">essence</string>
     <!-- Said once to a lifter who has finished nothing, on Today's Veil and on the Veil screen. The Veil is named the same in both modes, so the key carries the always_ prefix. -->
     <string name="always_veil_first_run">The Veil gathers essence while you\'re away. Finish workouts to raise the pace; your echoes and history will fill in as you train.</string>
     <string name="always_veil_first_run__t">The Veil gathers essence while you\'re away. Seal trials to raise the pace; your echoes and Chronicle will fill in as you train.</string>

@@ -3623,12 +3623,6 @@
     <string name="today_oath_explain_label__t">Explicar el juramento</string>
     <string name="always_veil_open_label">Abrir el Velo</string>
     <string name="always_veil_inscribe_label">Inscribir en el Velo</string>
-    <string name="always_veil_buy_inscription_label">Comprar una inscripción en el Velo</string>
-    <string name="today_veil_crest_open_label">Abrir el emblema</string>
-    <string name="today_veil_rate_gain">+%1$s/h</string>
-    <string name="today_veil_rate">%1$s/h</string>
-    <string name="today_veil_essence_rate">esencia · %1$s/h</string>
-    <string name="today_veil_essence_label">esencia</string>
     <string name="always_veil_first_run">El Velo reúne esencia mientras no estás. Termina entrenamientos para acelerar el ritmo; tus ecos e historial crecerán al entrenar.</string>
     <string name="always_veil_first_run__t">El Velo reúne esencia en tu ausencia. Sella pruebas para acelerar su ritmo; tus ecos y la Crónica crecerán al entrenar.</string>
     <string name="bodydetails_title_both">Tu altura y peso</string>
