@@ -13,7 +13,6 @@
 # Secrets (environment `release`):
 #   RELEASE_KEYSTORE_BASE64  base64 of the .jks file
 #   RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
-# Repository secrets reused from ci.yml: SUPABASE_URL, SUPABASE_KEY.
 name: Release
 
 on:
@@ -69,16 +68,7 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Generate local.properties
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: |
-          {
-            echo "supabase.url=$SUPABASE_URL"
-            echo "supabase.key=$SUPABASE_KEY"
-          } > local.properties
-
+      # No local.properties: the build reads cloud-defaults.properties, as F-Droid's does.
       - name: Decode the keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}

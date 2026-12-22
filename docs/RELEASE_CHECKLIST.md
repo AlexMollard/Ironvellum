@@ -551,6 +551,22 @@ so a release needs no merge request:
    GitHub repository's **Settings → General → Social preview**: committing the
    image does not change what GitHub shows.
 
+### GitHub release with a signed APK
+
+Obtainium can follow the GitHub repository only when a release carries an APK.
+The manual **Release** workflow (`.github/workflows/release.yml`) builds a pushed
+tag, signs it with the owner's key and attaches it.
+
+1. Once only: keep the keystore from step 1 outside the checkout with a backup,
+   then set these secrets on the `release` environment:
+   `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`
+   and `RELEASE_KEY_PASSWORD`. A keystore made by a current `keytool` uses the
+   same value for both passwords. Add yourself as a required reviewer there.
+2. After pushing the tag, run the workflow by hand with that tag.
+3. F-Droid signs its own build with its own key. Android refuses to update one
+   with the other, so say in the release notes that switching source means
+   exporting an archive, uninstalling, reinstalling and importing it.
+
 ## 8. Post-upload
 
 - Internal testing track first; verify sign-in (release SHA-1!), Health Connect
