@@ -565,7 +565,8 @@ tag, signs it with the owner's key and attaches it.
 2. After pushing the tag, run the workflow by hand with that tag.
 3. F-Droid signs its own build with its own key. Android refuses to update one
    with the other, so say in the release notes that switching source means
-   exporting an archive, uninstalling, reinstalling and importing it.
+   backing up to a folder, uninstalling, reinstalling and restoring. An exported
+   archive alone holds no photo files.
 
 ## 8. Post-upload
 

@@ -17,7 +17,7 @@
 
 <p align="center">
   Android 10 or newer · <a href="LICENSE">GPL-3.0-or-later</a> · <a href="docs/FEATURES.md">All features</a> · <a href="https://app.ironvellum.org/">Web dashboard</a> · <a href="https://github.com/AlexMollard/Ironvellum/releases">Releases</a><br>
-  <sub>F-Droid and GitHub builds are signed with different keys, so pick one. To switch, export your data first, then uninstall and reinstall.</sub>
+  <sub>F-Droid and GitHub builds are signed with different keys, so pick one. To switch, set up automatic backup in Settings and tap <strong>Back up now</strong> (it includes photos), then uninstall and reinstall.</sub>
 </p>
 
 <p align="center">
