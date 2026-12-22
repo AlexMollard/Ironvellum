@@ -3450,6 +3450,11 @@
     <string name="stats_change_90d">%1$s / 90日</string>
     <string name="stats_lift_new_peak">自己ベスト更新</string>
     <string name="stats_lift_new_peak__t">新たな頂</string>
+    <string name="stats_lift_search_label">種目の進捗を探す</string>
+    <string name="stats_lift_search_logged">記録のある種目</string>
+    <string name="stats_lift_search_all">すべての種目</string>
+    <string name="stats_lift_search_unlogged">%1$s · 未記録</string>
+    <string name="infosheet_history_open_full">進捗をすべて開く</string>
     <string name="stats_lift_open">%1$sを開く</string>
     <string name="stats_lift_change_hint">過去のセットがあるリフトには90日間の変化が表示されます。</string>
     <string name="stats_strength_label">ワークアウトごとの筋力スコア</string>

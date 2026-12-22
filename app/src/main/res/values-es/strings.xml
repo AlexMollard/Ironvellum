@@ -3850,6 +3850,11 @@
     <string name="stats_change_90d">%1$s / 90d</string>
     <string name="stats_lift_new_peak">Nueva marca</string>
     <string name="stats_lift_new_peak__t">Nueva cima</string>
+    <string name="stats_lift_search_label">Buscar el progreso de un ejercicio</string>
+    <string name="stats_lift_search_logged">TUS EJERCICIOS</string>
+    <string name="stats_lift_search_all">TODOS LOS EJERCICIOS</string>
+    <string name="stats_lift_search_unlogged">%1$s · aún sin registrar</string>
+    <string name="infosheet_history_open_full">Abrir progreso completo</string>
     <string name="stats_lift_open">Abrir %1$s</string>
     <string name="stats_lift_change_hint">Un levantamiento muestra su cambio en 90 días cuando tiene series anteriores.</string>
     <string name="stats_strength_label">PUNTUACIÓN DE FUERZA POR ENTRENAMIENTO</string>

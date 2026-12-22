@@ -4419,6 +4419,11 @@
     <string name="stats_lift_new_peak">New PR</string>
     <string name="stats_lift_new_peak__t">New peak</string>
     <!-- Spoken action of a lift record row: %1$s is the lift name. -->
+    <string name="stats_lift_search_label">Find a lift\'s progress</string>
+    <string name="stats_lift_search_logged">YOUR LIFTS</string>
+    <string name="stats_lift_search_all">ALL EXERCISES</string>
+    <string name="stats_lift_search_unlogged">%1$s · not logged yet</string>
+    <string name="infosheet_history_open_full">Open full progress</string>
     <string name="stats_lift_open">Open %1$s</string>
     <string name="stats_lift_change_hint">A lift shows its 90-day change once it has older sets.</string>
     <string name="stats_strength_label">STRENGTH SCORE PER WORKOUT</string>

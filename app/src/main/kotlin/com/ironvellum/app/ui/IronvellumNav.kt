@@ -78,6 +78,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ironvellum.app.ui.components.ContentMaxWidth
+import com.ironvellum.app.ui.components.LocalOpenExercise
 import com.ironvellum.app.ui.components.LocalOpenWorkout
 import com.ironvellum.app.ui.components.formatDate
 import com.ironvellum.app.ui.onboarding.OnboardingScreen
@@ -424,7 +425,10 @@ internal fun IronvellumRoot(
                 }
             },
         ) { padding ->
-            androidx.compose.runtime.CompositionLocalProvider(LocalOpenWorkout provides androidx.compose.runtime.remember(navController) { { id: Long -> navController.navigate(Routes.workoutDetail(id)) } }) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalOpenWorkout provides androidx.compose.runtime.remember(navController) { { id: Long -> navController.navigate(Routes.workoutDetail(id)) } },
+                LocalOpenExercise provides androidx.compose.runtime.remember(navController) { { name: String -> navController.navigate(Routes.exercises(name)) } },
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = Routes.DASHBOARD,

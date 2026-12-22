@@ -3450,6 +3450,11 @@
     <string name="stats_change_90d">%1$s / 90일</string>
     <string name="stats_lift_new_peak">신기록!</string>
     <string name="stats_lift_new_peak__t">정상에 오르다!</string>
+    <string name="stats_lift_search_label">운동 진행 상황 찾기</string>
+    <string name="stats_lift_search_logged">기록한 운동</string>
+    <string name="stats_lift_search_all">모든 운동</string>
+    <string name="stats_lift_search_unlogged">%1$s · 아직 기록 없음</string>
+    <string name="infosheet_history_open_full">전체 진행 상황 열기</string>
     <string name="stats_lift_open">%1$s 열기</string>
     <string name="stats_lift_change_hint">이전 세트 기록이 쌓이면 종목별 90일 변화가 표시돼요.</string>
     <string name="stats_strength_label">운동별 근력 점수</string>

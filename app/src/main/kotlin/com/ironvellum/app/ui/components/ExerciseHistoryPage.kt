@@ -73,6 +73,9 @@ import kotlinx.coroutines.flow.stateIn
  */
 val LocalOpenWorkout = compositionLocalOf<((Long) -> Unit)?> { null }
 
+/** Opens a movement's full progress page by name, supplied by the nav host; null where there is no route to it. */
+val LocalOpenExercise = compositionLocalOf<((String) -> Unit)?> { null }
+
 /**
  * Loads one movement's log off the main thread; the sheet is only ever opened on one exercise, so the VM is keyed by it.
  * The log shows ONE variation (the incline and the deficit push-up differ by kilos, so one line through both only
@@ -111,6 +114,7 @@ private fun ColumnScope.ExerciseHistoryPage(exercise: Exercise, onDismiss: () ->
     val log by vm.log.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableIntStateOf(RECENT_ROWS) }
     val open = LocalOpenWorkout.current
+    val openExercise = LocalOpenExercise.current
     // Nothing until Room has answered: an empty state for a frame would read as "never logged".
     val current = log ?: return
     if (current.isEmpty) {
@@ -152,8 +156,10 @@ private fun ColumnScope.ExerciseHistoryPage(exercise: Exercise, onDismiss: () ->
         HistoryRow(exercise, session, dateFormat, open?.let { go -> { onDismiss(); go(session.sessionId) } })
     }
     if (current.sessions.size > shown) {
-        SeeAllRow(current.sessions.size) { shown = Int.MAX_VALUE }
+        SeeAllRow(Words.text(UiText.themedPlural(R.plurals.infosheet_history_see_all, R.plurals.infosheet_history_see_all__t, current.sessions.size))) { shown = Int.MAX_VALUE }
     }
+    // The sheet is the short history; the chart, the PRs by set and every variation live on the lift's own page.
+    openExercise?.let { go -> SeeAllRow(stringResource(R.string.infosheet_history_open_full)) { onDismiss(); go(exercise.name) } }
 }
 
 /** The past workouts a page shows before "See all": enough to read the trend, few enough to fit the page. */
@@ -360,8 +366,7 @@ private fun HistoryRow(exercise: Exercise, session: ExerciseLogSession, dateForm
 
 /** "See all 24 workouts ›": opens the rest of the list in place. A 48dp target. */
 @Composable
-private fun SeeAllRow(count: Int, onClick: () -> Unit) {
-    val label = Words.text(UiText.themedPlural(R.plurals.infosheet_history_see_all, R.plurals.infosheet_history_see_all__t, count))
+private fun SeeAllRow(label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

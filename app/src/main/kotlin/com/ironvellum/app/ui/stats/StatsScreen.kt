@@ -6,8 +6,10 @@ import androidx.compose.ui.res.stringResource
 import com.ironvellum.app.data.Lines
 import com.ironvellum.app.data.Units
 import com.ironvellum.app.data.Words
+import com.ironvellum.app.domain.LiftSearch
 import com.ironvellum.app.domain.SetRecords
 import com.ironvellum.app.domain.UiText
+import com.ironvellum.app.ui.components.PickerSearchField
 import com.ironvellum.app.ui.asString
 import com.ironvellum.app.ui.settings.SettingsSection
 import com.ironvellum.app.domain.fmt
@@ -259,7 +261,8 @@ fun StatsScreen(
     // which is how five screens ended up unreachable earlier.
     onOpenMeasurement: (MeasurementSite) -> Unit,
     onOpenWorkout: (Long) -> Unit,
-    onOpenLift: (name: String, variation: String) -> Unit,
+    // A null variation opens the lift on its default page, which is what the finder asks for.
+    onOpenLift: (name: String, variation: String?) -> Unit,
     // A past week's recap: the Monday of the week, as an epoch day.
     onOpenRecap: (Long) -> Unit,
     // A month or year review: "month" or "year", and the epoch day its period starts on.
@@ -460,6 +463,48 @@ fun StatsScreen(
 }
 
 /**
+ * Type a movement's name, tap it, land on its progress page. The PR board below is a glance at the eight lifts
+ * trained most recently, so it cannot be the way to an older lift; this reaches every exercise.
+ */
+@Composable
+private fun LiftFinder(ui: StatsUi, onOpenLift: (name: String, variation: String?) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val loggedIds = remember(ui.sessionSets) { ui.sessionSets.values.flatten().filter { it.done }.map { it.exerciseId }.toSet() }
+    val result = remember(query, ui.exercises, loggedIds) { LiftSearch.find(query, ui.exercises.values, loggedIds) }
+    Column(verticalArrangement = Arrangement.spacedBy(LedgerSpace.Panel)) {
+        PickerSearchField(query, { query = it }, stringResource(R.string.stats_lift_search_label))
+        if (query.isNotBlank() && result.isEmpty) {
+            Text(Lines.noExerciseMatching(query.trim()), style = MaterialTheme.typography.bodySmall, color = IronvellumColors.InkMuted)
+        }
+        LiftFinderRows(R.string.stats_lift_search_logged, result.logged, logged = true, onOpenLift)
+        LiftFinderRows(R.string.stats_lift_search_all, result.rest, logged = false, onOpenLift)
+    }
+}
+
+@Composable
+private fun LiftFinderRows(
+    @StringRes title: Int,
+    rows: List<Exercise>,
+    logged: Boolean,
+    onOpenLift: (name: String, variation: String?) -> Unit,
+) {
+    if (rows.isEmpty()) return
+    InkRowPanel(Modifier.fillMaxWidth()) {
+        PanelLabel(stringResource(title), Modifier.padding(start = 16.dp, top = 8.dp))
+        rows.forEachIndexed { i, exercise ->
+            if (i > 0) InkDivider()
+            val group = exercise.muscleGroup.displayName
+            ListRow(
+                label = exercise.name,
+                subline = if (logged) group else stringResource(R.string.stats_lift_search_unlogged, group),
+                onClickLabel = stringResource(R.string.stats_lift_open, exercise.name),
+                onClick = { onOpenLift(exercise.name, null) },
+            )
+        }
+    }
+}
+
+/**
  * Each lift's best estimated one-rep max, one row each. The number is the Epley estimate of the
  * marked load (a pull-up's ADDED kilos), so it is comparable with itself over time, not with a
  * bodyweight-inclusive table; the (i) explains it once instead of every visit repeating it.
@@ -584,7 +629,7 @@ private fun TrainingTab(
     onMonth: (Int) -> Unit,
     scroll: androidx.compose.foundation.ScrollState,
     onOpenWorkout: (Long) -> Unit,
-    onOpenLift: (name: String, variation: String) -> Unit,
+    onOpenLift: (name: String, variation: String?) -> Unit,
     onOpenRecap: (Long) -> Unit,
     onOpenReview: (String, Long) -> Unit,
 ) {
@@ -605,6 +650,7 @@ private fun TrainingTab(
         verticalArrangement = Arrangement.spacedBy(LedgerSpace.Panel),
     ) {
         Spacer(Modifier.height(LedgerSpace.Panel))
+        LiftFinder(ui, onOpenLift)
         if (recaps.isNotEmpty() || reviews.isNotEmpty()) RecapsPanel(reviews, recaps, onOpenRecap, onOpenReview)
         TrainingCalendar(
             sessions = ui.sessions,

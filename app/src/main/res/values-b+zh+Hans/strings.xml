@@ -3450,6 +3450,11 @@
     <string name="stats_change_90d">%1$s / 90 天</string>
     <string name="stats_lift_new_peak">新个人纪录</string>
     <string name="stats_lift_new_peak__t">新巅峰</string>
+    <string name="stats_lift_search_label">查找动作进度</string>
+    <string name="stats_lift_search_logged">已记录的动作</string>
+    <string name="stats_lift_search_all">所有动作</string>
+    <string name="stats_lift_search_unlogged">%1$s · 尚未记录</string>
+    <string name="infosheet_history_open_full">打开完整进度</string>
     <string name="stats_lift_open">打开 %1$s</string>
     <string name="stats_lift_change_hint">动作有足够早的组数记录后，即可显示 90 天变化。</string>
     <string name="stats_strength_label">每次训练的力量评分</string>

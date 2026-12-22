@@ -3850,6 +3850,11 @@
     <string name="stats_change_90d">%1$s / 90 j</string>
     <string name="stats_lift_new_peak">Nouveau record</string>
     <string name="stats_lift_new_peak__t">Nouveau sommet</string>
+    <string name="stats_lift_search_label">Trouver la progression d\'un exercice</string>
+    <string name="stats_lift_search_logged">EXERCICES PRATIQUÉS</string>
+    <string name="stats_lift_search_all">TOUS LES EXERCICES</string>
+    <string name="stats_lift_search_unlogged">%1$s · jamais enregistré</string>
+    <string name="infosheet_history_open_full">Ouvrir toute la progression</string>
     <string name="stats_lift_open">Ouvrir %1$s</string>
     <string name="stats_lift_change_hint">Un mouvement affiche son évolution sur 90 jours dès qu\'il possède des séries plus anciennes.</string>
     <string name="stats_strength_label">SCORE DE FORCE PAR SÉANCE</string>

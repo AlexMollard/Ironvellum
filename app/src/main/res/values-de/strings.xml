@@ -3650,6 +3650,11 @@
     <string name="stats_change_90d">%1$s / 90 T</string>
     <string name="stats_lift_new_peak">Neue Bestleistung</string>
     <string name="stats_lift_new_peak__t">Neuer Gipfel</string>
+    <string name="stats_lift_search_label">Fortschritt einer Übung finden</string>
+    <string name="stats_lift_search_logged">DEINE ÜBUNGEN</string>
+    <string name="stats_lift_search_all">ALLE ÜBUNGEN</string>
+    <string name="stats_lift_search_unlogged">%1$s · noch nicht protokolliert</string>
+    <string name="infosheet_history_open_full">Vollständigen Fortschritt öffnen</string>
     <string name="stats_lift_open">%1$s öffnen</string>
     <string name="stats_lift_change_hint">Eine Übung zeigt ihre Veränderung über 90 Tage, sobald ältere Sätze vorliegen.</string>
     <string name="stats_strength_label">KRAFTWERT PRO TRAINING</string>
