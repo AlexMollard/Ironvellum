@@ -107,8 +107,9 @@ Back-off loads are worked out from the top set and rounded to plates you own.
   <img src="images/readme-lifts.svg" width="80%" alt="Line drawings of a pull-up, push-up, back squat, weighted dip and deadlift">
 </p>
 
-- **584 built-in exercises:** barbell, dumbbell, machine, bodyweight, and activities such as running, swimming, cycling, climbing and yoga.
-- **Variations.** Many can also be done assisted, archer, one-arm, incline, decline, elevated or from a deficit. Each variation keeps its own records.
+- **932 exercises:** 584 movements plus 348 variations of them.
+  - **Movements** cover barbell, dumbbell, machine and bodyweight, plus activities such as running, swimming, cycling, climbing and yoga.
+  - **Variations** are assisted, archer, one-arm, incline, decline, elevated or from a deficit. Each keeps its own records. The count includes combinations that make sense together, such as an assisted archer pull-up.
 - **Search** copes with typos and nicknames. Filter by muscle, type, favourites, recent or the equipment you own.
 - **Exercise pages** explain why and how to do it, which muscles it works, your history and your current fatigue.
 - **Add your own**, with its muscles, equipment and how it is logged.

@@ -39,7 +39,7 @@ Most trackers add up kilograms, which rewards being heavy. Ironvellum factors in
   <img src="docs/images/readme-recap.webp" width="49%" alt="See the week add up: the weekly recap with volume, time and nine new personal records">
 </p>
 
-**905 exercises.** Barbell, dumbbell, machine and bodyweight, plus any you add yourself.
+**932 exercises.** 584 movements across barbell, dumbbell, machine and bodyweight, and 348 variations of them, such as archer, one-arm, incline or deficit. Each variation has its own PRs, and you can add your own exercises.
 
 <p align="center">
   <img src="docs/images/readme-lifts.svg" width="90%" alt="Line drawings of a pull-up, push-up, back squat, weighted dip and deadlift">
