@@ -16,15 +16,11 @@
 </p>
 
 <p align="center">
-  Android 10 or newer · <a href="LICENSE">GPL-3.0-or-later</a> · <a href="docs/FEATURES.md">All features</a> · <a href="https://app.ironvellum.org/">Web dashboard</a> · <a href="https://github.com/AlexMollard/Ironvellum/releases">Releases</a><br>
-  <sub>F-Droid and GitHub builds are signed with different keys, so pick one. To switch, set up automatic backup in Settings and tap <strong>Back up now</strong> (it includes photos), then uninstall and reinstall.</sub>
+  Android 10 or newer · <a href="docs/FEATURES.md">All features</a> · <a href="https://app.ironvellum.org/">Web dashboard</a> · <a href="https://github.com/AlexMollard/Ironvellum/releases">Releases</a> · <a href="LICENSE">GPL-3.0-or-later</a>
 </p>
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-today.png" width="24%" alt="Today: the day's workout, level, streak and the Veil">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-live-workout.png" width="24%" alt="A live workout: top set, back-offs, rest timer and effort chips">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05-lift-progress.png" width="24%" alt="A lift page: PR, estimated 1RM and its strength chart">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/09-weekly-recap.png" width="24%" alt="The weekly recap against last week">
+  <img src="docs/images/readme-hero.webp" width="100%" alt="Three Ironvellum screens: today's planned workout, a live workout with logged sets and a rest timer, and the finished workout's XP and new records">
 </p>
 
 ## Built for lifting
@@ -35,14 +31,27 @@ Most trackers add up kilograms, which rewards being heavy. Ironvellum factors in
 - **Train:** a fast live workout with rest timers, supersets, a plate calculator and lock-screen controls.
 - **Progress:** PRs, strength charts, weekly recaps, 126 skills to work towards and 121 deeds to earn.
 - **Recover:** a per-muscle fatigue estimate that suggests when to lighten, swap or rest.
-- **905 exercises:** barbell, dumbbell, machine and bodyweight, plus any you add yourself.
-- **8 languages:** English, Spanish, German, French, Portuguese (Brazil), Japanese, Korean and Simplified Chinese.
 
-The app uses plain gym words. Turn on **Themed names** for the fantasy version.
+<p align="center">
+  <img src="docs/images/readme-plan.webp" width="49%" alt="Plan the week: a proposed three-day full-body plan with sets, reps and loads">
+  <img src="docs/images/readme-sets.webp" width="49%" alt="Build every set: a back squat set up as one heavy top set and three lighter back-offs">
+  <img src="docs/images/readme-progress.webp" width="49%" alt="Watch strength climb: a back squat PR and its estimated 1RM chart">
+  <img src="docs/images/readme-recap.webp" width="49%" alt="See the week add up: the weekly recap with volume, time and nine new personal records">
+</p>
+
+**905 exercises.** Barbell, dumbbell, machine and bodyweight, plus any you add yourself.
 
 <p align="center">
   <img src="docs/images/readme-lifts.svg" width="90%" alt="Line drawings of a pull-up, push-up, back squat, weighted dip and deadlift">
 </p>
+
+**Your language, your words.** English, Spanish, German, French, Portuguese (Brazil), Japanese, Korean and Simplified Chinese. The app uses plain gym words; turn on **Themed names** for the fantasy version.
+
+## Install
+
+Get it from [F-Droid](https://f-droid.org/packages/com.ironvellum.app/), or add this repository to [Obtainium](https://github.com/ImranR98/Obtainium) for the signed [GitHub releases](https://github.com/AlexMollard/Ironvellum/releases). To build it yourself, see [Development](docs/DEVELOPMENT.md).
+
+F-Droid and GitHub builds are signed with different keys, so pick one. To switch, set up automatic backup in Settings and tap **Back up now** (it includes photos), then uninstall and reinstall.
 
 ## Your data stays yours
 

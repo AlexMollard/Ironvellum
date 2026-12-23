@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Scenes for the GitHub cover and README images. tools/social_preview.py fills in {{...}} and photographs each one. -->
+<style>
+@font-face { font-family: Chakra; font-weight: 700; src: url({{root}}/app/src/main/res/font/chakra_petch_bold.ttf); }
+@font-face { font-family: Chakra; font-weight: 500; src: url({{root}}/app/src/main/res/font/chakra_petch_medium.ttf); }
+:root { --page: #151b18; --ink: #f1efe8; --art: #34d399; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 500 28px/1.3 Chakra; }
+.scene { display: none; position: relative; overflow: hidden; color: var(--ink); background: var(--page); }
+.scene:target { display: block; }
+.scene > * { position: absolute; }
+h1 { font-size: 88px; line-height: 1.04; letter-spacing: -2px; white-space: nowrap; }
+h2 { font-size: 60px; line-height: 1; letter-spacing: -1px; width: 100%; top: 52px; text-align: center; }
+.art { fill: var(--art); fill-rule: evenodd; }
+.wall { width: 108px; height: 108px; opacity: .17; }
+
+/* A phone is --w wide; everything else follows from that. */
+.phone { width: var(--w); padding: calc(var(--w) * .024); border-radius: calc(var(--w) * .092); background: #050505;
+  box-shadow: 0 0 0 calc(var(--w) * .006) #8b9490, 0 0 0 calc(var(--w) * .011) #2a2e2c,
+    calc(var(--w) * .05) calc(var(--w) * .1) calc(var(--w) * .16) rgb(0 0 0 / .55); }
+.phone img { display: block; width: 100%; border-radius: calc(var(--w) * .07); }
+.phone::after { content: ""; position: absolute; left: 50%; top: calc(var(--w) * .046); width: calc(var(--w) * .034);
+  aspect-ratio: 1; margin-left: calc(var(--w) * -.017); border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #1d1d1b; }
+
+#cover { width: 1280px; height: 640px; }
+#hero { width: 1600px; height: 1090px; }
+.panel { width: 800px; height: 900px; }
+</style>
+
+<section class="scene" id="cover">
+  {{wall}}
+  <img src="{{mark}}" style="left:60px;top:58px;height:36px">
+  <b style="left:134px;top:53px;font-size:34px">Ironvellum</b>
+  <h1 style="left:58px;top:222px">Train hard.<br>Log every set.</h1>
+  <p style="left:62px;top:427px;font-size:31px">Free strength training for Android</p>
+  <div class="phone" style="--w:436px;left:762px;top:52px;transform:rotate(8deg)"><img src="{{14-live-workout-tall}}"></div>
+</section>
+
+<section class="scene" id="hero">
+  <div class="phone" style="--w:420px;left:104px;top:91px;transform:perspective(2000px) rotateY(16deg)"><img src="{{01-today}}"></div>
+  <div class="phone" style="--w:420px;left:1076px;top:91px;transform:perspective(2000px) rotateY(-16deg)"><img src="{{04-finish}}"></div>
+  <div class="phone" style="--w:462px;left:569px;top:46px"><img src="{{14-live-workout-tall}}"></div>
+</section>
+
+<section class="scene panel" id="plan">
+  <h2>Plan the week</h2>
+  <div class="phone" style="--w:560px;left:120px;top:158px"><img src="{{07-plan-builder}}"></div>
+</section>
+<section class="scene panel" id="sets">
+  <h2>Build every set</h2>
+  <div class="phone" style="--w:560px;left:120px;top:158px"><img src="{{03-sets-sheet}}"></div>
+</section>
+<section class="scene panel" id="progress">
+  <h2>Watch strength climb</h2>
+  <div class="phone" style="--w:560px;left:120px;top:158px"><img src="{{05-lift-progress}}"></div>
+</section>
+<section class="scene panel" id="recap">
+  <h2>See the week add up</h2>
+  <div class="phone" style="--w:560px;left:120px;top:158px"><img src="{{09-weekly-recap}}"></div>
+</section>

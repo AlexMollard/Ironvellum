@@ -40,6 +40,9 @@ CAPTIONS = {
                      "Spanish, German, French, Portuguese,\nJapanese, Korean and Chinese"),
 }
 
+# Captured for the README and GitHub cover (tools/social_preview.py), never framed for the store.
+README_ONLY = ("14-live-workout-tall",)
+
 # (exercise, sets, reps, kg in the first week, kg added a week, set scheme). None is a bodyweight move.
 BACKOFF = "t=top_backoff;tr=4-6;rir=0-1;bo=3;br=6-8;bp=10;rt=180"
 ROUTINES = {
@@ -175,8 +178,8 @@ def seed(theme):
 
 
 def grab(name):
-    if name not in CAPTIONS:
-        sys.exit(f"unknown shot {name}; one of {', '.join(CAPTIONS)}")
+    if name not in (*CAPTIONS, *README_ONLY):
+        sys.exit(f"unknown shot {name}; one of {', '.join((*CAPTIONS, *README_ONLY))}")
     RAW.mkdir(parents=True, exist_ok=True)
     png = adb("exec-out", "screencap", "-p", capture_output=True).stdout
     (RAW / f"{name}.png").write_bytes(png)
@@ -186,7 +189,6 @@ def grab(name):
 def frame(names):
     from PIL import Image, ImageDraw, ImageFont
 
-    # tools/social_preview.py crops the app out of these images by the same box: keep the two in step.
     left, top, width, size = 82, 382, 916, (1080, 1920)
     page, ink, muted, border = "#121211", "#F2F2EE", "#A3A099", "#41413D"
 
